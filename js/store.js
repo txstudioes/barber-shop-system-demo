@@ -1,7 +1,11 @@
 // Persistencia local da DEMONSTRACAO (dados ficticios no navegador).
 // Em producao, esta camada e trocada pelo banco com RLS (ver sql/schema.sql);
 // as regras de isolamento continuam as mesmas, reforcadas no banco.
-import { seedDemo, hashPassword, DEMO_BENEFITS, demoSubscription } from './core.js?v=20261214h';
+import {
+  seedDemo, hashPassword, DEMO_BENEFITS, demoSubscription,
+  BHRISA_PRODUCTS, BHRISA_DEMO_EMAIL, BHRISA_DEMO_PASSWORD, bhrisaShop,
+  permanentSubscription,
+} from './core.js?v=20261214i';
 
 const KEY = 'kora-demo-v2';
 
@@ -15,6 +19,7 @@ async function migrate(db) {
   // vazia; clientes/agendamentos ja salvos ficam como estao, sem vinculo
   // inventado. O vinculo nasce quando o cliente agenda logado.
   db.customerAccounts = db.customerAccounts || [];
+  db.products = db.products || [];
   db.clients = db.clients || [];
   db.appointments = db.appointments || [];
   db.sessions = db.sessions || [];
@@ -28,6 +33,7 @@ async function migrate(db) {
       shop.name = 'Salão de Beleza Demonstração B';
     }
     if (!shop.slug) shop.slug = shop.id.replace(/^shop_/, '').replace(/_/g, '-');
+    if (shop.mode !== 'catalogo') shop.mode = 'agenda';
     if (shop.whatsapp === undefined) shop.whatsapp = '';
     if (shop.active === undefined) shop.active = true;
     // Assinatura Kora (14/12/2026): empresa antiga ganha assinatura ativa
@@ -105,6 +111,39 @@ async function migrate(db) {
   for (let d = 0; d <= 6; d++) {
     if (!db.hours.some(h => h.shopId === shopRA.id && h.weekday === d)) {
       db.hours.push({ shopId: shopRA.id, weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00' });
+    }
+  }
+
+  // BHRISA (presente permanente, 14/12/2026): garante a empresa de
+  // catalogo com os 19 produtos reais dela em navegadores que ja tem
+  // dados salvos, sem apagar nada e sem tocar na vitrine atual dela.
+  // Produto ja editado pela dona nao e sobrescrito (so entra o que falta).
+  let ownerBhrisa = db.users.find(u => u.email === BHRISA_DEMO_EMAIL);
+  if (!ownerBhrisa) {
+    const saltB = 'salt_demo_bhrisa';
+    ownerBhrisa = {
+      id: 'usr_demo_bhrisa', email: BHRISA_DEMO_EMAIL, role: 'owner',
+      salt: saltB, passwordHash: await hashPassword(BHRISA_DEMO_PASSWORD, saltB),
+    };
+    db.users.push(ownerBhrisa);
+  }
+  let shopBhrisa = db.shops.find(s => s.slug === 'bhrisa');
+  if (!shopBhrisa) {
+    shopBhrisa = bhrisaShop(ownerBhrisa.id);
+    db.shops.push(shopBhrisa);
+  } else {
+    // Presente permanente: garante modo catalogo e assinatura que nunca
+    // vence, preservando o que a dona ja tiver editado na vitrine.
+    shopBhrisa.mode = 'catalogo';
+    shopBhrisa.active = true;
+    shopBhrisa.subscription = permanentSubscription();
+  }
+  for (const product of BHRISA_PRODUCTS) {
+    addIfMissing(db.products, { ...product, shopId: shopBhrisa.id });
+  }
+  for (let d = 0; d <= 6; d++) {
+    if (!db.hours.some(h => h.shopId === shopBhrisa.id && h.weekday === d)) {
+      db.hours.push({ shopId: shopBhrisa.id, weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00' });
     }
   }
   return db;

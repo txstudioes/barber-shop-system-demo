@@ -45,10 +45,17 @@ export const DEMO_BENEFITS = [
 // Empresa NAO se cadastra sozinha: a conta nasce so pelo Kora Master, ao
 // fechar a assinatura. Status possiveis: ativa, teste (com fim), atrasada
 // (entra com aviso), bloqueada e cancelada (nao entra, vitrine fora do ar).
-export const SUBSCRIPTION_STATUSES = ['ativa', 'teste', 'atrasada', 'bloqueada', 'cancelada'];
+export const SUBSCRIPTION_STATUSES = ['ativa', 'teste', 'atrasada', 'bloqueada', 'cancelada', 'permanente'];
 
 export function demoSubscription() {
   return { status: 'ativa', plan: 'Demonstração', trialEndsAt: null, dueAt: null };
+}
+
+// Assinatura permanente (presente do Lucas, 14/12/2026, ex.: BHRISA):
+// nunca vence e nunca bloqueia por vencimento. Sem data de fim nem de
+// vencimento; so o master muda esse status, de proposito.
+export function permanentSubscription(plan = 'Presente (permanente)') {
+  return { status: 'permanente', plan, trialEndsAt: null, dueAt: null };
 }
 
 export function subscriptionOf(shop) {
@@ -70,15 +77,16 @@ export function subscriptionState(shop, now = new Date()) {
   const today = now.toISOString().slice(0, 10);
   const trialExpired = sub.status === 'teste' && sub.trialEndsAt && sub.trialEndsAt < today;
   const effective = trialExpired ? 'teste_vencido' : sub.status;
-  const blocked = shop?.active === false
-    || ['bloqueada', 'cancelada', 'teste_vencido'].includes(effective);
+  const permanent = effective === 'permanente';
+  const blocked = !permanent && (shop?.active === false
+    || ['bloqueada', 'cancelada', 'teste_vencido'].includes(effective));
   let warning = '';
   if (effective === 'atrasada') {
     warning = 'Sua assinatura da Kora está atrasada. Regularize com a Kora para não perder o acesso.';
   } else if (effective === 'teste' && sub.trialEndsAt) {
     warning = `Você está no período de teste da Kora até ${sub.trialEndsAt.split('-').reverse().join('/')}.`;
   }
-  return { ...sub, effective, canLogin: !blocked, canPublic: !blocked, warning };
+  return { ...sub, effective, permanent, canLogin: !blocked, canPublic: !blocked, warning };
 }
 
 function validateSubscriptionFields({ status, plan, trialEndsAt, dueAt } = {}, current = {}) {
@@ -96,7 +104,60 @@ function validateSubscriptionFields({ status, plan, trialEndsAt, dueAt } = {}, c
     }
   }
   if (next.status === 'teste' && !next.trialEndsAt) throw new Error('FIM_TESTE_OBRIGATORIO');
+  if (next.status === 'permanente') { next.trialEndsAt = null; next.dueAt = null; }
   return next;
+}
+
+// ---------- BHRISA (presente permanente do Lucas, 14/12/2026) ----------
+// Loja de moda feminina da Layla, Natal/RN. A vitrine atual dela
+// (bhrisa.github.io/BHRISA-VITRINE-ONLINE) continua intacta e no ar; a
+// Kora entra em paralelo, sem tocar nela. Produtos, precos, fotos e
+// esgotados importados do catalogo atual dela, sem inventar nada
+// (Camisa Summer Rosa segue R$ 109,90 como esta no site dela).
+// Login abaixo e FICTICIO de demonstracao para o Lucas testar; na versao
+// com banco, a conta real sera no e-mail real da Layla, com senha
+// definida por ela, nunca a senha do painel atual.
+export const BHRISA_SHOP_ID = 'shop_bhrisa';
+export const BHRISA_DEMO_EMAIL = 'layla@bhrisa.demo';
+export const BHRISA_DEMO_PASSWORD = 'bhrisa-presente-742';
+export const BHRISA_PRODUCTS = [
+  { id: "prod_bhrisa_camisa-summer-rosa", shopId: 'shop_bhrisa', name: "Camisa Summer Rosa", category: "Camisas", priceCents: 10990, colors: ["Rosa"], sizes: ["Único (36 ao 40)"], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/camisa-summer-rosa-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/camisa-summer-rosa-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/camisa-summer-rosa-2.webp"], description: "A camisa que traduz leveza e estilo em um só look. A Camisa Summer Rosa traz o clássico das listras em um tecido de tricoline 100% algodão, leve, respirável e com toque macio. Ideal para os dias de calor, combina conforto e sofisticação com um visual descomplicado e moderno. Use aberta com top e shortinho pra um mood mais despojado, ou fechada e com calça para um toque mais elegante. Modelagem soltinha e confortável, listras finas que alongam a silhueta e alta durabilidade. Composição: 100% algodão (tricoline). Tamanho único: veste do 36 ao 40." },
+  { id: "prod_bhrisa_short-summer-rosa", shopId: 'shop_bhrisa', name: "Short Summer Rosa", category: "Shorts", priceCents: 7990, colors: ["Rosa"], sizes: [], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/short-summer-rosa-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/short-summer-rosa-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/short-summer-rosa-2.webp"], description: "Short listrado em rosa, da linha Summer da BHRISA. Combina com a Camisa Summer Rosa para um conjunto leve e moderno, perfeito para os dias quentes." },
+  { id: "prod_bhrisa_cropped-gabi-branco", shopId: 'shop_bhrisa', name: "Cropped Gabi Branco", category: "Croppeds", priceCents: 6990, colors: ["Branco"], sizes: [], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-gabi-branco-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-gabi-branco-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-gabi-branco-2.webp"], description: "Cropped Gabi na cor branca, peça curinga da BHRISA para montar looks do dia a dia à produção da noite." },
+  { id: "prod_bhrisa_cropped-leo-branco", shopId: 'shop_bhrisa', name: "Cropped Leó Branco", category: "Croppeds", priceCents: 7990, colors: ["Branco"], sizes: [], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-leo-branco-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-leo-branco-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-leo-branco-2.webp"], description: "Cropped Leó na cor branca, básico e versátil para combinar com tudo." },
+  { id: "prod_bhrisa_top-tube-azul-bebe", shopId: 'shop_bhrisa', name: "Top Tube Azul Bebê", category: "Croppeds", priceCents: 5990, colors: ["Azul bebê"], sizes: [], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-azul-bebe-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-azul-bebe-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-azul-bebe-2.webp"], description: "Top tube (tomara que caia) em azul bebê, justo e moderno, para looks fresquinhos de verão." },
+  { id: "prod_bhrisa_saia-longa-beatriz-preta", shopId: 'shop_bhrisa', name: "Saia Longa Beatriz Preta", category: "Saias", priceCents: 7990, colors: ["Preto"], sizes: [], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/saia-longa-beatriz-preta-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/saia-longa-beatriz-preta-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/saia-longa-beatriz-preta-2.webp"], description: "Saia longa Beatriz na cor preta, elegante e fluida para produções do dia à noite." },
+  { id: "prod_bhrisa_vestido-bianca-vermelho", shopId: 'shop_bhrisa', name: "Vestido Bianca Vermelho", category: "Vestidos", priceCents: 11990, colors: ["Vermelho"], sizes: [], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-bianca-vermelho-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-bianca-vermelho-1.webp"], description: "Vestido Bianca em vermelho, a peça de impacto da coleção para ocasiões especiais." },
+  { id: "prod_bhrisa_conjunto-duda-branco", shopId: 'shop_bhrisa', name: "Conjunto Duda Branco", category: "Conjuntos", priceCents: 14990, colors: ["Branco"], sizes: ["PP", "P"], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/conjunto-duda-branco-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/conjunto-duda-branco-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/conjunto-duda-branco-2.webp"], description: "O Conjunto Duda é a escolha perfeita pra quem ama um visual moderno, ousado e cheio de atitude. Composto por cropped de modelagem justa e saia curta, ele valoriza a silhueta de forma marcante e atual. A sobreposição em tule leve cria um efeito de transparência sofisticado, trazendo informação de moda e elevando a produção. Por ter forma pequena e comprimento curto, é ideal pra quem busca um look fashionista, perfeito para ocasiões noturnas, festas ou produções mais ousadas. Tamanho: PP/P – veste 34 ao 36. Atenção: forma pequena." },
+  { id: "prod_bhrisa_conjunto-duda-bordo", shopId: 'shop_bhrisa', name: "Conjunto Duda Bordô", category: "Conjuntos", priceCents: 14990, colors: ["Bordô"], sizes: ["PP", "P"], available: true, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/conjunto-duda-bordo-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/conjunto-duda-bordo-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/conjunto-duda-bordo-2.webp"], description: "O Conjunto Duda é a escolha perfeita pra quem ama um visual moderno, ousado e cheio de atitude. Composto por cropped de modelagem justa e saia curta, com sobreposição em tule leve que cria um efeito de transparência sofisticado. Forma pequena e comprimento curto: ideal para ocasiões noturnas, festas ou produções mais ousadas. Tamanho: PP/P – veste 34 ao 36. Atenção: forma pequena." },
+  { id: "prod_bhrisa_conjunto-duda-preto", shopId: 'shop_bhrisa', name: "Conjunto Duda Preto", category: "Conjuntos", priceCents: 14990, colors: ["Preto"], sizes: ["PP", "P"], available: true, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/conjunto-duda-preto-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/conjunto-duda-preto-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/conjunto-duda-preto-2.webp"], description: "O Conjunto Duda é a escolha perfeita pra quem ama um visual moderno, ousado e cheio de atitude. Composto por cropped de modelagem justa e saia curta, com sobreposição em tule leve que cria um efeito de transparência sofisticado. Forma pequena e comprimento curto: ideal para ocasiões noturnas, festas ou produções mais ousadas. Tamanho: PP/P – veste 34 ao 36. Atenção: forma pequena." },
+  { id: "prod_bhrisa_vestido-natalia-branco", shopId: 'shop_bhrisa', name: "Vestido Natália Branco", category: "Vestidos", priceCents: 14990, colors: ["Branco"], sizes: [], available: true, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-natalia-branco-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-natalia-branco-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-natalia-branco-2.webp"], description: "Vestido Natália na cor branca, leve e elegante para dias de sol e ocasiões especiais." },
+  { id: "prod_bhrisa_vestido-natalia-preto", shopId: 'shop_bhrisa', name: "Vestido Natália Preto", category: "Vestidos", priceCents: 14990, colors: ["Preto"], sizes: [], available: true, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-natalia-preto-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-natalia-preto-1.webp"], description: "Vestido Natália na cor preta, clássico e sofisticado para qualquer ocasião." },
+  { id: "prod_bhrisa_vestido-ludmila-off-white", shopId: 'shop_bhrisa', name: "Vestido Ludmila Off White", category: "Vestidos", priceCents: 11990, colors: ["Off white"], sizes: [], available: true, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-ludmila-off-white-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-ludmila-off-white-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-ludmila-off-white-2.webp"], description: "Vestido Ludmila em off white, delicado e versátil para montar produções leves." },
+  { id: "prod_bhrisa_cropped-ludmila-azul-marinho", shopId: 'shop_bhrisa', name: "Cropped Ludmila Azul Marinho", category: "Croppeds", priceCents: 7990, colors: ["Azul marinho"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-ludmila-azul-marinho-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-ludmila-azul-marinho-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-ludmila-azul-marinho-2.webp"], description: "Cropped Ludmila de alcinha em azul marinho." },
+  { id: "prod_bhrisa_cropped-ludmila-marrom", shopId: 'shop_bhrisa', name: "Cropped Ludmila Marrom", category: "Croppeds", priceCents: 7990, colors: ["Marrom"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-ludmila-marrom-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-ludmila-marrom-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-ludmila-marrom-2.webp"], description: "Cropped Ludmila de alcinha em marrom." },
+  { id: "prod_bhrisa_cropped-gabi-preto", shopId: 'shop_bhrisa', name: "Cropped Gabi Preto", category: "Croppeds", priceCents: 6990, colors: ["Preto"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-gabi-preto-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-gabi-preto-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-gabi-preto-2.webp"], description: "Cropped Gabi na cor preta, peça curinga para montar looks do dia a dia à noite." },
+  { id: "prod_bhrisa_top-tube-rosa-bebe", shopId: 'shop_bhrisa', name: "Top Tube Rosa Bebê", category: "Croppeds", priceCents: 5990, colors: ["Rosa bebê"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-rosa-bebe-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-rosa-bebe-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-rosa-bebe-2.webp"], description: "Top tube (tomara que caia) em rosa bebê, justo e moderno." },
+  { id: "prod_bhrisa_top-tube-branco", shopId: 'shop_bhrisa', name: "Top Tube Branco", category: "Croppeds", priceCents: 5990, colors: ["Branco"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-branco-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-branco-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-branco-2.webp"], description: "Top tube (tomara que caia) em branco, básico que combina com tudo." },
+  { id: "prod_bhrisa_top-tube-preto", shopId: 'shop_bhrisa', name: "Top Tube Preto", category: "Croppeds", priceCents: 5990, colors: ["Preto"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-preto-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-preto-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-preto-2.webp"], description: "Top tube (tomara que caia) em preto, justo e versátil." },
+];
+export function bhrisaShop(ownerId) {
+  return {
+    id: BHRISA_SHOP_ID, name: 'BHRISA', slug: 'bhrisa', mode: 'catalogo',
+    whatsapp: '5584999792465', active: true,
+    subscription: permanentSubscription(),
+    ownerId,
+    segment: 'Moda feminina', city: 'Natal/RN', instagram: 'use.bhrisa',
+    coverImage: 'https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/hero.webp',
+    logoImage: '',
+    description: 'Peças escolhidas com carinho para você se sentir mais confiante, do look fresquinho de verão à produção da noite.',
+    promoTitle: '', promoText: '', heroTitle: 'Bem-vinda à BHRISA',
+    benefits: [
+      { title: 'Envio para todo o Brasil', text: 'Frete confirmado no atendimento.' },
+      { title: 'Pedido pelo WhatsApp', text: 'Atendimento direto com a loja.' },
+    ],
+    units: [{ name: 'BHRISA · Natal/RN', address: '' }],
+  };
 }
 
 // ---------- Banco de demonstracao (ficticio, etiquetado) ----------
@@ -113,6 +174,7 @@ export async function seedDemo() {
   // MVP do Rodrigo: conta ficticia de demonstracao (ver README). Na versao
   // real, ele tera e-mail real e senha propria definida por ele.
   const ownerRA = await mkUser('rodrigo@barbeariara.demo', 'ra-kora-742', 'owner');
+  const ownerBhrisa = await mkUser(BHRISA_DEMO_EMAIL, BHRISA_DEMO_PASSWORD, 'owner');
   // slug = link proprio da empresa para clientes (cliente.html?loja=<slug>).
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = {
@@ -148,9 +210,9 @@ export async function seedDemo() {
   }));
   return {
     demo: true,
-    users: [master, ownerA, ownerB, ownerRA],
+    users: [master, ownerA, ownerB, ownerRA, ownerBhrisa],
     auditLog: [],
-    shops: [shopA, shopB, shopRA],
+    shops: [shopA, shopB, shopRA, bhrisaShop(ownerBhrisa.id)],
     barbers: [
       { id: 'barb_a1', shopId: shopA.id, name: 'Barbeiro Demo 1', active: true },
       { id: 'barb_a2', shopId: shopA.id, name: 'Barbeiro Demo 2', active: true },
@@ -166,7 +228,9 @@ export async function seedDemo() {
       { id: 'serv_ra2', shopId: shopRA.id, name: 'Barba (demonstração)', durationMin: 30, priceLabel: 'Consultar valor', active: true },
       { id: 'serv_ra3', shopId: shopRA.id, name: 'Corte + Barba (demonstração)', durationMin: 70, priceLabel: 'Consultar valor', active: true },
     ],
+    products: BHRISA_PRODUCTS.map(p => ({ ...p })),
     hours: [
+      ...hours().map(h => ({ ...h, shopId: BHRISA_SHOP_ID })),
       ...hours().map(h => ({ ...h, shopId: shopA.id })),
       ...hours().map(h => ({ ...h, shopId: shopB.id })),
       ...hours().map(h => ({ ...h, shopId: shopRA.id })),
@@ -357,10 +421,90 @@ function audit(db, action, shopId, details = '') {
   db.auditLog.push({ at: new Date().toISOString(), actor: 'master', action, shopId, details });
 }
 
+// ---------- Catalogo / loja (modo catalogo) ----------
+// Empresa de loja (ex.: BHRISA, moda) nao agenda servico: a vitrine mostra
+// produtos com foto, nome e preco, carrinho no aparelho e pedido pelo
+// WhatsApp da loja. Preco guardado em centavos, inteiro, sem float.
+export function formatBRL(cents) {
+  const v = Math.max(0, Math.round(Number(cents) || 0));
+  return `R$ ${Math.floor(v / 100).toLocaleString('pt-BR')},${String(v % 100).padStart(2, '0')}`;
+}
+
+function sanitizeProduct(item) {
+  const name = String(item.name || '').trim();
+  if (name.length < 2) throw new Error('NOME_INVALIDO');
+  const priceCents = Math.round(Number(item.priceCents));
+  if (!Number.isFinite(priceCents) || priceCents < 0 || priceCents > 100_000_000) {
+    throw new Error('PRECO_INVALIDO');
+  }
+  const photoUrl = String(item.photoUrl || '').trim();
+  if (!isSafeImage(photoUrl)) throw new Error('IMAGEM_INVALIDA');
+  const photos = Array.isArray(item.photos)
+    ? item.photos.map(x => String(x).trim()).filter(x => x && isSafeImage(x)).slice(0, 6)
+    : (photoUrl ? [photoUrl] : []);
+  return {
+    name: name.slice(0, 100),
+    priceCents,
+    category: String(item.category || '').trim().slice(0, 60),
+    description: String(item.description || '').trim().slice(0, 900),
+    colors: Array.isArray(item.colors)
+      ? item.colors.map(x => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 8) : [],
+    sizes: Array.isArray(item.sizes)
+      ? item.sizes.map(x => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 12) : [],
+    photoUrl: photos[0] || '',
+    photos,
+    available: item.available !== false,
+    featured: Boolean(item.featured),
+  };
+}
+
+function publicProduct(p) {
+  return {
+    id: p.id, name: p.name, priceCents: p.priceCents,
+    priceLabel: formatBRL(p.priceCents),
+    category: p.category || '', description: p.description || '',
+    colors: p.colors || [], sizes: p.sizes || [],
+    photoUrl: p.photoUrl || (p.photos || [])[0] || '',
+    photos: p.photos || (p.photoUrl ? [p.photoUrl] : []),
+    available: p.available !== false, featured: Boolean(p.featured),
+  };
+}
+
+// Resumo do pedido do catalogo: valida cada item contra os produtos
+// publicos daquela empresa (esgotado nao entra, preco vem do cadastro,
+// nunca da tela) e monta o texto/link do WhatsApp da loja.
+export function buildCatalogOrder(pub, cartItems) {
+  const items = [];
+  let totalCents = 0;
+  for (const raw of Array.isArray(cartItems) ? cartItems : []) {
+    const product = (pub.products || []).find(p => p.id === raw?.productId);
+    if (!product || !product.available) continue;
+    const qty = Math.max(1, Math.min(10, parseInt(raw.qty, 10) || 1));
+    const size = product.sizes.includes(raw.size) ? raw.size : '';
+    const subtotalCents = product.priceCents * qty;
+    totalCents += subtotalCents;
+    items.push({
+      productId: product.id, name: product.name, size, qty,
+      priceCents: product.priceCents, subtotalCents,
+    });
+  }
+  if (!items.length) return { ok: false, error: 'Carrinho vazio ou só com itens esgotados.', items, totalCents: 0 };
+  const lines = items.map(i =>
+    `- ${i.qty}x ${i.name}${i.size ? ` (tamanho ${i.size})` : ''} · ${formatBRL(i.subtotalCents)}`);
+  const text = [`Olá, ${pub.name}! Quero fazer um pedido pelo catálogo:`, ...lines,
+    `Total: ${formatBRL(totalCents)}`].join('\n');
+  let digits = String(pub.whatsapp || '').replace(/\D/g, '');
+  if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
+  const whatsappUrl = digits.length >= 12 && digits.length <= 13
+    ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : null;
+  return { ok: true, items, totalCents, totalLabel: formatBRL(totalCents), text, whatsappUrl };
+}
+
 // ---------- Painel do dono (tudo filtrado pela barbearia da sessao) ----------
 export function adminList(db, token, collection) {
   const s = requireSession(db, token);
-  const allowed = ['barbers', 'services', 'hours', 'blocks', 'clients', 'appointments', 'clubPlans', 'subscriptions'];
+  const allowed = ['barbers', 'services', 'hours', 'blocks', 'clients', 'appointments', 'clubPlans', 'subscriptions', 'products'];
+  db.products = db.products || [];
   if (!allowed.includes(collection)) throw new Error('COLECAO_INVALIDA');
   return db[collection].filter(item => item.shopId === s.shopId);
 }
@@ -383,8 +527,12 @@ export const VITRINE_TEXT_FIELDS = [
   'segment', 'city', 'description', 'promoTitle', 'promoText', 'heroTitle',
 ];
 
+export const SHOP_MODES = ['agenda', 'catalogo'];
+export function modeOf(shop) { return shop?.mode === 'catalogo' ? 'catalogo' : 'agenda'; }
+
 export function vitrineOf(shop) {
   return {
+    mode: modeOf(shop),
     segment: shop.segment || '',
     city: shop.city || '',
     description: shop.description || '',
@@ -468,7 +616,11 @@ export function adminUpdateShop(db, token, fields = {}) {
   const s = requireSession(db, token);
   const shop = db.shops.find(x => x.id === s.shopId);
   if (!shop) throw new Error('NAO_ENCONTRADO');
-  const { name, slug, whatsapp, instagram, coverImage, logoImage, units, benefits } = fields;
+  const { name, slug, whatsapp, instagram, coverImage, logoImage, units, benefits, mode } = fields;
+  if (mode !== undefined) {
+    if (!SHOP_MODES.includes(mode)) throw new Error('MODO_INVALIDO');
+    shop.mode = mode;
+  }
   if (name !== undefined) {
     const n = String(name).trim();
     if (n.length < 2) throw new Error('NOME_INVALIDO');
@@ -508,9 +660,11 @@ export function adminUpdateShop(db, token, fields = {}) {
 
 export function adminUpsert(db, token, collection, item) {
   const s = requireSession(db, token);
-  const allowed = ['barbers', 'services', 'clients', 'blocks', 'clubPlans', 'subscriptions'];
+  const allowed = ['barbers', 'services', 'clients', 'blocks', 'clubPlans', 'subscriptions', 'products'];
+  db.products = db.products || [];
   if (!allowed.includes(collection)) throw new Error('COLECAO_INVALIDA');
   const clean = { ...item, shopId: s.shopId }; // shopId da tela e ignorado de proposito
+  if (collection === 'products') Object.assign(clean, sanitizeProduct(clean));
   // Vinculo com a conta do cliente so nasce no agendamento dele; o painel
   // nao forja nem transfere esse vinculo editando a lista de clientes.
   if (collection === 'clients') delete clean.customerAccountId;
@@ -537,7 +691,8 @@ export function adminUpsert(db, token, collection, item) {
 
 export function adminDelete(db, token, collection, id) {
   const s = requireSession(db, token);
-  const allowed = ['barbers', 'services', 'clients', 'blocks', 'appointments', 'clubPlans', 'subscriptions'];
+  const allowed = ['barbers', 'services', 'clients', 'blocks', 'appointments', 'clubPlans', 'subscriptions', 'products'];
+  db.products = db.products || [];
   if (!allowed.includes(collection)) throw new Error('COLECAO_INVALIDA');
   const before = db[collection].length;
   db[collection] = db[collection].filter(x => !(x.id === id && x.shopId === s.shopId));
@@ -575,6 +730,8 @@ export function masterTotals(db, token) {
     trialShops: db.shops.filter(s => subscriptionState(s).effective === 'teste').length,
     overdueShops: db.shops.filter(s => subscriptionState(s).effective === 'atrasada').length,
     blockedShops: db.shops.filter(s => !subscriptionState(s).canLogin).length,
+    permanentShops: db.shops.filter(s => subscriptionState(s).permanent).length,
+    products: (db.products || []).length,
     professionals: db.barbers.length,
     clients: db.clients.length,
     appointments: db.appointments.length,
@@ -587,7 +744,8 @@ export function masterListShops(db, token) {
   return db.shops.map(shop => ({
     id: shop.id, name: shop.name, slug: shop.slug,
     whatsapp: shop.whatsapp || '', active: subscriptionState(shop).canLogin,
-    segment: shop.segment || '', city: shop.city || '',
+    segment: shop.segment || '', city: shop.city || '', mode: modeOf(shop),
+    products: (db.products || []).filter(p => p.shopId === shop.id).length,
     subscription: subscriptionState(shop),
     ownerEmail: db.users.find(u => u.id === shop.ownerId)?.email || '',
     clientPath: `cliente.html?loja=${encodeURIComponent(shop.slug)}`,
@@ -600,7 +758,7 @@ export function masterListShops(db, token) {
 
 export async function masterCreateShop(db, token, {
   name, slug, ownerEmail, ownerPassword, whatsapp = '',
-  segment = '', city = '', plan = '', status = 'ativa', trialEndsAt = null, dueAt = null,
+  segment = '', city = '', plan = '', status = 'ativa', trialEndsAt = null, dueAt = null, mode = 'agenda',
 } = {}) {
   requireMaster(db, token);
   const n = String(name || '').trim();
@@ -615,6 +773,7 @@ export async function masterCreateShop(db, token, {
   if (db.users.some(u => u.email === email) || customerAccounts(db).some(a => a.email === email)) throw new Error('EMAIL_EM_USO');
   if (password.length < 8) throw new Error('SENHA_FRACA');
   if (digits && (digits.length < 10 || digits.length > 13)) throw new Error('WHATSAPP_INVALIDO');
+  if (!SHOP_MODES.includes(mode)) throw new Error('MODO_INVALIDO');
   const subscription = validateSubscriptionFields({ status, plan, trialEndsAt, dueAt });
   const salt = uid('salt');
   const owner = {
@@ -623,8 +782,8 @@ export async function masterCreateShop(db, token, {
   };
   const shop = {
     id: uid('shop'), name: n, slug: sl, whatsapp: digits,
-    active: !['bloqueada', 'cancelada'].includes(subscription.status),
-    subscription, ownerId: owner.id,
+    active: subscription.status === 'permanente' || !['bloqueada', 'cancelada'].includes(subscription.status),
+    mode, subscription, ownerId: owner.id,
     segment: String(segment).trim().slice(0, 60), city: String(city).trim().slice(0, 80),
     instagram: '', coverImage: '', logoImage: '',
     description: '', promoTitle: '', promoText: '', heroTitle: '',
@@ -644,10 +803,16 @@ export function masterSetShopActive(db, token, shopId, active) {
   const shop = db.shops.find(s => s.id === shopId);
   if (!shop) throw new Error('NAO_ENCONTRADO');
   shop.active = Boolean(active);
-  shop.subscription = {
-    ...subscriptionOf(shop),
-    status: shop.active ? 'ativa' : 'bloqueada',
-  };
+  // Permanente (presente) nao cai no bloquear generico: so muda se o
+  // master trocar o status de proposito em masterSetSubscription.
+  if (subscriptionOf(shop).status !== 'permanente') {
+    shop.subscription = {
+      ...subscriptionOf(shop),
+      status: shop.active ? 'ativa' : 'bloqueada',
+    };
+  } else if (shop.active) {
+    shop.active = true;
+  }
   if (!shop.active) {
     // Desativar derruba as sessoes da empresa na hora.
     db.sessions = db.sessions.filter(s => s.shopId !== shop.id);
@@ -665,6 +830,7 @@ export function masterSetSubscription(db, token, shopId, fields = {}) {
   if (!shop) throw new Error('NAO_ENCONTRADO');
   shop.subscription = validateSubscriptionFields(fields, shop.subscription);
   shop.active = !['bloqueada', 'cancelada'].includes(shop.subscription.status);
+  if (shop.subscription.status === 'permanente') shop.active = true;
   if (!subscriptionState(shop).canLogin) {
     // Bloqueio derruba as sessoes da empresa na hora.
     db.sessions = db.sessions.filter(s => s.shopId !== shop.id);
@@ -721,6 +887,8 @@ export function publicShop(db, shopId) {
     clubPlans: (db.clubPlans || []).filter(p => p.shopId === shopId && p.active)
       .map(p => ({ id: p.id, name: p.name, description: p.description || '', priceLabel: p.priceLabel })),
     hours: db.hours.filter(h => h.shopId === shopId),
+    // Catalogo publico: foto, nome, preco e esgotado. Nada de cliente.
+    products: (db.products || []).filter(p => p.shopId === shopId).map(publicProduct),
   };
 }
 
@@ -745,17 +913,22 @@ const SCHEMA_TYPE_BY_SEGMENT = [
   [/pet|veterin/i, 'PetStore'],
   [/cl[ií]nica|odonto|sa[uú]de/i, 'MedicalClinic'],
   [/tatuagem|tattoo|piercing/i, 'TattooParlor'],
+  [/moda|roupa|loja|vestu[aá]rio/i, 'ClothingStore'],
 ];
 const SCHEMA_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 export function buildSeo(pub, pageUrl = '') {
+  const catalog = pub.mode === 'catalogo';
   const serviceNames = (pub.services || []).map(s => s.name.replace(/\s*\(demonstração\)\s*/gi, '').trim());
-  const mainService = serviceNames[0] || 'Agendamento online';
+  const productNames = (pub.products || []).filter(p => p.available).map(p => p.name);
+  const mainService = catalog ? 'Catálogo' : (serviceNames[0] || 'Agendamento online');
   const place = pub.city ? ` em ${pub.city}` : '';
   const title = `${pub.name} | ${mainService}${place}`;
   const baseDesc = pub.description
-    || `${pub.name}: ${serviceNames.slice(0, 3).join(', ') || 'serviços com horário marcado'}${place}.`;
-  let description = `${baseDesc.replace(/\s+/g, ' ').trim()} Agende seu horário online.`;
+    || `${pub.name}: ${(catalog ? productNames : serviceNames).slice(0, 3).join(', ')
+      || (catalog ? 'produtos da loja' : 'serviços com horário marcado')}${place}.`;
+  let description = `${baseDesc.replace(/\s+/g, ' ').trim()} ${catalog
+    ? 'Veja os produtos e peça pelo WhatsApp.' : 'Agende seu horário online.'}`;
   if (description.length > 160) description = `${description.slice(0, 157).trimEnd()}...`;
   const image = /^https:\/\//i.test(pub.coverImage || '') ? pub.coverImage : '';
   const schemaType = SCHEMA_TYPE_BY_SEGMENT.find(([re]) => re.test(pub.segment || ''))?.[1] || 'LocalBusiness';
@@ -777,9 +950,15 @@ export function buildSeo(pub, pageUrl = '') {
         '@type': 'OpeningHoursSpecification',
         dayOfWeek: SCHEMA_DAYS[h.weekday], opens: h.open, closes: h.close,
       })),
-    makesOffer: serviceNames.map(name => ({
-      '@type': 'Offer', itemOffered: { '@type': 'Service', name },
-    })),
+    makesOffer: catalog
+      ? (pub.products || []).filter(p => p.available).slice(0, 19).map(p => ({
+          '@type': 'Offer', price: (p.priceCents / 100).toFixed(2), priceCurrency: 'BRL',
+          availability: 'https://schema.org/InStock',
+          itemOffered: { '@type': 'Product', name: p.name },
+        }))
+      : serviceNames.map(name => ({
+          '@type': 'Offer', itemOffered: { '@type': 'Service', name },
+        })),
   };
   return {
     title,

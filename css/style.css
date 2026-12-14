@@ -46,3 +46,32 @@ a.btnlink { display: block; text-align: center; background: #6B4A2E; color: #D5C
   padding: 12px 16px; font-weight: 600; text-decoration: none; margin-top: 14px; }
 a.btnlink:hover { background: #A88462; color: #1A120E; }
 .row .actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+/* Remodelacao 14/12/2026: vitrine do cliente + janela "editar tudo".
+   Mesma paleta do Lucas (marrons) + roxo ametista da marca Kora. */
+.hero { padding: 0; overflow: hidden; }
+.hero-cover { width: 100%; height: 200px; object-fit: cover; display: block; }
+.hero-body { padding: 18px; }
+.hero-logo { width: 72px; height: 72px; object-fit: cover; border-radius: 50%;
+  border: 2px solid #8B5CF6; display: block; margin-bottom: 10px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.hero-actions .btnlink { margin-top: 0; flex: 1 1 auto; }
+a.ghostlink { background: #4A4A46; }
+a.ghostlink:hover { background: #6D28D9; color: #EDE9FE; }
+.promo { border-color: #8B5CF6; }
+.promo h2 { color: #D5C4AE; }
+.promo-badge { display: inline-block; background: #6D28D9; color: #EDE9FE;
+  border-radius: 999px; padding: 3px 10px; font-size: .8rem; font-weight: 700; margin-top: 8px; }
+.sticky-cta { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 10;
+  background: #6D28D9; color: #EDE9FE; text-align: center; font-weight: 700;
+  padding: 15px; border-radius: 14px; text-decoration: none;
+  box-shadow: 0 6px 20px rgba(0,0,0,.5); max-width: 528px; margin: 0 auto; }
+body { padding-bottom: 92px; }
+.preview { border: 1px solid #6B4A2E; border-radius: 14px; overflow: hidden; margin-bottom: 14px; }
+.preview-cover { width: 100%; height: 140px; object-fit: cover; display: block; }
+.preview-body { padding: 14px; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.preview-logo { width: 56px; height: 56px; object-fit: cover; border-radius: 50%; border: 2px solid #8B5CF6; }
+.thumb { max-width: 100%; max-height: 160px; border-radius: 10px; display: block; margin: 8px 0; }
+.thumb-logo { width: 72px; height: 72px; object-fit: cover; border-radius: 50%; }
+.unit-row { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; margin-top: 8px; align-items: center; }
+@media (max-width: 480px) { .unit-row { grid-template-columns: 1fr auto; } }

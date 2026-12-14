@@ -41,6 +41,64 @@ export const DEMO_BENEFITS = [
   { title: 'Sem precisar ligar', text: 'Agende a qualquer hora, direto do celular.' },
 ];
 
+// ---------- Assinatura da empresa na Kora ----------
+// Empresa NAO se cadastra sozinha: a conta nasce so pelo Kora Master, ao
+// fechar a assinatura. Status possiveis: ativa, teste (com fim), atrasada
+// (entra com aviso), bloqueada e cancelada (nao entra, vitrine fora do ar).
+export const SUBSCRIPTION_STATUSES = ['ativa', 'teste', 'atrasada', 'bloqueada', 'cancelada'];
+
+export function demoSubscription() {
+  return { status: 'ativa', plan: 'Demonstração', trialEndsAt: null, dueAt: null };
+}
+
+export function subscriptionOf(shop) {
+  const sub = shop?.subscription || {};
+  const status = SUBSCRIPTION_STATUSES.includes(sub.status)
+    ? sub.status : (shop?.active === false ? 'bloqueada' : 'ativa');
+  return {
+    status,
+    plan: String(sub.plan || '').trim(),
+    trialEndsAt: sub.trialEndsAt || null,
+    dueAt: sub.dueAt || null,
+  };
+}
+
+// Estado efetivo hoje: teste vencido vira 'teste_vencido' e barra igual a
+// bloqueada. Atrasada entra (com aviso) e a vitrine continua no ar.
+export function subscriptionState(shop, now = new Date()) {
+  const sub = subscriptionOf(shop);
+  const today = now.toISOString().slice(0, 10);
+  const trialExpired = sub.status === 'teste' && sub.trialEndsAt && sub.trialEndsAt < today;
+  const effective = trialExpired ? 'teste_vencido' : sub.status;
+  const blocked = shop?.active === false
+    || ['bloqueada', 'cancelada', 'teste_vencido'].includes(effective);
+  let warning = '';
+  if (effective === 'atrasada') {
+    warning = 'Sua assinatura da Kora está atrasada. Regularize com a Kora para não perder o acesso.';
+  } else if (effective === 'teste' && sub.trialEndsAt) {
+    warning = `Você está no período de teste da Kora até ${sub.trialEndsAt.split('-').reverse().join('/')}.`;
+  }
+  return { ...sub, effective, canLogin: !blocked, canPublic: !blocked, warning };
+}
+
+function validateSubscriptionFields({ status, plan, trialEndsAt, dueAt } = {}, current = {}) {
+  const next = { ...subscriptionOf({ subscription: current }) };
+  if (status !== undefined) {
+    if (!SUBSCRIPTION_STATUSES.includes(status)) throw new Error('STATUS_ASSINATURA_INVALIDO');
+    next.status = status;
+  }
+  if (plan !== undefined) next.plan = String(plan).trim().slice(0, 60);
+  for (const [field, value] of [['trialEndsAt', trialEndsAt], ['dueAt', dueAt]]) {
+    if (value !== undefined) {
+      const v = value ? String(value).trim() : null;
+      if (v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error('DATA_INVALIDA');
+      next[field] = v;
+    }
+  }
+  if (next.status === 'teste' && !next.trialEndsAt) throw new Error('FIM_TESTE_OBRIGATORIO');
+  return next;
+}
+
 // ---------- Banco de demonstracao (ficticio, etiquetado) ----------
 export async function seedDemo() {
   const mkUser = async (email, password, role) => {
@@ -58,7 +116,7 @@ export async function seedDemo() {
   // slug = link proprio da empresa para clientes (cliente.html?loja=<slug>).
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = {
-    id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, ownerId: ownerA.id,
+    id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerA.id,
     segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '',
     description: 'Barbearia de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
@@ -66,7 +124,7 @@ export async function seedDemo() {
     units: [{ name: 'Unidade Demonstração', address: 'Endereço de demonstração' }],
   };
   const shopB = {
-    id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, ownerId: ownerB.id,
+    id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerB.id,
     segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', logoImage: '',
     description: 'Salão de beleza de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
@@ -74,7 +132,7 @@ export async function seedDemo() {
     units: [{ name: 'Unidade Demonstração', address: 'Endereço de demonstração' }],
   };
   const shopRA = {
-    id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, ownerId: ownerRA.id,
+    id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerRA.id,
     segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '',
     description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
     promoTitle: '', promoText: '', heroTitle: '',
@@ -157,13 +215,19 @@ export async function login(db, email, password) {
   }
   const shop = db.shops.find(s => s.ownerId === user.id);
   if (!shop) return { ok: false, error: 'Conta sem empresa vinculada.' };
-  if (shop.active === false) return { ok: false, error: 'Empresa desativada. Fale com a Kora.' };
+  const subState = subscriptionState(shop);
+  if (!subState.canLogin) {
+    return { ok: false, error: 'Sua assinatura da Kora está pausada. Fale com a Kora para reativar sua empresa.' };
+  }
   const session = {
     token: uid('tok'), userId: user.id, shopId: shop.id, role,
     expiresAt: Date.now() + 8 * 60 * 60 * 1000,
   };
   db.sessions.push(session);
-  return { ok: true, token: session.token, role, shopName: shop.name };
+  return {
+    ok: true, token: session.token, role, shopName: shop.name,
+    subscription: subState, subscriptionWarning: subState.warning,
+  };
 }
 
 export function logout(db, token) {
@@ -277,7 +341,7 @@ function requireSession(db, token) {
   const s = db.sessions.find(x => x.token === token);
   if (!s || s.expiresAt < Date.now() || s.role !== 'owner' || !s.shopId) throw new Error('NAO_AUTORIZADO');
   const shop = db.shops.find(x => x.id === s.shopId);
-  if (!shop || shop.active === false) throw new Error('NAO_AUTORIZADO');
+  if (!shop || !subscriptionState(shop).canLogin) throw new Error('NAO_AUTORIZADO');
   return s;
 }
 
@@ -389,6 +453,7 @@ export function adminShop(db, token) {
   if (!shop) throw new Error('NAO_ENCONTRADO');
   return {
     id: shop.id, name: shop.name, slug: shop.slug, whatsapp: shop.whatsapp || '',
+    subscription: subscriptionState(shop),
     ...vitrineOf(shop),
     clientPath: `cliente.html?loja=${encodeURIComponent(shop.slug)}`,
   };
@@ -506,7 +571,10 @@ export function masterTotals(db, token) {
   requireMaster(db, token);
   return {
     shops: db.shops.length,
-    activeShops: db.shops.filter(s => s.active !== false).length,
+    activeShops: db.shops.filter(s => subscriptionState(s).canLogin).length,
+    trialShops: db.shops.filter(s => subscriptionState(s).effective === 'teste').length,
+    overdueShops: db.shops.filter(s => subscriptionState(s).effective === 'atrasada').length,
+    blockedShops: db.shops.filter(s => !subscriptionState(s).canLogin).length,
     professionals: db.barbers.length,
     clients: db.clients.length,
     appointments: db.appointments.length,
@@ -518,7 +586,9 @@ export function masterListShops(db, token) {
   requireMaster(db, token);
   return db.shops.map(shop => ({
     id: shop.id, name: shop.name, slug: shop.slug,
-    whatsapp: shop.whatsapp || '', active: shop.active !== false,
+    whatsapp: shop.whatsapp || '', active: subscriptionState(shop).canLogin,
+    segment: shop.segment || '', city: shop.city || '',
+    subscription: subscriptionState(shop),
     ownerEmail: db.users.find(u => u.id === shop.ownerId)?.email || '',
     clientPath: `cliente.html?loja=${encodeURIComponent(shop.slug)}`,
     professionals: db.barbers.filter(b => b.shopId === shop.id).length,
@@ -528,7 +598,10 @@ export function masterListShops(db, token) {
   }));
 }
 
-export async function masterCreateShop(db, token, { name, slug, ownerEmail, ownerPassword, whatsapp = '' } = {}) {
+export async function masterCreateShop(db, token, {
+  name, slug, ownerEmail, ownerPassword, whatsapp = '',
+  segment = '', city = '', plan = '', status = 'ativa', trialEndsAt = null, dueAt = null,
+} = {}) {
   requireMaster(db, token);
   const n = String(name || '').trim();
   const sl = String(slug || '').trim().toLowerCase();
@@ -542,14 +615,18 @@ export async function masterCreateShop(db, token, { name, slug, ownerEmail, owne
   if (db.users.some(u => u.email === email) || customerAccounts(db).some(a => a.email === email)) throw new Error('EMAIL_EM_USO');
   if (password.length < 8) throw new Error('SENHA_FRACA');
   if (digits && (digits.length < 10 || digits.length > 13)) throw new Error('WHATSAPP_INVALIDO');
+  const subscription = validateSubscriptionFields({ status, plan, trialEndsAt, dueAt });
   const salt = uid('salt');
   const owner = {
     id: uid('usr'), email, role: 'owner', salt,
     passwordHash: await hashPassword(password, salt),
   };
   const shop = {
-    id: uid('shop'), name: n, slug: sl, whatsapp: digits, active: true, ownerId: owner.id,
-    segment: '', city: '', instagram: '', coverImage: '', logoImage: '',
+    id: uid('shop'), name: n, slug: sl, whatsapp: digits,
+    active: !['bloqueada', 'cancelada'].includes(subscription.status),
+    subscription, ownerId: owner.id,
+    segment: String(segment).trim().slice(0, 60), city: String(city).trim().slice(0, 80),
+    instagram: '', coverImage: '', logoImage: '',
     description: '', promoTitle: '', promoText: '', heroTitle: '',
     benefits: DEMO_BENEFITS.map(b => ({ ...b })), units: [],
   };
@@ -558,7 +635,7 @@ export async function masterCreateShop(db, token, { name, slug, ownerEmail, owne
   for (let d = 0; d <= 6; d++) {
     db.hours.push({ shopId: shop.id, weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00' });
   }
-  audit(db, 'criar_empresa', shop.id, sl);
+  audit(db, 'criar_empresa', shop.id, `${sl} · assinatura ${subscription.status}${subscription.plan ? ` · plano ${subscription.plan}` : ''}`);
   return masterListShops(db, token).find(s => s.id === shop.id);
 }
 
@@ -567,11 +644,36 @@ export function masterSetShopActive(db, token, shopId, active) {
   const shop = db.shops.find(s => s.id === shopId);
   if (!shop) throw new Error('NAO_ENCONTRADO');
   shop.active = Boolean(active);
+  shop.subscription = {
+    ...subscriptionOf(shop),
+    status: shop.active ? 'ativa' : 'bloqueada',
+  };
   if (!shop.active) {
     // Desativar derruba as sessoes da empresa na hora.
     db.sessions = db.sessions.filter(s => s.shopId !== shop.id);
   }
   audit(db, shop.active ? 'ativar_empresa' : 'desativar_empresa', shop.id, shop.slug);
+  return masterListShops(db, token).find(s => s.id === shop.id);
+}
+
+// Master muda a assinatura da empresa (ativar, teste, atrasada,
+// pausar/bloquear, cancelar, reativar). Empresa comum nunca chama isto:
+// requireMaster barra, e o painel do dono nao tem caminho para o status.
+export function masterSetSubscription(db, token, shopId, fields = {}) {
+  requireMaster(db, token);
+  const shop = db.shops.find(s => s.id === shopId);
+  if (!shop) throw new Error('NAO_ENCONTRADO');
+  shop.subscription = validateSubscriptionFields(fields, shop.subscription);
+  shop.active = !['bloqueada', 'cancelada'].includes(shop.subscription.status);
+  if (!subscriptionState(shop).canLogin) {
+    // Bloqueio derruba as sessoes da empresa na hora.
+    db.sessions = db.sessions.filter(s => s.shopId !== shop.id);
+  }
+  const sub = shop.subscription;
+  audit(db, `assinatura_${sub.status}`, shop.id,
+    `${shop.slug}${sub.plan ? ` · plano ${sub.plan}` : ''}`
+    + `${sub.trialEndsAt ? ` · fim do teste ${sub.trialEndsAt}` : ''}`
+    + `${sub.dueAt ? ` · vencimento ${sub.dueAt}` : ''}`);
   return masterListShops(db, token).find(s => s.id === shop.id);
 }
 
@@ -600,8 +702,10 @@ export function masterAuditLog(db, token) {
 // assinantes, telefones de clientes nem agenda de ninguem.
 export function publicShop(db, shopId) {
   const shop = db.shops.find(s => s.id === shopId);
-  // Empresa desativada pelo master: vitrine e agendamento fora do ar.
-  if (!shop || shop.active === false) throw new Error('NAO_ENCONTRADO');
+  if (!shop) throw new Error('NAO_ENCONTRADO');
+  // Assinatura bloqueada/cancelada/teste vencido: vitrine fora do ar.
+  // Erro proprio para a tela mostrar indisponivel sem expor o motivo.
+  if (!subscriptionState(shop).canPublic) throw new Error('EMPRESA_INDISPONIVEL');
   return {
     id: shop.id,
     name: shop.name,
@@ -755,7 +859,12 @@ export function publicBook(db, { shopId, barberId, serviceId, date, time, custom
   const phone = account.phone.replace(/\D/g, '');
   let slots;
   try { slots = publicAvailability(db, shopId, barberId, serviceId, date, now); }
-  catch { return { ok: false, error: 'Barbearia, barbeiro ou serviço não encontrado.' }; }
+  catch (e) {
+    if (e.message === 'EMPRESA_INDISPONIVEL') {
+      return { ok: false, error: 'Agendamentos temporariamente indisponíveis nesta empresa.' };
+    }
+    return { ok: false, error: 'Empresa, profissional ou serviço não encontrado.' };
+  }
   if (!slots.includes(time)) return { ok: false, error: 'Esse horário acabou de ser ocupado. Escolha outro.' };
   const service = db.services.find(s => s.id === serviceId && s.shopId === shopId);
   // Cliente da empresa vinculado a conta: reaproveita o cadastro daquela

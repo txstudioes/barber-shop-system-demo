@@ -1,9 +1,9 @@
 // Persistencia local da DEMONSTRACAO (dados ficticios no navegador).
 // Em producao, esta camada e trocada pelo banco com RLS (ver sql/schema.sql);
 // as regras de isolamento continuam as mesmas, reforcadas no banco.
-import { seedDemo, hashPassword } from './core.js';
+import { seedDemo, hashPassword } from './core.js?v=20261214c';
 
-const KEY = 'barber-shop-system-demo-v1';
+const KEY = 'kora-demo-v2';
 
 // Migra dados salvos por versoes anteriores (sem slug/whatsapp/clube/master)
 // sem apagar o que ja foi testado no navegador.

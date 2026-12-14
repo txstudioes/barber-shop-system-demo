@@ -41,6 +41,42 @@ export const DEMO_BENEFITS = [
   { title: 'Sem precisar ligar', text: 'Agende a qualquer hora, direto do celular.' },
 ];
 
+// ---------- Cor da vitrine da empresa (14/12/2026) ----------
+// A dona/dono escolhe a cor da vitrine dela na aba Vitrine e ela muda
+// automaticamente na pagina do cliente: botoes principais, destaques,
+// precos, selecionados, hero e detalhes. Padrao: roxo Kora. A BHRISA
+// nasce com o vermelho dela (#9B0C0C, cor que a Layla gostou). Painel do
+// dono e login continuam grafite/roxo Kora: a cor e da vitrine.
+export const DEFAULT_BRAND_COLOR = '#6D28D9';
+export const BHRISA_BRAND_COLOR = '#9B0C0C';
+export const BRAND_COLOR_PRESETS = [
+  { name: 'Roxo Kora', value: '#6D28D9' },
+  { name: 'Vermelho BHRISA', value: '#9B0C0C' },
+  { name: 'Azul', value: '#1D4ED8' },
+  { name: 'Verde', value: '#15803D' },
+  { name: 'Rosa', value: '#DB2777' },
+  { name: 'Dourado', value: '#B45309' },
+  { name: 'Preto grafite', value: '#26262F' },
+  { name: 'Turquesa', value: '#0F766E' },
+  { name: 'Laranja', value: '#C2410C' },
+  { name: 'Vinho', value: '#881337' },
+];
+
+// So hex de verdade (#RGB ou #RRGGBB), normalizado para #RRGGBB maiusculo.
+// Qualquer outra coisa (nome de cor, url, script, vazio) retorna null:
+// a escrita do dono recusa e a leitura publica cai no padrao, sem quebrar
+// a pagina nem injetar CSS.
+export function normalizeBrandColor(value) {
+  const v = String(value ?? '').trim();
+  const short = /^#([0-9a-fA-F]{3})$/.exec(v);
+  if (short) return `#${[...short[1]].map(c => c + c).join('').toUpperCase()}`;
+  return /^#[0-9a-fA-F]{6}$/.test(v) ? v.toUpperCase() : null;
+}
+
+export function brandColorOf(shop) {
+  return normalizeBrandColor(shop?.brandColor) || DEFAULT_BRAND_COLOR;
+}
+
 // ---------- Assinatura da empresa na Kora ----------
 // Empresa NAO se cadastra sozinha: a conta nasce so pelo Kora Master, ao
 // fechar a assinatura. Status possiveis: ativa, teste (com fim), atrasada
@@ -144,6 +180,7 @@ export const BHRISA_PRODUCTS = [
 export function bhrisaShop(ownerId) {
   return {
     id: BHRISA_SHOP_ID, name: 'BHRISA', slug: 'bhrisa', mode: 'catalogo',
+    brandColor: BHRISA_BRAND_COLOR,
     whatsapp: '5584999792465', active: true,
     subscription: permanentSubscription(),
     ownerId,
@@ -179,7 +216,7 @@ export async function seedDemo() {
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = {
     id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerA.id,
-    segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '',
+    segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
     description: 'Barbearia de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
     benefits: DEMO_BENEFITS.map(b => ({ ...b })),
@@ -187,7 +224,7 @@ export async function seedDemo() {
   };
   const shopB = {
     id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerB.id,
-    segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', logoImage: '',
+    segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
     description: 'Salão de beleza de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
     benefits: DEMO_BENEFITS.map(b => ({ ...b })),
@@ -195,7 +232,7 @@ export async function seedDemo() {
   };
   const shopRA = {
     id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerRA.id,
-    segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '',
+    segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
     description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
     promoTitle: '', promoText: '', heroTitle: '',
     benefits: DEMO_BENEFITS.map(b => ({ ...b })),
@@ -541,6 +578,7 @@ export function vitrineOf(shop) {
     heroTitle: shop.heroTitle || '',
     benefits: sanitizeBenefits(shop.benefits, { lenient: true }),
     instagram: shop.instagram || '',
+    brandColor: brandColorOf(shop),
     coverImage: shop.coverImage || '',
     logoImage: shop.logoImage || '',
     units: Array.isArray(shop.units)
@@ -616,7 +654,7 @@ export function adminUpdateShop(db, token, fields = {}) {
   const s = requireSession(db, token);
   const shop = db.shops.find(x => x.id === s.shopId);
   if (!shop) throw new Error('NAO_ENCONTRADO');
-  const { name, slug, whatsapp, instagram, coverImage, logoImage, units, benefits, mode } = fields;
+  const { name, slug, whatsapp, instagram, coverImage, logoImage, units, benefits, mode, brandColor } = fields;
   if (mode !== undefined) {
     if (!SHOP_MODES.includes(mode)) throw new Error('MODO_INVALIDO');
     shop.mode = mode;
@@ -652,6 +690,13 @@ export function adminUpdateShop(db, token, fields = {}) {
   if (logoImage !== undefined) {
     if (!isSafeImage(logoImage)) throw new Error('IMAGEM_INVALIDA');
     shop.logoImage = String(logoImage).trim();
+  }
+  if (brandColor !== undefined) {
+    // Vazio volta ao roxo Kora; cor invalida e recusada, nunca gravada.
+    const color = String(brandColor ?? '').trim() === ''
+      ? DEFAULT_BRAND_COLOR : normalizeBrandColor(brandColor);
+    if (!color) throw new Error('COR_INVALIDA');
+    shop.brandColor = color;
   }
   if (units !== undefined) shop.units = sanitizeUnits(units);
   if (benefits !== undefined) shop.benefits = sanitizeBenefits(benefits);
@@ -785,7 +830,7 @@ export async function masterCreateShop(db, token, {
     active: subscription.status === 'permanente' || !['bloqueada', 'cancelada'].includes(subscription.status),
     mode, subscription, ownerId: owner.id,
     segment: String(segment).trim().slice(0, 60), city: String(city).trim().slice(0, 80),
-    instagram: '', coverImage: '', logoImage: '',
+    instagram: '', coverImage: '', logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
     description: '', promoTitle: '', promoText: '', heroTitle: '',
     benefits: DEMO_BENEFITS.map(b => ({ ...b })), units: [],
   };

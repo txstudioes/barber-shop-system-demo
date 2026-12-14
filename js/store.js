@@ -4,8 +4,8 @@
 import {
   seedDemo, hashPassword, DEMO_BENEFITS, demoSubscription,
   BHRISA_PRODUCTS, BHRISA_DEMO_EMAIL, BHRISA_DEMO_PASSWORD, bhrisaShop,
-  permanentSubscription,
-} from './core.js?v=20261214i';
+  permanentSubscription, DEFAULT_BRAND_COLOR, BHRISA_BRAND_COLOR,
+} from './core.js?v=20261214j';
 
 const KEY = 'kora-demo-v2';
 
@@ -49,6 +49,13 @@ async function migrate(db) {
       if (shop[f] === undefined) shop[f] = '';
     }
     if (!Array.isArray(shop.units)) shop.units = [];
+    // Cor da vitrine (14/12/2026): empresa antiga sem cor ganha o padrao
+    // (BHRISA nasce com o vermelho dela, #9B0C0C). Escolha ja feita pela
+    // dona/dono nunca e sobrescrita.
+    if (shop.brandColor === undefined || shop.brandColor === null || shop.brandColor === '') {
+      shop.brandColor = (shop.slug === 'bhrisa' || shop.id === 'shop_bhrisa')
+        ? BHRISA_BRAND_COLOR : DEFAULT_BRAND_COLOR;
+    }
     // Vitrine premium 14/12/2026: beneficios editaveis. Empresa real
     // comeca vazia (nada inventado); a demonstracao ganha os exemplos
     // factuais do sistema, que o dono edita ou remove na aba Vitrine.
@@ -87,7 +94,7 @@ async function migrate(db) {
     shopRA = {
       id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)',
       slug: 'barbearia-ra', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerRA.id,
-      segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '',
+      segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
       description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
       promoTitle: '', promoText: '', heroTitle: '',
       benefits: DEMO_BENEFITS.map(b => ({ ...b })),

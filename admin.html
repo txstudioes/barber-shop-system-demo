@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
-<link rel="stylesheet" href="css/style.css?v=20261214c">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/style.css?v=20261214d">
 </head>
 <body>
 <div class="wrap">
@@ -26,18 +27,23 @@
   <div id="panel" class="hidden">
     <div class="card">
       <h1 id="panelTitle">Painel do dono</h1>
-      <p class="sub">Você vê tudo e edita tudo da sua empresa aqui.</p>
-      <button class="ghost" id="logoutBtn">Sair</button>
+      <p class="sub">Editar tudo da sua empresa num lugar só. O que você salva
+        aqui aparece na hora na vitrine do cliente.</p>
+      <span class="actions">
+        <a class="btnlink ghostlink" id="openVitrine" target="_blank" rel="noopener">Ver minha vitrine</a>
+        <button class="ghost" id="logoutBtn">Sair</button>
+      </span>
     </div>
-    <div class="tabs" id="tabs">
-      <button data-tab="agenda" class="sel">Agenda</button>
+    <nav class="tabs" id="tabs" aria-label="Áreas da empresa">
+      <button data-tab="vitrine" class="sel">Vitrine</button>
+      <button data-tab="agenda">Agenda</button>
       <button data-tab="services">Serviços</button>
-      <button data-tab="club">Clube/Assinatura</button>
       <button data-tab="barbers">Profissionais</button>
+      <button data-tab="club">Clube/Assinatura</button>
       <button data-tab="clients">Clientes</button>
-      <button data-tab="link">Link do cliente</button>
       <button data-tab="hours">Horários</button>
-    </div>
+      <button data-tab="link">Link do cliente</button>
+    </nav>
     <div class="card" id="tabBody"></div>
   </div>
 
@@ -48,13 +54,13 @@
 import {
   login, logout, adminList, adminUpsert, adminDelete, adminSetHours,
   adminSetAppointmentStatus, adminBarberAgenda, adminShop, adminUpdateShop, escapeHtml,
-} from './js/core.js?v=20261214c';
-import { loadDb, saveDb } from './js/store.js?v=20261214c';
+} from './js/core.js?v=20261214d';
+import { loadDb, saveDb } from './js/store.js?v=20261214d';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
 let token = sessionStorage.getItem('bss-token');
-let currentTab = 'agenda';
+let currentTab = 'vitrine';
 let editingId = null;
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -63,7 +69,9 @@ function persist() { saveDb(db); }
 function enterPanel() {
   $('loginCard').classList.add('hidden');
   $('panel').classList.remove('hidden');
-  $('panelTitle').textContent = adminShop(db, token).name;
+  const shop = adminShop(db, token);
+  $('panelTitle').textContent = shop.name;
+  $('openVitrine').href = shop.clientPath;
   render();
 }
 
@@ -160,9 +168,162 @@ function renderCrud(body, collection, title, fields, describe) {
   };
 }
 
+// Foto da vitrine: reduz no proprio aparelho antes de guardar (demonstracao
+// local). Na versao com banco, a foto vai para o armazenamento de arquivos.
+function readImage(file, maxSide) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(img.src);
+      resolve(canvas.toDataURL('image/jpeg', 0.85));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// Aba Vitrine: editar tudo que o cliente ve, num lugar so, com previa.
+function renderVitrine(body) {
+  const shop = adminShop(db, token);
+  let cover = shop.coverImage || '';
+  let logo = shop.logoImage || '';
+  let units = (shop.units.length ? shop.units : [{ name: '', address: '' }])
+    .map(u => ({ ...u }));
+
+  body.innerHTML = `
+    <h2>Vitrine da empresa</h2>
+    <p class="sub">Tudo que o cliente vê na sua página sai daqui. Salve e
+      abra a vitrine: a mudança aparece na hora.</p>
+    <div class="preview" id="vitrinePreview"></div>
+
+    <label>Foto de capa</label>
+    <input type="file" id="coverFile" accept="image/*">
+    <div id="coverPreview"></div>
+    <label>Logo</label>
+    <input type="file" id="logoFile" accept="image/*">
+    <div id="logoPreview"></div>
+
+    <label>Nome da empresa</label>
+    <input id="vName" value="${escapeHtml(shop.name)}">
+    <label>Segmento (ex.: Barbearia, Salão de beleza, Pet shop)</label>
+    <input id="vSegment" value="${escapeHtml(shop.segment)}" placeholder="O que a sua empresa é">
+    <label>Cidade (ajuda o cliente a te achar no Google)</label>
+    <input id="vCity" value="${escapeHtml(shop.city)}" placeholder="Ex.: Vila Velha, ES">
+    <label>Descrição da empresa</label>
+    <textarea id="vDescription" rows="3" placeholder="O que você oferece, para quem, e por que agendar com você.">${escapeHtml(shop.description)}</textarea>
+
+    <h2 style="margin-top:20px">Promoção em destaque</h2>
+    <label>Título da promoção</label>
+    <input id="vPromoTitle" value="${escapeHtml(shop.promoTitle)}" placeholder="Ex.: Primeiro corte com condição especial">
+    <label>Texto da promoção</label>
+    <textarea id="vPromoText" rows="2" placeholder="Explique a promoção sem prometer o que não vai cumprir.">${escapeHtml(shop.promoText)}</textarea>
+
+    <h2 style="margin-top:20px">Unidades</h2>
+    <div id="unitsArea"></div>
+    <button class="ghost" id="addUnit" style="margin-top:10px">Adicionar unidade</button>
+
+    <h2 style="margin-top:20px">Contato</h2>
+    <label>WhatsApp da loja (opcional, com DDD)</label>
+    <input id="vWhats" inputmode="tel" placeholder="Deixe vazio se não tiver" value="${escapeHtml(shop.whatsapp)}">
+    <label>Instagram (opcional)</label>
+    <input id="vInstagram" placeholder="@suaempresa" value="${escapeHtml(shop.instagram ? '@' + shop.instagram : '')}">
+
+    <button id="saveVitrine">Salvar vitrine</button>
+    <div class="msg" id="vitrineMsg"></div>`;
+
+  function drawPreview() {
+    $('vitrinePreview').innerHTML = `
+      ${cover ? `<img class="preview-cover" src="${escapeHtml(cover)}" alt="Prévia da foto de capa">` : ''}
+      <div class="preview-body">
+        ${logo ? `<img class="preview-logo" src="${escapeHtml(logo)}" alt="Prévia da logo">` : ''}
+        <strong>${escapeHtml($('vName').value || shop.name)}</strong>
+        <small>${escapeHtml($('vDescription').value || 'A descrição da sua empresa aparece aqui.')}</small>
+        ${$('vPromoTitle').value ? `<span class="promo-badge">${escapeHtml($('vPromoTitle').value)}</span>` : ''}
+      </div>`;
+    $('coverPreview').innerHTML = cover
+      ? `<img class="thumb" src="${escapeHtml(cover)}" alt="Foto de capa atual">
+         <button class="ghost" id="removeCover">Remover capa</button>` : '';
+    $('logoPreview').innerHTML = logo
+      ? `<img class="thumb thumb-logo" src="${escapeHtml(logo)}" alt="Logo atual">
+         <button class="ghost" id="removeLogo">Remover logo</button>` : '';
+    const rc = $('removeCover'); if (rc) rc.onclick = () => { cover = ''; drawPreview(); };
+    const rl = $('removeLogo'); if (rl) rl.onclick = () => { logo = ''; drawPreview(); };
+  }
+
+  function drawUnits() {
+    $('unitsArea').innerHTML = units.map((u, i) => `
+      <div class="unit-row">
+        <input data-unit-name="${i}" placeholder="Nome da unidade" value="${escapeHtml(u.name)}">
+        <input data-unit-address="${i}" placeholder="Endereço" value="${escapeHtml(u.address)}">
+        <button class="danger" data-unit-del="${i}">Excluir</button>
+      </div>`).join('');
+    $('unitsArea').querySelectorAll('[data-unit-name]').forEach(el =>
+      el.oninput = () => { units[Number(el.dataset.unitName)].name = el.value; });
+    $('unitsArea').querySelectorAll('[data-unit-address]').forEach(el =>
+      el.oninput = () => { units[Number(el.dataset.unitAddress)].address = el.value; });
+    $('unitsArea').querySelectorAll('[data-unit-del]').forEach(el =>
+      el.onclick = () => { units.splice(Number(el.dataset.unitDel), 1); drawUnits(); });
+  }
+
+  $('coverFile').onchange = async () => {
+    const file = $('coverFile').files[0];
+    if (file) { cover = await readImage(file, 1200); drawPreview(); }
+  };
+  $('logoFile').onchange = async () => {
+    const file = $('logoFile').files[0];
+    if (file) { logo = await readImage(file, 512); drawPreview(); }
+  };
+  ['vName', 'vDescription', 'vPromoTitle'].forEach(id => $(id).oninput = drawPreview);
+  $('addUnit').onclick = () => { units.push({ name: '', address: '' }); drawUnits(); };
+
+  $('saveVitrine').onclick = () => {
+    const m = $('vitrineMsg');
+    try {
+      adminUpdateShop(db, token, {
+        name: $('vName').value,
+        segment: $('vSegment').value,
+        city: $('vCity').value,
+        description: $('vDescription').value,
+        promoTitle: $('vPromoTitle').value,
+        promoText: $('vPromoText').value,
+        whatsapp: $('vWhats').value,
+        instagram: $('vInstagram').value,
+        coverImage: cover,
+        logoImage: logo,
+        units,
+      });
+      persist();
+      const updated = adminShop(db, token);
+      $('panelTitle').textContent = updated.name;
+      $('openVitrine').href = updated.clientPath;
+      m.textContent = 'Vitrine salva! Abra a vitrine do cliente para ver como ficou.';
+      m.className = 'msg ok';
+    } catch (e) {
+      m.textContent = {
+        NOME_INVALIDO: 'Informe o nome da empresa.',
+        WHATSAPP_INVALIDO: 'WhatsApp inválido: confira o número com DDD ou deixe vazio.',
+        INSTAGRAM_INVALIDO: 'Instagram inválido: confira o @ da empresa ou deixe vazio.',
+        IMAGEM_INVALIDA: 'Essa imagem não foi aceita. Tente uma foto JPG ou PNG.',
+        UNIDADES_INVALIDAS: 'Confira as unidades cadastradas.',
+      }[e.message] || 'Não consegui salvar. Confira os dados.';
+      m.className = 'msg err';
+    }
+  };
+
+  drawPreview();
+  drawUnits();
+}
+
 function render() {
   const body = $('tabBody');
   try {
+    if (currentTab === 'vitrine') renderVitrine(body);
+
     if (currentTab === 'agenda') {
       const barbers = adminList(db, token, 'barbers');
       const all = adminList(db, token, 'appointments')
@@ -252,14 +413,10 @@ function render() {
         + `<div class="linkbox" id="clientLink">${escapeHtml(fullLink)}</div>`
         + '<button id="copyLink">Copiar link</button>'
         + `<a class="btnlink" href="${escapeHtml(shop.clientPath)}" target="_blank" rel="noopener">Abrir a vitrine do cliente</a>`
-        + '<h2 style="margin-top:20px">Dados da empresa</h2>'
-        + `<label>Nome da empresa</label><input id="shopName" value="${escapeHtml(shop.name)}">`
+        + '<h2 style="margin-top:20px">Endereço da vitrine</h2>'
         + `<label>Link (final do endereço)</label><input id="shopSlug" value="${escapeHtml(shop.slug)}">`
-        + `<label>WhatsApp da loja (opcional, com DDD)</label>`
-        + `<input id="shopWhats" inputmode="tel" placeholder="Deixe vazio se não tiver" value="${escapeHtml(shop.whatsapp)}">`
-        + '<p class="sub">Se tiver WhatsApp cadastrado, ao confirmar o agendamento o cliente '
-        + 'pode enviar o resumo para o WhatsApp da loja.</p>'
-        + '<button id="saveShop">Salvar dados da empresa</button>'
+        + '<p class="sub">Nome, foto, descrição, promoção, unidades e contato você edita na aba Vitrine.</p>'
+        + '<button id="saveSlug">Salvar endereço</button>'
         + '<div class="msg" id="shopMsg"></div>';
       $('copyLink').onclick = async () => {
         const m = $('shopMsg');
@@ -271,22 +428,18 @@ function render() {
           m.className = 'msg err';
         }
       };
-      $('saveShop').onclick = () => {
+      $('saveSlug').onclick = () => {
         const m = $('shopMsg');
         try {
-          adminUpdateShop(db, token, {
-            name: $('shopName').value, slug: $('shopSlug').value, whatsapp: $('shopWhats').value,
-          });
+          adminUpdateShop(db, token, { slug: $('shopSlug').value });
           persist();
-          $('panelTitle').textContent = adminShop(db, token).name;
+          $('openVitrine').href = adminShop(db, token).clientPath;
           render();
         } catch (e) {
           m.textContent = {
             LINK_INVALIDO: 'Link inválido: use só letras minúsculas, números e hífen.',
             LINK_EM_USO: 'Esse link já é de outra empresa. Escolha outro.',
-            WHATSAPP_INVALIDO: 'WhatsApp inválido: confira o número com DDD ou deixe vazio.',
-            NOME_INVALIDO: 'Informe o nome da empresa.',
-          }[e.message] || 'Não consegui salvar. Confira os dados.';
+          }[e.message] || 'Não consegui salvar. Confira o endereço.';
           m.className = 'msg err';
         }
       };

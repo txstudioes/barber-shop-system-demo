@@ -3,74 +3,174 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- SEO por empresa: na demonstracao estatica, titulo/descricao/Open Graph/
+     schema sao montados no navegador a partir da vitrine editada pelo dono.
+     Na versao com banco e dominio proprio, o servidor gera este mesmo
+     conteudo no HTML de cada empresa (Google e WhatsApp leem sem JS). -->
 <title>Agendar horário</title>
-<link rel="stylesheet" href="css/style.css?v=20261214c">
+<meta name="description" content="Agende seu horário online.">
+<meta property="og:title" content="Agendar horário">
+<meta property="og:description" content="Agende seu horário online.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<link rel="stylesheet" href="css/style.css?v=20261214d">
 </head>
 <body>
 <div class="wrap">
   <div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
-  <div class="card" id="card">
-    <h1 id="shopName">Agendar horário</h1>
+  <main id="vitrine"></main>
+  <p class="sub" style="text-align:center">Kora · <a href="index.html">Entrada</a></p>
+</div>
+<a class="sticky-cta hidden" id="stickyCta" href="#agendar">Agendar horário</a>
+
+<script type="module">
+import {
+  publicShopBySlug, publicAvailability, publicBook, buildSeo, escapeHtml,
+} from './js/core.js?v=20261214d';
+import { loadDb, saveDb } from './js/store.js?v=20261214d';
+
+const $ = id => document.getElementById(id);
+const db = await loadDb();
+const slug = new URLSearchParams(location.search).get('loja');
+const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+let pub = null;
+let selectedTime = null;
+
+try {
+  pub = publicShopBySlug(db, slug);
+} catch {
+  $('vitrine').innerHTML = '<section class="card"><h1>Empresa não encontrada</h1>'
+    + '<p class="sub">Confira o link que a empresa te passou.</p></section>';
+  throw new Error('loja invalida');
+}
+
+// ---- SEO da empresa (titulo, descricao, Open Graph, schema) ----
+const seo = buildSeo(pub, location.href.split('#')[0]);
+document.title = seo.title;
+const setMeta = (selector, attr, value) => {
+  let el = document.head.querySelector(selector);
+  if (!el) { el = document.createElement('meta'); document.head.appendChild(el); }
+  for (const [k, v] of Object.entries(attr)) el.setAttribute(k, v);
+  el.setAttribute('content', value);
+};
+setMeta('meta[name="description"]', { name: 'description' }, seo.description);
+for (const [prop, value] of Object.entries(seo.og)) {
+  if (value) setMeta(`meta[property="${prop}"]`, { property: prop }, value);
+}
+const canonical = document.createElement('link');
+canonical.rel = 'canonical';
+canonical.href = seo.canonical;
+document.head.appendChild(canonical);
+const ld = document.createElement('script');
+ld.type = 'application/ld+json';
+ld.textContent = JSON.stringify(seo.schema);
+document.head.appendChild(ld);
+
+// ---- Vitrine ----
+const clean = s => escapeHtml(String(s || '').replace(/\s*\(demonstração\)\s*/gi, '').trim());
+const hoursRows = [...pub.hours].sort((a, b) => a.weekday - b.weekday).map(h => `
+  <div class="row"><strong>${WEEKDAYS[h.weekday]}</strong>
+    <span>${h.open && h.close ? `${h.open} às ${h.close}` : 'Fechado'}</span></div>`).join('');
+const whatsDigits = pub.whatsapp
+  ? (pub.whatsapp.length <= 11 ? `55${pub.whatsapp}` : pub.whatsapp) : '';
+
+$('vitrine').innerHTML = `
+  <header class="hero card">
+    ${pub.coverImage ? `<img class="hero-cover" src="${escapeHtml(pub.coverImage)}" alt="Foto de capa de ${escapeHtml(pub.name)}">` : ''}
+    <div class="hero-body">
+      ${pub.logoImage ? `<img class="hero-logo" src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}">` : ''}
+      <h1>${escapeHtml(pub.name)}</h1>
+      ${pub.segment || pub.city ? `<p class="sub">${escapeHtml([pub.segment, pub.city].filter(Boolean).join(' · '))}</p>` : ''}
+      ${pub.description ? `<p>${escapeHtml(pub.description)}</p>` : ''}
+      <span class="actions hero-actions">
+        <a class="btnlink" href="#agendar">Agendar horário</a>
+        ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
+        ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}
+      </span>
+    </div>
+  </header>
+
+  ${pub.promoTitle || pub.promoText ? `
+  <section class="card promo" aria-label="Promoção em destaque">
+    <h2>${escapeHtml(pub.promoTitle || 'Promoção em destaque')}</h2>
+    ${pub.promoText ? `<p>${escapeHtml(pub.promoText)}</p>` : ''}
+    <a class="btnlink" href="#agendar">Quero agendar</a>
+  </section>` : ''}
+
+  <section class="card" aria-label="Serviços">
+    <h2>Serviços</h2>
+    ${pub.services.length ? pub.services.map(s => `
+      <div class="row"><div><strong>${clean(s.name)}</strong><br>
+        <small>${s.durationMin} min</small></div>
+        <strong>${escapeHtml(s.priceLabel)}</strong></div>`).join('')
+      : '<p class="sub">Serviços em breve.</p>'}
+  </section>
+
+  <section class="card" aria-label="Profissionais">
+    <h2>Profissionais</h2>
+    ${pub.barbers.length ? pub.barbers.map(b => `
+      <div class="row"><strong>${escapeHtml(b.name)}</strong></div>`).join('')
+      : '<p class="sub">Equipe em breve.</p>'}
+  </section>
+
+  ${pub.clubPlans.length ? `
+  <section class="card" aria-label="Clube da casa">
+    <h2>Clube da casa</h2>
+    ${pub.clubPlans.map(p => `
+      <div class="row"><div><strong>${clean(p.name)}</strong><br>
+        <small>${escapeHtml(p.description)}</small></div>
+        <strong>${escapeHtml(p.priceLabel)}</strong></div>`).join('')}
+    <p class="sub">Demonstração: clube sem cobrança automática nesta etapa.</p>
+  </section>` : ''}
+
+  ${pub.units.length ? `
+  <section class="card" aria-label="Unidades">
+    <h2>Unidades</h2>
+    ${pub.units.map(u => `
+      <div class="row"><div><strong>${escapeHtml(u.name)}</strong>
+        ${u.address ? `<br><small>${escapeHtml(u.address)}</small>` : ''}</div></div>`).join('')}
+  </section>` : ''}
+
+  <section class="card" aria-label="Horários de funcionamento">
+    <h2>Horários</h2>
+    ${hoursRows}
+  </section>
+
+  <section class="card" id="agendar" aria-label="Agendar horário">
+    <h2>Agendar horário</h2>
     <p class="sub">Escolha o serviço, o profissional, o dia e o horário.</p>
-    <div id="clubInfo"></div>
 
-    <label>Tipo de serviço</label>
-    <select id="service"></select>
+    <label for="service">Tipo de serviço</label>
+    <select id="service">${pub.services.map(s =>
+      `<option value="${s.id}">${clean(s.name)} · ${s.durationMin} min · ${escapeHtml(s.priceLabel)}</option>`).join('')}
+    </select>
 
-    <label>Profissional</label>
-    <select id="barber"></select>
+    <label for="barber">Profissional</label>
+    <select id="barber">${pub.barbers.map(b =>
+      `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('')}
+    </select>
 
-    <label>Dia</label>
+    <label for="date">Dia</label>
     <input type="date" id="date">
 
     <label>Horários livres</label>
     <div class="slots" id="slots"><small>Escolha o dia para ver os horários.</small></div>
 
-    <label>Seu nome</label>
+    <label for="clientName">Seu nome</label>
     <input id="clientName" autocomplete="name" placeholder="Nome completo">
 
-    <label>Seu telefone (WhatsApp)</label>
+    <label for="clientPhone">Seu telefone (WhatsApp)</label>
     <input id="clientPhone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000">
 
     <button id="book">Confirmar agendamento</button>
-    <div class="msg" id="msg"></div>
+    <div class="msg" id="msg" role="status"></div>
     <div id="whatsArea"></div>
-  </div>
-  <p class="sub" style="text-align:center">Kora · <a href="index.html">Entrada</a></p>
-</div>
+  </section>`;
 
-<script type="module">
-import { publicShopBySlug, publicAvailability, publicBook, escapeHtml } from './js/core.js?v=20261214c';
-import { loadDb, saveDb } from './js/store.js?v=20261214c';
-
-const $ = id => document.getElementById(id);
-const db = await loadDb();
-const slug = new URLSearchParams(location.search).get('loja');
-let pub = null;
-let selectedTime = null;
+$('stickyCta').classList.remove('hidden');
 
 function show(text, kind) { const m = $('msg'); m.textContent = text; m.className = `msg ${kind}`; }
 
-try {
-  pub = publicShopBySlug(db, slug);
-} catch {
-  $('card').innerHTML = '<h1>Empresa não encontrada</h1>'
-    + '<p class="sub">Confira o link que a empresa te passou.</p>';
-  throw new Error('loja invalida');
-}
-
-document.title = `${pub.name} - Agendar horário`;
-$('shopName').textContent = pub.name;
-$('service').innerHTML = pub.services.map(s =>
-  `<option value="${s.id}">${escapeHtml(s.name)} · ${s.durationMin} min · ${escapeHtml(s.priceLabel)}</option>`).join('');
-$('barber').innerHTML = pub.barbers.map(b =>
-  `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
-if (pub.clubPlans.length) {
-  $('clubInfo').innerHTML = '<h2>Clube da casa</h2>' + pub.clubPlans.map(p =>
-    `<div class="row"><div><strong>${escapeHtml(p.name)}</strong><br>`
-    + `<small>${escapeHtml(p.description)} · ${escapeHtml(p.priceLabel)}</small></div></div>`).join('')
-    + '<p class="sub">Demonstração: clube sem cobrança automática nesta etapa.</p>';
-}
 $('date').min = new Date().toISOString().slice(0, 10);
 
 function fillSlots() {
@@ -101,7 +201,7 @@ $('book').onclick = () => {
   if (!res.ok) return show(res.error, 'err');
   saveDb(db);
   const s = res.summary;
-  show(`Agendado! ${s.serviceName} com ${s.barberName}, `
+  show(`Agendado! ${s.serviceName.replace(/\s*\(demonstração\)\s*/gi, '')} com ${s.barberName}, `
     + `${s.date.split('-').reverse().join('/')} às ${s.time}. Te esperamos!`, 'ok');
   // Se a loja tiver WhatsApp cadastrado, oferece enviar o resumo para ela.
   $('whatsArea').innerHTML = res.whatsappUrl

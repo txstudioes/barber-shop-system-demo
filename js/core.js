@@ -32,6 +32,15 @@ export function escapeHtml(s) {
   }[c]));
 }
 
+// Beneficios de exemplo da demonstracao: so fatos do proprio sistema
+// (agendamento pelo link), editaveis/removiveis pelo dono na aba Vitrine.
+// Nenhuma promessa comercial inventada.
+export const DEMO_BENEFITS = [
+  { title: 'Agendamento online', text: 'Escolha serviço, profissional, dia e horário pelo link da empresa.' },
+  { title: 'Horário garantido na agenda', text: 'O horário escolhido fica reservado para você na agenda do profissional.' },
+  { title: 'Sem precisar ligar', text: 'Agende a qualquer hora, direto do celular.' },
+];
+
 // ---------- Banco de demonstracao (ficticio, etiquetado) ----------
 export async function seedDemo() {
   const mkUser = async (email, password, role) => {
@@ -52,21 +61,24 @@ export async function seedDemo() {
     id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, ownerId: ownerA.id,
     segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '',
     description: 'Barbearia de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
-    promoTitle: '', promoText: '',
+    promoTitle: '', promoText: '', heroTitle: '',
+    benefits: DEMO_BENEFITS.map(b => ({ ...b })),
     units: [{ name: 'Unidade Demonstração', address: 'Endereço de demonstração' }],
   };
   const shopB = {
     id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, ownerId: ownerB.id,
     segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', logoImage: '',
     description: 'Salão de beleza de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
-    promoTitle: '', promoText: '',
+    promoTitle: '', promoText: '', heroTitle: '',
+    benefits: DEMO_BENEFITS.map(b => ({ ...b })),
     units: [{ name: 'Unidade Demonstração', address: 'Endereço de demonstração' }],
   };
   const shopRA = {
     id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, ownerId: ownerRA.id,
     segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '',
     description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
-    promoTitle: '', promoText: '',
+    promoTitle: '', promoText: '', heroTitle: '',
+    benefits: DEMO_BENEFITS.map(b => ({ ...b })),
     units: [
       { name: 'Torre (demonstração)', address: '' },
       { name: 'Cordeiro (demonstração)', address: '' },
@@ -196,7 +208,7 @@ export function adminBarberAgenda(db, token, barberId) {
 // dono na janela da empresa, aba Vitrine. Empresa antiga (sem os campos)
 // recebe padrao vazio na migracao e aqui, sem apagar nada.
 export const VITRINE_TEXT_FIELDS = [
-  'segment', 'city', 'description', 'promoTitle', 'promoText',
+  'segment', 'city', 'description', 'promoTitle', 'promoText', 'heroTitle',
 ];
 
 export function vitrineOf(shop) {
@@ -206,6 +218,8 @@ export function vitrineOf(shop) {
     description: shop.description || '',
     promoTitle: shop.promoTitle || '',
     promoText: shop.promoText || '',
+    heroTitle: shop.heroTitle || '',
+    benefits: sanitizeBenefits(shop.benefits, { lenient: true }),
     instagram: shop.instagram || '',
     coverImage: shop.coverImage || '',
     logoImage: shop.logoImage || '',
@@ -231,6 +245,23 @@ export function normalizeInstagram(value) {
   if (!v) return '';
   v = v.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').split(/[/?#]/)[0];
   return /^[a-z0-9._]{1,30}$/i.test(v) ? v.toLowerCase() : null;
+}
+
+// Beneficios da vitrine: ate 4 itens titulo+texto, texto do dono.
+// Na leitura publica (lenient) dado estranho vira lista vazia, sem quebrar
+// a pagina; na escrita do dono, formato invalido e recusado.
+function sanitizeBenefits(benefits, { lenient = false } = {}) {
+  if (!Array.isArray(benefits)) {
+    if (lenient) return [];
+    throw new Error('BENEFICIOS_INVALIDOS');
+  }
+  return benefits
+    .map(b => ({
+      title: String(b?.title || '').trim().slice(0, 60),
+      text: String(b?.text || '').trim().slice(0, 160),
+    }))
+    .filter(b => b.title || b.text)
+    .slice(0, 4);
 }
 
 function sanitizeUnits(units) {
@@ -264,7 +295,7 @@ export function adminUpdateShop(db, token, fields = {}) {
   const s = requireSession(db, token);
   const shop = db.shops.find(x => x.id === s.shopId);
   if (!shop) throw new Error('NAO_ENCONTRADO');
-  const { name, slug, whatsapp, instagram, coverImage, logoImage, units } = fields;
+  const { name, slug, whatsapp, instagram, coverImage, logoImage, units, benefits } = fields;
   if (name !== undefined) {
     const n = String(name).trim();
     if (n.length < 2) throw new Error('NOME_INVALIDO');
@@ -298,6 +329,7 @@ export function adminUpdateShop(db, token, fields = {}) {
     shop.logoImage = String(logoImage).trim();
   }
   if (units !== undefined) shop.units = sanitizeUnits(units);
+  if (benefits !== undefined) shop.benefits = sanitizeBenefits(benefits);
   return adminShop(db, token);
 }
 
@@ -404,7 +436,8 @@ export async function masterCreateShop(db, token, { name, slug, ownerEmail, owne
   const shop = {
     id: uid('shop'), name: n, slug: sl, whatsapp: digits, active: true, ownerId: owner.id,
     segment: '', city: '', instagram: '', coverImage: '', logoImage: '',
-    description: '', promoTitle: '', promoText: '', units: [],
+    description: '', promoTitle: '', promoText: '', heroTitle: '',
+    benefits: DEMO_BENEFITS.map(b => ({ ...b })), units: [],
   };
   db.users.push(owner);
   db.shops.push(shop);

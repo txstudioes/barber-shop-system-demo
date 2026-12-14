@@ -1,7 +1,7 @@
 // Persistencia local da DEMONSTRACAO (dados ficticios no navegador).
 // Em producao, esta camada e trocada pelo banco com RLS (ver sql/schema.sql);
 // as regras de isolamento continuam as mesmas, reforcadas no banco.
-import { seedDemo, hashPassword } from './core.js?v=20261214d';
+import { seedDemo, hashPassword, DEMO_BENEFITS } from './core.js?v=20261214e';
 
 const KEY = 'kora-demo-v2';
 
@@ -25,10 +25,17 @@ async function migrate(db) {
     if (shop.active === undefined) shop.active = true;
     // Remodelacao 14/12/2026: campos da vitrine editavel pelo dono.
     // Empresa antiga ganha padrao vazio, sem apagar o que ja existia.
-    for (const f of ['segment', 'city', 'description', 'promoTitle', 'promoText', 'instagram', 'coverImage', 'logoImage']) {
+    for (const f of ['segment', 'city', 'description', 'promoTitle', 'promoText', 'instagram', 'coverImage', 'logoImage', 'heroTitle']) {
       if (shop[f] === undefined) shop[f] = '';
     }
     if (!Array.isArray(shop.units)) shop.units = [];
+    // Vitrine premium 14/12/2026: beneficios editaveis. Empresa real
+    // comeca vazia (nada inventado); a demonstracao ganha os exemplos
+    // factuais do sistema, que o dono edita ou remove na aba Vitrine.
+    if (!Array.isArray(shop.benefits)) {
+      shop.benefits = String(shop.id).startsWith('shop_demo')
+        ? DEMO_BENEFITS.map(b => ({ ...b })) : [];
+    }
   }
   if (!(db.users || []).some(u => u.role === 'master')) {
     // Conta master ficticia de demonstracao (ver README). Sem credencial real.
@@ -62,7 +69,8 @@ async function migrate(db) {
       slug: 'barbearia-ra', whatsapp: '', active: true, ownerId: ownerRA.id,
       segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '',
       description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
-      promoTitle: '', promoText: '',
+      promoTitle: '', promoText: '', heroTitle: '',
+      benefits: DEMO_BENEFITS.map(b => ({ ...b })),
       units: [
         { name: 'Torre (demonstração)', address: '' },
         { name: 'Cordeiro (demonstração)', address: '' },

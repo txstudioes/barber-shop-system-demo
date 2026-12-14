@@ -36,7 +36,7 @@
     <div class="msg" id="msg"></div>
     <div id="whatsArea"></div>
   </div>
-  <p class="sub" style="text-align:center">Barber Shop System · TX Studio · <a href="index.html">Entrada</a></p>
+  <p class="sub" style="text-align:center">Kora · <a href="index.html">Entrada</a></p>
 </div>
 
 <script type="module">
@@ -54,8 +54,8 @@ function show(text, kind) { const m = $('msg'); m.textContent = text; m.classNam
 try {
   pub = publicShopBySlug(db, slug);
 } catch {
-  $('card').innerHTML = '<h1>Barbearia não encontrada</h1>'
-    + '<p class="sub">Confira o link que a barbearia te passou.</p>';
+  $('card').innerHTML = '<h1>Empresa não encontrada</h1>'
+    + '<p class="sub">Confira o link que a empresa te passou.</p>';
   throw new Error('loja invalida');
 }
 

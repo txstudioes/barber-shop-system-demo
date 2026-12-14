@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora — Entrar</title>
 <meta name="description" content="Kora: agenda, vitrine e painel da sua empresa num lugar só. Entre com o e-mail e a senha da sua empresa.">
-<link rel="stylesheet" href="css/style.css?v=20261214g">
+<link rel="stylesheet" href="css/style.css?v=20261214h">
 </head>
 <body>
 <main class="split">
@@ -27,7 +27,8 @@
     <div class="split-form">
       <span class="demo-pill">DEMONSTRAÇÃO · dados fictícios</span>
       <h2>Entrar na Kora</h2>
-      <p class="sub">Entre com o e-mail e a senha da sua empresa para abrir o painel do dono.</p>
+      <p class="sub">Entre com o e-mail e a senha da sua empresa para abrir o painel do dono.
+        A conta da empresa é criada pela Kora ao fechar a assinatura.</p>
       <form id="loginForm" novalidate>
         <label for="email">E-mail da empresa</label>
         <input id="email" type="email" autocomplete="username" placeholder="dono@demo-a.local">
@@ -55,8 +56,8 @@
 </main>
 
 <script type="module">
-import { login } from './js/core.js?v=20261214g';
-import { loadDb, saveDb } from './js/store.js?v=20261214g';
+import { login } from './js/core.js?v=20261214h';
+import { loadDb, saveDb } from './js/store.js?v=20261214h';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();

@@ -13,7 +13,7 @@
 <meta property="og:description" content="Agende seu horário online.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<link rel="stylesheet" href="css/style.css?v=20261214g">
+<link rel="stylesheet" href="css/style.css?v=20261214h">
 </head>
 <body>
 <div class="vitrine-page" id="page"></div>
@@ -24,8 +24,8 @@ import {
   publicShopBySlug, publicAvailability, publicBook, buildSeo, escapeHtml,
   registerCustomer, loginCustomer, customerProfile, customerAppointments,
   cancelCustomerAppointment, logout,
-} from './js/core.js?v=20261214g';
-import { loadDb, saveDb } from './js/store.js?v=20261214g';
+} from './js/core.js?v=20261214h';
+import { loadDb, saveDb } from './js/store.js?v=20261214h';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -38,10 +38,15 @@ let pub = null;
 
 try {
   pub = publicShopBySlug(db, slug);
-} catch {
+} catch (e) {
+  // Empresa pausada: pagina elegante de indisponivel, sem expor motivo.
+  const unavailable = e.message === 'EMPRESA_INDISPONIVEL';
   $('page').innerHTML = '<div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>'
-    + '<div class="center-wrap"><section class="card"><h1>Empresa não encontrada</h1>'
-    + '<p class="sub">Confira o link que a empresa te passou.</p></section></div>';
+    + '<div class="center-wrap"><section class="card login-card">'
+    + `<div class="brand">Kora</div><h1 style="margin-top:14px">${unavailable ? 'Página temporariamente indisponível' : 'Empresa não encontrada'}</h1>`
+    + `<p class="sub">${unavailable
+      ? 'Esta empresa está com os agendamentos online pausados no momento. Tente de novo mais tarde ou fale direto com a empresa.'
+      : 'Confira o link que a empresa te passou.'}</p></section></div>`;
   throw new Error('loja invalida');
 }
 

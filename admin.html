@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261214g">
+<link rel="stylesheet" href="css/style.css?v=20261214h">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -67,6 +67,7 @@
       </div>
       <a class="btnlink" id="openVitrine" target="_blank" rel="noopener">Ver minha vitrine</a>
     </header>
+    <div class="sub-banner hidden" id="subscriptionBanner" role="alert"></div>
     <main class="content" id="tabBody"></main>
   </div>
 </div>
@@ -75,8 +76,8 @@
 import {
   login, logout, adminList, adminUpsert, adminDelete, adminSetHours,
   adminSetAppointmentStatus, adminBarberAgenda, adminShop, adminUpdateShop, escapeHtml,
-} from './js/core.js?v=20261214g';
-import { loadDb, saveDb } from './js/store.js?v=20261214g';
+} from './js/core.js?v=20261214h';
+import { loadDb, saveDb } from './js/store.js?v=20261214h';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
@@ -106,6 +107,9 @@ function enterPanel() {
   $('shopName').textContent = shop.name;
   $('shopAvatar').textContent = (shop.name || 'K').trim().charAt(0).toUpperCase();
   $('openVitrine').href = shop.clientPath;
+  const warning = shop.subscription?.warning || '';
+  $('subscriptionBanner').textContent = warning;
+  $('subscriptionBanner').classList.toggle('hidden', !warning);
   render();
 }
 

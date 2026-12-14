@@ -1,7 +1,7 @@
 // Persistencia local da DEMONSTRACAO (dados ficticios no navegador).
 // Em producao, esta camada e trocada pelo banco com RLS (ver sql/schema.sql);
 // as regras de isolamento continuam as mesmas, reforcadas no banco.
-import { seedDemo, hashPassword, DEMO_BENEFITS } from './core.js?v=20261214f';
+import { seedDemo, hashPassword, DEMO_BENEFITS } from './core.js?v=20261214g';
 
 const KEY = 'kora-demo-v2';
 
@@ -11,6 +11,13 @@ async function migrate(db) {
   db.clubPlans = db.clubPlans || [];
   db.subscriptions = db.subscriptions || [];
   db.auditLog = db.auditLog || [];
+  // Conta de cliente (14/12/2026): navegadores antigos ganham a colecao
+  // vazia; clientes/agendamentos ja salvos ficam como estao, sem vinculo
+  // inventado. O vinculo nasce quando o cliente agenda logado.
+  db.customerAccounts = db.customerAccounts || [];
+  db.clients = db.clients || [];
+  db.appointments = db.appointments || [];
+  db.sessions = db.sessions || [];
   for (const user of db.users || []) {
     if (!user.role) user.role = 'owner';
     // Rebrand 14/12/2026: Barber Shop System virou Kora.

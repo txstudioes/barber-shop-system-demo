@@ -128,6 +128,9 @@ export async function seedDemo() {
     subscriptions: [
       { id: 'sub_a1', shopId: shopA.id, planId: 'plan_a1', clientId: 'cli_a1', status: 'ativa', notes: 'Assinante fictício de demonstração.' },
     ],
+    // Conta do CLIENTE final: separada da conta da empresa e do master.
+    // O cliente so cria/entrar nela no passo final do agendamento.
+    customerAccounts: [],
     sessions: [],
   };
 }
@@ -140,6 +143,10 @@ export async function login(db, email, password) {
   const hash = await hashPassword(String(password || ''), user.salt);
   if (!timingSafeEqual(hash, user.passwordHash)) return { ok: false, error: 'E-mail ou senha incorretos.' };
   const role = user.role || 'owner';
+  // Esta porta e SO da empresa/master. Conta de cliente nunca entra aqui.
+  if (role !== 'master' && role !== 'owner') {
+    return { ok: false, error: 'E-mail ou senha incorretos.' };
+  }
   if (role === 'master') {
     const session = {
       token: uid('tok'), userId: user.id, shopId: null, role,
@@ -163,11 +170,112 @@ export function logout(db, token) {
   db.sessions = db.sessions.filter(s => s.token !== token);
 }
 
+// ---------- Conta do cliente final ----------
+// Separada da empresa: papel 'customer', sessao sem shopId. Cliente logado
+// nao abre painel de empresa nem master (requireSession/requireMaster
+// exigem papel e vinculo proprios) e so enxerga os agendamentos dele.
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+
+function customerAccounts(db) {
+  db.customerAccounts = db.customerAccounts || [];
+  return db.customerAccounts;
+}
+
+function publicCustomer(account) {
+  return { id: account.id, name: account.name, phone: account.phone, email: account.email };
+}
+
+function startCustomerSession(db, account) {
+  const session = {
+    token: uid('tok'), userId: account.id, shopId: null, role: 'customer',
+    expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
+  };
+  db.sessions.push(session);
+  return { ok: true, token: session.token, role: 'customer', customer: publicCustomer(account) };
+}
+
+export async function registerCustomer(db, { name, phone, email, password } = {}) {
+  const cleanName = String(name || '').trim();
+  const cleanPhone = String(phone || '').trim();
+  const phoneDigits = cleanPhone.replace(/\D/g, '');
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const cleanPassword = String(password || '');
+  if (cleanName.length < 2) return { ok: false, error: 'Informe seu nome.' };
+  if (phoneDigits.length < 10 || phoneDigits.length > 13) {
+    return { ok: false, error: 'Informe um WhatsApp válido com DDD.' };
+  }
+  if (!EMAIL_RE.test(cleanEmail)) return { ok: false, error: 'Informe um e-mail válido.' };
+  if (cleanPassword.length < 8) return { ok: false, error: 'Crie uma senha com pelo menos 8 caracteres.' };
+  // Um e-mail, uma conta: nao mistura cliente com empresa/master.
+  if (customerAccounts(db).some(a => a.email === cleanEmail)
+    || db.users.some(u => u.email === cleanEmail)) {
+    return { ok: false, error: 'Esse e-mail já tem conta. Use “Já tenho conta”.' };
+  }
+  const salt = uid('salt');
+  const account = {
+    id: uid('cus'), name: cleanName.slice(0, 80), phone: cleanPhone,
+    email: cleanEmail, salt,
+    passwordHash: await hashPassword(cleanPassword, salt),
+    createdAt: new Date().toISOString(),
+  };
+  customerAccounts(db).push(account);
+  return startCustomerSession(db, account);
+}
+
+export async function loginCustomer(db, email, password) {
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  const account = customerAccounts(db).find(a => a.email === cleanEmail);
+  // Mesma resposta para e-mail inexistente e senha errada.
+  if (!account) return { ok: false, error: 'E-mail ou senha incorretos.' };
+  const hash = await hashPassword(String(password || ''), account.salt);
+  if (!timingSafeEqual(hash, account.passwordHash)) {
+    return { ok: false, error: 'E-mail ou senha incorretos.' };
+  }
+  return startCustomerSession(db, account);
+}
+
+function requireCustomer(db, token) {
+  const s = db.sessions.find(x => x.token === token);
+  if (!s || s.expiresAt < Date.now() || s.role !== 'customer') throw new Error('NAO_AUTORIZADO');
+  const account = customerAccounts(db).find(a => a.id === s.userId);
+  if (!account) throw new Error('NAO_AUTORIZADO');
+  return { session: s, account };
+}
+
+export function customerProfile(db, token) {
+  return publicCustomer(requireCustomer(db, token).account);
+}
+
+// Agendamentos do proprio cliente, so naquela empresa. Nunca o de outro.
+export function customerAppointments(db, token, shopId) {
+  const { account } = requireCustomer(db, token);
+  return db.appointments
+    .filter(a => a.shopId === shopId && a.customerAccountId === account.id)
+    .sort((x, y) => `${x.date}${x.time}`.localeCompare(`${y.date}${y.time}`))
+    .map(a => ({
+      id: a.id, shopId: a.shopId, date: a.date, time: a.time,
+      durationMin: a.durationMin, status: a.status,
+      serviceName: db.services.find(s => s.id === a.serviceId)?.name || 'Serviço',
+      barberName: db.barbers.find(b => b.id === a.barberId)?.name || 'Profissional',
+    }));
+}
+
+export function cancelCustomerAppointment(db, token, appointmentId) {
+  const { account } = requireCustomer(db, token);
+  const appt = db.appointments.find(a => a.id === appointmentId
+    && a.customerAccountId === account.id);
+  if (!appt) throw new Error('NAO_ENCONTRADO');
+  if (appt.status === 'cancelado') return { ok: true, status: appt.status };
+  if (appt.status !== 'confirmado') throw new Error('STATUS_INVALIDO');
+  appt.status = 'cancelado';
+  return { ok: true, status: appt.status };
+}
+
 // Resolve a sessao da EMPRESA ou lanca. E a unica porta do painel do dono.
 // Sessao master nao entra aqui (shopId nulo): master usa as funcoes master*.
 function requireSession(db, token) {
   const s = db.sessions.find(x => x.token === token);
-  if (!s || s.expiresAt < Date.now() || !s.shopId) throw new Error('NAO_AUTORIZADO');
+  if (!s || s.expiresAt < Date.now() || s.role !== 'owner' || !s.shopId) throw new Error('NAO_AUTORIZADO');
   const shop = db.shops.find(x => x.id === s.shopId);
   if (!shop || shop.active === false) throw new Error('NAO_AUTORIZADO');
   return s;
@@ -338,6 +446,9 @@ export function adminUpsert(db, token, collection, item) {
   const allowed = ['barbers', 'services', 'clients', 'blocks', 'clubPlans', 'subscriptions'];
   if (!allowed.includes(collection)) throw new Error('COLECAO_INVALIDA');
   const clean = { ...item, shopId: s.shopId }; // shopId da tela e ignorado de proposito
+  // Vinculo com a conta do cliente so nasce no agendamento dele; o painel
+  // nao forja nem transfere esse vinculo editando a lista de clientes.
+  if (collection === 'clients') delete clean.customerAccountId;
   // Assinatura so pode ligar plano e cliente da propria empresa.
   if (collection === 'subscriptions') {
     const plan = db.clubPlans.find(p => p.id === clean.planId && p.shopId === s.shopId);
@@ -349,6 +460,9 @@ export function adminUpsert(db, token, collection, item) {
     const idx = db[collection].findIndex(x => x.id === clean.id && x.shopId === s.shopId);
     if (idx === -1) throw new Error('NAO_ENCONTRADO'); // item de outra barbearia = nao existe
     db[collection][idx] = { ...db[collection][idx], ...clean };
+    if (collection === 'clients' && db[collection][idx].customerAccountId === undefined) {
+      delete db[collection][idx].customerAccountId;
+    }
     return db[collection][idx];
   }
   clean.id = uid(collection.slice(0, 4));
@@ -425,7 +539,7 @@ export async function masterCreateShop(db, token, { name, slug, ownerEmail, owne
   if (!SLUG_RE.test(sl)) throw new Error('LINK_INVALIDO');
   if (db.shops.some(s => s.slug === sl)) throw new Error('LINK_EM_USO');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('EMAIL_INVALIDO');
-  if (db.users.some(u => u.email === email)) throw new Error('EMAIL_EM_USO');
+  if (db.users.some(u => u.email === email) || customerAccounts(db).some(a => a.email === email)) throw new Error('EMAIL_EM_USO');
   if (password.length < 8) throw new Error('SENHA_FRACA');
   if (digits && (digits.length < 10 || digits.length > 13)) throw new Error('WHATSAPP_INVALIDO');
   const salt = uid('salt');
@@ -628,25 +742,39 @@ export function publicAvailability(db, shopId, barberId, serviceId, dateISO, now
   return slots;
 }
 
-// Agendamento publico: revalida tudo no ato (nao confia no que a tela mostrou).
-export function publicBook(db, { shopId, barberId, serviceId, date, time, clientName, clientPhone }, now = new Date()) {
-  const name = String(clientName || '').trim();
-  const phone = String(clientPhone || '').replace(/\D/g, '');
-  if (name.length < 2) return { ok: false, error: 'Informe seu nome.' };
-  if (phone.length < 10 || phone.length > 13) return { ok: false, error: 'Informe um telefone válido com DDD.' };
+// Agendamento: o cliente ve tudo e escolhe livremente sem login, mas so
+// FINALIZA logado na conta de cliente dele. Sem sessao de cliente valida,
+// nada e gravado. Nome/telefone vem da conta, nunca de campo solto da tela.
+export function publicBook(db, { shopId, barberId, serviceId, date, time, customerToken }, now = new Date()) {
+  let account;
+  try { account = requireCustomer(db, customerToken).account; }
+  catch {
+    return { ok: false, error: 'Entre ou crie sua conta de cliente para confirmar o agendamento.' };
+  }
+  const name = account.name;
+  const phone = account.phone.replace(/\D/g, '');
   let slots;
   try { slots = publicAvailability(db, shopId, barberId, serviceId, date, now); }
   catch { return { ok: false, error: 'Barbearia, barbeiro ou serviço não encontrado.' }; }
   if (!slots.includes(time)) return { ok: false, error: 'Esse horário acabou de ser ocupado. Escolha outro.' };
   const service = db.services.find(s => s.id === serviceId && s.shopId === shopId);
-  let client = db.clients.find(c => c.shopId === shopId && c.phone.replace(/\D/g, '') === phone);
+  // Cliente da empresa vinculado a conta: reaproveita o cadastro daquela
+  // empresa (inclusive um antigo sem conta, pelo telefone) e atualiza
+  // nome/telefone. Cadastro ligado a OUTRA conta nunca e tomado.
+  let client = db.clients.find(c => c.shopId === shopId && c.customerAccountId === account.id)
+    || db.clients.find(c => c.shopId === shopId && !c.customerAccountId
+      && c.phone.replace(/\D/g, '') === phone);
   if (!client) {
-    client = { id: uid('cli'), shopId, name, phone: clientPhone, notes: '' };
+    client = { id: uid('cli'), shopId, name, phone: account.phone, notes: '' };
     db.clients.push(client);
   }
+  client.name = name;
+  client.phone = account.phone;
+  client.customerAccountId = account.id;
   const appt = {
     id: uid('appt'), shopId, barberId, serviceId, clientId: client.id,
-    clientName: name, clientPhone, date, time,
+    customerAccountId: account.id,
+    clientName: name, clientPhone: account.phone, date, time,
     durationMin: service.durationMin, status: 'confirmado',
     createdAt: new Date().toISOString(),
   };

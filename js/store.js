@@ -32,6 +32,45 @@ async function migrate(db) {
       salt, passwordHash: await hashPassword('demo-master-123', salt),
     });
   }
+
+  // MVP do Rodrigo (14/12/2026): garante a empresa de demonstracao
+  // "Barbearia RA (demonstracao)" em navegadores que ja tem dados salvos,
+  // sem apagar nada do que ja foi testado. Conta ficticia (ver README);
+  // na versao real ele tera e-mail real e senha propria definida por ele.
+  db.users = db.users || []; db.shops = db.shops || [];
+  db.barbers = db.barbers || []; db.services = db.services || [];
+  db.hours = db.hours || [];
+  let ownerRA = db.users.find(u => u.email === 'rodrigo@barbeariara.demo');
+  if (!ownerRA) {
+    const saltRA = 'salt_demo_ra';
+    ownerRA = {
+      id: 'usr_demo_ra', email: 'rodrigo@barbeariara.demo', role: 'owner',
+      salt: saltRA, passwordHash: await hashPassword('ra-kora-742', saltRA),
+    };
+    db.users.push(ownerRA);
+  }
+  let shopRA = db.shops.find(s => s.slug === 'barbearia-ra');
+  if (!shopRA) {
+    shopRA = {
+      id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)',
+      slug: 'barbearia-ra', whatsapp: '', active: true, ownerId: ownerRA.id,
+    };
+    db.shops.push(shopRA);
+  }
+  const addIfMissing = (list, item) => {
+    if (!list.some(x => x.id === item.id)) list.push(item);
+  };
+  addIfMissing(db.barbers, { id: 'barb_ra1', shopId: shopRA.id, name: 'Profissional 1', active: true });
+  addIfMissing(db.barbers, { id: 'barb_ra2', shopId: shopRA.id, name: 'Profissional 2', active: true });
+  addIfMissing(db.services, { id: 'serv_ra1', shopId: shopRA.id, name: 'Corte (demonstração)', durationMin: 40, priceLabel: 'Consultar valor', active: true });
+  addIfMissing(db.services, { id: 'serv_ra2', shopId: shopRA.id, name: 'Barba (demonstração)', durationMin: 30, priceLabel: 'Consultar valor', active: true });
+  addIfMissing(db.services, { id: 'serv_ra3', shopId: shopRA.id, name: 'Corte + Barba (demonstração)', durationMin: 70, priceLabel: 'Consultar valor', active: true });
+  addIfMissing(db.clubPlans, { id: 'plan_ra1', shopId: shopRA.id, name: 'Clube Demonstração', description: 'Plano de exemplo, fictício de demonstração.', priceLabel: 'Consultar valor', active: true });
+  for (let d = 0; d <= 6; d++) {
+    if (!db.hours.some(h => h.shopId === shopRA.id && h.weekday === d)) {
+      db.hours.push({ shopId: shopRA.id, weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00' });
+    }
+  }
   return db;
 }
 
@@ -40,6 +79,7 @@ export async function loadDb() {
   if (raw) { try { return await migrate(JSON.parse(raw)); } catch { /* recria abaixo */ } }
   const db = await seedDemo();
   saveDb(db);
+
   return db;
 }
 

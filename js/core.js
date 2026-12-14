@@ -43,31 +43,41 @@ export async function seedDemo() {
   const master = await mkUser('master@kora.demo', 'demo-master-123', 'master');
   const ownerA = await mkUser('dono@demo-a.local', 'demo-a-123', 'owner');
   const ownerB = await mkUser('dono@demo-b.local', 'demo-b-123', 'owner');
+  // MVP do Rodrigo: conta ficticia de demonstracao (ver README). Na versao
+  // real, ele tera e-mail real e senha propria definida por ele.
+  const ownerRA = await mkUser('rodrigo@barbeariara.demo', 'ra-kora-742', 'owner');
   // slug = link proprio da empresa para clientes (cliente.html?loja=<slug>).
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = { id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, ownerId: ownerA.id };
   const shopB = { id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, ownerId: ownerB.id };
+  const shopRA = { id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, ownerId: ownerRA.id };
   const hours = () => [0, 1, 2, 3, 4, 5, 6].map(d => ({
     weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00',
   }));
   return {
     demo: true,
-    users: [master, ownerA, ownerB],
+    users: [master, ownerA, ownerB, ownerRA],
     auditLog: [],
-    shops: [shopA, shopB],
+    shops: [shopA, shopB, shopRA],
     barbers: [
       { id: 'barb_a1', shopId: shopA.id, name: 'Barbeiro Demo 1', active: true },
       { id: 'barb_a2', shopId: shopA.id, name: 'Barbeiro Demo 2', active: true },
       { id: 'barb_b1', shopId: shopB.id, name: 'Cabeleireira Demo', active: true },
+      { id: 'barb_ra1', shopId: shopRA.id, name: 'Profissional 1', active: true },
+      { id: 'barb_ra2', shopId: shopRA.id, name: 'Profissional 2', active: true },
     ],
     services: [
       { id: 'serv_a1', shopId: shopA.id, name: 'Corte (demonstração)', durationMin: 40, priceLabel: 'Consultar valor', active: true },
       { id: 'serv_a2', shopId: shopA.id, name: 'Barba (demonstração)', durationMin: 30, priceLabel: 'Consultar valor', active: true },
       { id: 'serv_b1', shopId: shopB.id, name: 'Escova (demonstração)', durationMin: 50, priceLabel: 'Consultar valor', active: true },
+      { id: 'serv_ra1', shopId: shopRA.id, name: 'Corte (demonstração)', durationMin: 40, priceLabel: 'Consultar valor', active: true },
+      { id: 'serv_ra2', shopId: shopRA.id, name: 'Barba (demonstração)', durationMin: 30, priceLabel: 'Consultar valor', active: true },
+      { id: 'serv_ra3', shopId: shopRA.id, name: 'Corte + Barba (demonstração)', durationMin: 70, priceLabel: 'Consultar valor', active: true },
     ],
     hours: [
       ...hours().map(h => ({ ...h, shopId: shopA.id })),
       ...hours().map(h => ({ ...h, shopId: shopB.id })),
+      ...hours().map(h => ({ ...h, shopId: shopRA.id })),
     ],
     blocks: [],
     clients: [
@@ -79,6 +89,7 @@ export async function seedDemo() {
     clubPlans: [
       { id: 'plan_a1', shopId: shopA.id, name: 'Clube Demonstração', description: 'Plano fictício de demonstração.', priceLabel: 'Consultar valor', active: true },
       { id: 'plan_b1', shopId: shopB.id, name: 'Clube Demonstração B', description: 'Plano fictício de demonstração.', priceLabel: 'Consultar valor', active: true },
+      { id: 'plan_ra1', shopId: shopRA.id, name: 'Clube Demonstração', description: 'Plano de exemplo, fictício de demonstração.', priceLabel: 'Consultar valor', active: true },
     ],
     subscriptions: [
       { id: 'sub_a1', shopId: shopA.id, planId: 'plan_a1', clientId: 'cli_a1', status: 'ativa', notes: 'Assinante fictício de demonstração.' },

@@ -4,31 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora Master</title>
-<link rel="stylesheet" href="css/style.css?v=20261214d">
+<link rel="stylesheet" href="css/style.css?v=20261214e">
 </head>
 <body>
-<div class="wrap">
-  <div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
+<div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
 
-  <div class="card" id="loginCard">
-    <h1>Kora Master</h1>
-    <p class="sub">Acesso interno da Kora. Na demonstração:
-      master@kora.demo / demo-master-123 (conta fictícia).</p>
-    <label>E-mail</label>
-    <input id="email" type="email" autocomplete="username" placeholder="master@kora.demo">
-    <label>Senha</label>
-    <input id="password" type="password" autocomplete="current-password">
-    <button id="loginBtn">Entrar</button>
-    <div class="msg" id="loginMsg"></div>
+<div id="loginView">
+  <div class="center-wrap">
+    <div class="card login-card" id="loginCard">
+      <div class="brand">Kora</div>
+      <h1 style="margin-top:14px">Kora Master</h1>
+      <p class="sub">Acesso interno da Kora. Na demonstração:
+        master@kora.demo / demo-master-123 (conta fictícia).</p>
+      <label>E-mail</label>
+      <input id="email" type="email" autocomplete="username" placeholder="master@kora.demo">
+      <label>Senha</label>
+      <input id="password" type="password" autocomplete="current-password">
+      <button id="loginBtn">Entrar</button>
+      <div class="msg" id="loginMsg"></div>
+    </div>
+    <p class="page-foot">Kora · <a href="index.html">Entrada</a></p>
   </div>
+</div>
 
-  <div id="panel" class="hidden">
-    <div class="card">
-      <h1>Painel master</h1>
-      <p class="sub">Todas as empresas do Kora.</p>
-      <div id="totals"></div>
+<div id="panel" class="hidden">
+  <div class="wide-wrap">
+    <div class="section-head" style="margin-bottom:20px">
+      <div><div class="brand">Kora</div>
+      <h1 style="margin-top:8px">Painel master</h1>
+      <p class="sub" style="margin:0">Todas as empresas da Kora.</p></div>
       <button class="ghost" id="logoutBtn">Sair</button>
     </div>
+    <div class="totals-grid" id="totals" style="margin-bottom:20px"></div>
 
     <div class="card">
       <h2>Empresas</h2>
@@ -38,17 +45,19 @@
 
     <div class="card">
       <h2>Criar nova empresa</h2>
-      <label>Nome da empresa</label>
-      <input id="newName" placeholder="Empresa Exemplo">
-      <label>Link do cliente (final do endereço)</label>
-      <input id="newSlug" placeholder="empresa-exemplo">
-      <label>E-mail de login do dono</label>
-      <input id="newEmail" type="email" placeholder="dono@exemplo.local">
-      <label>Senha inicial do dono (mínimo 8 caracteres)</label>
-      <input id="newPassword" type="password">
-      <label>WhatsApp da loja (opcional, com DDD)</label>
-      <input id="newWhats" inputmode="tel" placeholder="Deixe vazio se não tiver">
-      <button id="createBtn">Criar empresa</button>
+      <div class="form-grid">
+        <div><label>Nome da empresa</label>
+          <input id="newName" placeholder="Empresa Exemplo"></div>
+        <div><label>Link do cliente (final do endereço)</label>
+          <input id="newSlug" placeholder="empresa-exemplo"></div>
+        <div><label>E-mail de login do dono</label>
+          <input id="newEmail" type="email" placeholder="dono@exemplo.local"></div>
+        <div><label>Senha inicial do dono (mínimo 8 caracteres)</label>
+          <input id="newPassword" type="password"></div>
+        <div><label>WhatsApp da loja (opcional, com DDD)</label>
+          <input id="newWhats" inputmode="tel" placeholder="Deixe vazio se não tiver"></div>
+      </div>
+      <button id="createBtn" style="max-width:340px">Criar empresa</button>
       <div class="msg" id="createMsg"></div>
     </div>
 
@@ -56,17 +65,16 @@
       <h2>Registro de auditoria</h2>
       <div id="audit"></div>
     </div>
+    <p class="page-foot">Kora</p>
   </div>
-
-  <p class="sub" style="text-align:center">Kora</p>
 </div>
 
 <script type="module">
 import {
   login, logout, masterTotals, masterListShops, masterCreateShop,
   masterSetShopActive, masterResetOwnerPassword, masterAuditLog, escapeHtml,
-} from './js/core.js?v=20261214d';
-import { loadDb, saveDb } from './js/store.js?v=20261214d';
+} from './js/core.js?v=20261214e';
+import { loadDb, saveDb } from './js/store.js?v=20261214e';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
@@ -88,11 +96,14 @@ const ERRORS = {
 
 function render() {
   const t = masterTotals(db, token);
-  $('totals').innerHTML = `<div class="row"><span>Empresas</span><strong>${t.shops} (${t.activeShops} ativas)</strong></div>`
-    + `<div class="row"><span>Profissionais</span><strong>${t.professionals}</strong></div>`
-    + `<div class="row"><span>Clientes</span><strong>${t.clients}</strong></div>`
-    + `<div class="row"><span>Agendamentos</span><strong>${t.appointments}</strong></div>`
-    + `<div class="row"><span>Assinaturas</span><strong>${t.subscriptions}</strong></div>`;
+  const stat = (label, value, note) => `<article class="stat-card">
+    <span class="stat-label">${label}</span><span class="stat-value">${value}</span>
+    <span class="stat-note">${note}</span></article>`;
+  $('totals').innerHTML = stat('Empresas', t.shops, `${t.activeShops} ativas`)
+    + stat('Profissionais', t.professionals, 'em todas as empresas')
+    + stat('Clientes', t.clients, 'cadastrados')
+    + stat('Agendamentos', t.appointments, 'registrados')
+    + stat('Assinaturas', t.subscriptions, 'no clube');
 
   $('shops').innerHTML = masterListShops(db, token).map(s => `
     <div class="row"><div>
@@ -129,7 +140,7 @@ function render() {
 }
 
 function enterPanel() {
-  $('loginCard').classList.add('hidden');
+  $('loginView').classList.add('hidden');
   $('panel').classList.remove('hidden');
   render();
 }

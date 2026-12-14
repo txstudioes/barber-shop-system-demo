@@ -5,73 +5,115 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261214d">
+<link rel="stylesheet" href="css/style.css?v=20261214e">
 </head>
 <body>
-<div class="wrap">
+<div id="loginView" class="login-page">
   <div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
-
-  <div class="card" id="loginCard">
-    <h1>Empresa</h1>
-    <p class="sub">Entre com o e-mail e a senha da sua empresa.</p>
-    <label>E-mail</label>
-    <input id="email" type="email" autocomplete="username" placeholder="dono@demo-a.local">
-    <label>Senha</label>
-    <input id="password" type="password" autocomplete="current-password">
-    <button id="loginBtn">Entrar</button>
-    <div class="msg" id="loginMsg"></div>
-    <p class="sub" style="margin-top:12px">Demonstração: dono@demo-a.local / demo-a-123
-      ou dono@demo-b.local / demo-b-123. Cada empresa só vê os próprios dados.</p>
-  </div>
-
-  <div id="panel" class="hidden">
-    <div class="card">
-      <h1 id="panelTitle">Painel do dono</h1>
-      <p class="sub">Editar tudo da sua empresa num lugar só. O que você salva
-        aqui aparece na hora na vitrine do cliente.</p>
-      <span class="actions">
-        <a class="btnlink ghostlink" id="openVitrine" target="_blank" rel="noopener">Ver minha vitrine</a>
-        <button class="ghost" id="logoutBtn">Sair</button>
-      </span>
+  <div class="center-wrap">
+    <div class="card login-card" id="loginCard">
+      <div class="brand">Kora</div>
+      <h1 style="margin-top:14px">Empresa</h1>
+      <p class="sub">Entre com o e-mail e a senha da sua empresa.</p>
+      <label>E-mail</label>
+      <input id="email" type="email" autocomplete="username" placeholder="dono@demo-a.local">
+      <label>Senha</label>
+      <input id="password" type="password" autocomplete="current-password">
+      <button id="loginBtn">Entrar</button>
+      <div class="msg" id="loginMsg"></div>
+      <p class="sub" style="margin-top:14px">Demonstração: dono@demo-a.local / demo-a-123
+        ou dono@demo-b.local / demo-b-123. Cada empresa só vê os próprios dados.</p>
     </div>
-    <nav class="tabs" id="tabs" aria-label="Áreas da empresa">
-      <button data-tab="vitrine" class="sel">Vitrine</button>
-      <button data-tab="agenda">Agenda</button>
-      <button data-tab="services">Serviços</button>
-      <button data-tab="barbers">Profissionais</button>
-      <button data-tab="club">Clube/Assinatura</button>
-      <button data-tab="clients">Clientes</button>
-      <button data-tab="hours">Horários</button>
-      <button data-tab="link">Link do cliente</button>
-    </nav>
-    <div class="card" id="tabBody"></div>
+    <p class="page-foot">Kora · <a href="index.html">Entrada</a></p>
   </div>
+</div>
 
-  <p class="sub" style="text-align:center">Kora · <a href="index.html">Entrada</a></p>
+<div id="panel" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand-row"><span class="brand">Kora</span></div>
+    <div class="shop-chip">
+      <span class="avatar" id="shopAvatar">K</span>
+      <span><span class="shop-name" id="shopName">Empresa</span><br>
+      <small>Janela da empresa</small></span>
+    </div>
+    <div class="nav-label">MENU</div>
+    <nav class="side-nav" id="sideNav" aria-label="Áreas da empresa">
+      <button data-tab="overview" class="sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>Visão geral</button>
+      <button data-tab="vitrine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>Vitrine</button>
+      <button data-tab="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Agenda</button>
+      <button data-tab="services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>Serviços</button>
+      <button data-tab="barbers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Profissionais</button>
+      <button data-tab="club"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Clube</button>
+      <button data-tab="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Clientes</button>
+      <button data-tab="hours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Horários</button>
+      <button data-tab="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Link do cliente</button>
+    </nav>
+    <div class="sidebar-foot">
+      <span class="demo-pill">DEMONSTRAÇÃO</span>
+      <button class="logout-btn" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sair</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="titles">
+        <h1 id="areaTitle">Visão geral</h1>
+        <small id="areaSub">Resumo da sua empresa</small>
+      </div>
+      <span class="demo-pill topbar-pill">DEMONSTRAÇÃO</span>
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="globalSearch" type="search" placeholder="Buscar cliente..." aria-label="Buscar cliente">
+      </div>
+      <a class="btnlink" id="openVitrine" target="_blank" rel="noopener">Ver minha vitrine</a>
+    </header>
+    <main class="content" id="tabBody"></main>
+  </div>
 </div>
 
 <script type="module">
 import {
   login, logout, adminList, adminUpsert, adminDelete, adminSetHours,
   adminSetAppointmentStatus, adminBarberAgenda, adminShop, adminUpdateShop, escapeHtml,
-} from './js/core.js?v=20261214d';
-import { loadDb, saveDb } from './js/store.js?v=20261214d';
+} from './js/core.js?v=20261214e';
+import { loadDb, saveDb } from './js/store.js?v=20261214e';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
 let token = sessionStorage.getItem('bss-token');
-let currentTab = 'vitrine';
+let currentTab = 'overview';
 let editingId = null;
+let clientFilter = '';
+const AREAS = {
+  overview: ['Visão geral', 'Resumo da sua empresa'],
+  vitrine: ['Vitrine', 'Editar tudo que o cliente vê'],
+  agenda: ['Agenda', 'Agendamentos por profissional'],
+  services: ['Serviços', 'O que a sua empresa oferece'],
+  barbers: ['Profissionais', 'Quem atende na sua empresa'],
+  club: ['Clube/Assinatura', 'Planos e assinantes'],
+  clients: ['Clientes', 'Nome e telefone de quem agenda'],
+  hours: ['Horários', 'Funcionamento da empresa'],
+  link: ['Link do cliente', 'O endereço da sua vitrine'],
+};
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
 function persist() { saveDb(db); }
 
 function enterPanel() {
-  $('loginCard').classList.add('hidden');
+  $('loginView').classList.add('hidden');
   $('panel').classList.remove('hidden');
   const shop = adminShop(db, token);
-  $('panelTitle').textContent = shop.name;
+  $('shopName').textContent = shop.name;
+  $('shopAvatar').textContent = (shop.name || 'K').trim().charAt(0).toUpperCase();
   $('openVitrine').href = shop.clientPath;
+  render();
+}
+
+function goTab(tab) {
+  currentTab = tab;
+  editingId = null;
+  document.querySelectorAll('#sideNav button').forEach(x =>
+    x.classList.toggle('sel', x.dataset.tab === tab));
   render();
 }
 
@@ -94,12 +136,13 @@ $('logoutBtn').onclick = () => {
   location.href = 'index.html';
 };
 
-document.querySelectorAll('#tabs button').forEach(btn => btn.onclick = () => {
-  document.querySelectorAll('#tabs button').forEach(x => x.classList.remove('sel'));
-  btn.classList.add('sel');
-  currentTab = btn.dataset.tab;
-  editingId = null;
-  render();
+document.querySelectorAll('#sideNav button').forEach(btn => btn.onclick = () => goTab(btn.dataset.tab));
+
+// Busca da barra superior: filtra os clientes da propria empresa.
+$('globalSearch').addEventListener('input', () => {
+  clientFilter = $('globalSearch').value.trim().toLowerCase();
+  if (currentTab !== 'clients') goTab('clients');
+  else render();
 });
 
 function nameOf(collection, id) {
@@ -107,11 +150,18 @@ function nameOf(collection, id) {
   return item ? item.name : '-';
 }
 
+function initials(name) {
+  return String(name || '?').trim().split(/\s+/).slice(0, 2)
+    .map(w => w.charAt(0).toUpperCase()).join('') || '?';
+}
+
 function apptRow(a) {
-  return `<div class="row"><div>
-    <strong>${a.date.split('-').reverse().join('/')} às ${a.time}</strong> · ${escapeHtml(a.clientName)}<br>
+  return `<div class="row"><div class="person-row">
+    <span class="avatar">${escapeHtml(initials(a.clientName))}</span>
+    <span class="who">
+    <strong>${a.date.split('-').reverse().join('/')} às ${a.time} · ${escapeHtml(a.clientName)}</strong>
     <small>${escapeHtml(nameOf('services', a.serviceId))} com ${escapeHtml(nameOf('barbers', a.barberId))}
-    · ${escapeHtml(a.clientPhone)} · ${a.status}</small></div>
+    · ${escapeHtml(a.clientPhone)} · ${a.status}</small></span></div>
     ${a.status === 'confirmado'
       ? `<span class="actions"><button class="danger" data-cancel="${a.id}">Cancelar</button></span>` : ''}
     </div>`;
@@ -125,23 +175,39 @@ function bindCancels(body) {
 }
 
 // CRUD generico com editar/excluir: servicos, profissionais, clientes, planos.
-function renderCrud(body, collection, title, fields, describe) {
-  const items = adminList(db, token, collection);
-  const editing = editingId ? items.find(i => i.id === editingId) : null;
-  body.innerHTML = `<h2>${title}</h2>` + (items.length ? items.map(i => `
-    <div class="row"><div><strong>${escapeHtml(i.name)}</strong>
-      <small>${escapeHtml(describe(i))}</small></div>
-      <span class="actions">
-        <button class="ghost" data-edit="${i.id}">Editar</button>
-        <button class="danger" data-del="${i.id}">Excluir</button>
-      </span></div>`).join('')
-    : '<p class="sub">Nada cadastrado ainda.</p>')
-    + `<h2 style="margin-top:16px">${editing ? 'Editar' : 'Adicionar'}</h2>`
-    + fields.map(([f, label]) =>
-      `<label>${label}</label><input id="f-${f}" value="${escapeHtml(editing?.[f] ?? '')}">`).join('')
-    + `<button id="saveBtn">${editing ? 'Salvar alterações' : 'Adicionar'}</button>`
-    + (editing ? '<button class="ghost" id="cancelEdit" style="margin-top:10px">Cancelar edição</button>' : '')
-    + '<div class="msg" id="crudMsg"></div>';
+// Layout largo: grade de cartoes a esquerda, formulario ao lado.
+function renderCrud(body, collection, title, fields, describe, filterFn = null) {
+  const allItems = adminList(db, token, collection);
+  const items = filterFn ? allItems.filter(filterFn) : allItems;
+  const editing = editingId ? allItems.find(i => i.id === editingId) : null;
+  body.innerHTML = `<div class="crud-grid">
+    <section class="card">
+      <div class="section-head"><h2>${title}</h2>
+        <small>${items.length} de ${allItems.length} cadastrado(s)</small></div>
+      ${items.length ? `<div class="item-grid">${items.map(i => `
+        <article class="item-card">
+          <div class="person-row"><span class="avatar">${escapeHtml(initials(i.name))}</span>
+            <span class="who"><strong>${escapeHtml(i.name)}</strong>
+            <small>${escapeHtml(describe(i))}</small></span></div>
+          <div class="item-actions">
+            <button class="ghost" data-edit="${i.id}">Editar</button>
+            <button class="danger" data-del="${i.id}">Excluir</button>
+          </div>
+        </article>`).join('')}</div>`
+      : `<div class="empty"><strong>Nada por aqui ainda</strong>${
+          filterFn && allItems.length
+            ? 'Nenhum resultado para essa busca.'
+            : 'Cadastre o primeiro item no formulário ao lado.'}</div>`}
+    </section>
+    <section class="card form-card">
+      <h2>${editing ? 'Editar' : 'Adicionar'}</h2>
+      ${fields.map(([f, label]) =>
+        `<label>${label}</label><input id="f-${f}" value="${escapeHtml(editing?.[f] ?? '')}">`).join('')}
+      <button id="saveBtn">${editing ? 'Salvar alterações' : 'Adicionar'}</button>
+      ${editing ? '<button class="ghost" id="cancelEdit" style="margin-top:10px">Cancelar edição</button>' : ''}
+      <div class="msg" id="crudMsg"></div>
+    </section>
+  </div>`;
   body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
     adminDelete(db, token, collection, el.dataset.del);
     if (editingId === el.dataset.del) editingId = null;
@@ -168,6 +234,99 @@ function renderCrud(body, collection, title, fields, describe) {
   };
 }
 
+
+// Visao geral no espirito da referencia do Lucas: cartoes grandes de resumo,
+// area principal larga e coluna de atividades. Todos os numeros sao
+// calculados dos dados reais da empresa logada; sem dado, estado vazio.
+function isoLocal(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function renderOverview(body) {
+  const shop = adminShop(db, token);
+  const appts = adminList(db, token, 'appointments');
+  const clients = adminList(db, token, 'clients');
+  const barbers = adminList(db, token, 'barbers').filter(b => b.active);
+  const services = adminList(db, token, 'services').filter(x => x.active);
+  const subs = adminList(db, token, 'subscriptions').filter(x => x.status === 'ativa');
+  const today = isoLocal(new Date());
+  const weekEnd = isoLocal(new Date(Date.now() + 6 * 86400000));
+  const confirmed = appts.filter(a => a.status === 'confirmado');
+  const todayCount = confirmed.filter(a => a.date === today).length;
+  const weekCount = confirmed.filter(a => a.date >= today && a.date <= weekEnd).length;
+  const upcoming = confirmed
+    .filter(a => `${a.date}T${a.time}` >= `${today}T00:00`)
+    .sort((x, y) => `${x.date}${x.time}`.localeCompare(`${y.date}${y.time}`))
+    .slice(0, 6);
+  const recentClients = [...clients].slice(-5).reverse();
+  const activities = [
+    ...appts.map(a => ({
+      at: a.createdAt || `${a.date}T${a.time}`,
+      title: a.status === 'cancelado' ? 'Agendamento cancelado' : 'Novo agendamento',
+      text: `${a.clientName} · ${a.date.split('-').reverse().join('/')} às ${a.time} com ${nameOf('barbers', a.barberId)}`,
+    })),
+    ...subs.map(x => ({
+      at: '',
+      title: 'Assinatura ativa no clube',
+      text: `${nameOf('clients', x.clientId)} · ${nameOf('clubPlans', x.planId)}`,
+    })),
+  ].sort((x, y) => String(y.at).localeCompare(String(x.at))).slice(0, 6);
+  const stat = (label, value, note, highlight = false) => `
+    <article class="stat-card${highlight ? ' highlight' : ''}">
+      <span class="stat-label">${label}</span>
+      <span class="stat-value">${value}</span>
+      <span class="stat-note">${note}</span>
+    </article>`;
+
+  body.innerHTML = `
+    <div class="stat-grid">
+      ${stat('Agendamentos de hoje', todayCount, 'confirmados para hoje', true)}
+      ${stat('Próximos 7 dias', weekCount, 'agendamentos confirmados')}
+      ${stat('Clientes', clients.length, 'cadastrados na sua empresa')}
+      ${stat('Profissionais', barbers.length, 'ativos atendendo')}
+      ${stat('Serviços', services.length, 'ativos na vitrine')}
+    </div>
+    <div class="overview-grid">
+      <div class="overview-col">
+        <section class="card">
+          <div class="section-head"><h2>Próximos agendamentos</h2>
+            <button class="ghost" data-goto="agenda">Ver agenda</button></div>
+          ${upcoming.length ? upcoming.map(apptRow).join('')
+            : '<div class="empty"><strong>Nenhum agendamento por vir</strong>Quando um cliente agendar pela sua vitrine, ele aparece aqui.</div>'}
+        </section>
+        <section class="card">
+          <div class="section-head"><h2>Clientes recentes</h2>
+            <button class="ghost" data-goto="clients">Ver todos</button></div>
+          ${recentClients.length ? recentClients.map(c => `
+            <div class="row"><div class="person-row">
+              <span class="avatar">${escapeHtml(initials(c.name))}</span>
+              <span class="who"><strong>${escapeHtml(c.name)}</strong>
+              <small>${escapeHtml(c.phone || 'sem telefone')}</small></span></div></div>`).join('')
+            : '<div class="empty"><strong>Nenhum cliente ainda</strong>Quem agendar pela vitrine entra nesta lista.</div>'}
+        </section>
+      </div>
+      <div class="overview-col">
+        <section class="vitrine-cta">
+          <h2>Sua vitrine está no ar</h2>
+          <p>É o link que o cliente usa para agendar. Coloque na bio do Instagram
+            e mande para os seus clientes.</p>
+          <a class="btnlink" href="${escapeHtml(shop.clientPath)}" target="_blank" rel="noopener">Abrir minha vitrine</a>
+        </section>
+        <section class="card">
+          <h2>Atividades recentes</h2>
+          ${activities.length ? activities.map(a => `
+            <div class="activity-item">
+              <span class="activity-dot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+              <span><strong>${escapeHtml(a.title)}</strong><br><small>${escapeHtml(a.text)}</small></span>
+            </div>`).join('')
+            : '<div class="empty"><strong>Nada aconteceu ainda</strong>Agendamentos e assinaturas aparecem aqui.</div>'}
+        </section>
+      </div>
+    </div>`;
+  bindCancels(body);
+  body.querySelectorAll('[data-goto]').forEach(el => el.onclick = () => goTab(el.dataset.goto));
+}
+
 // Foto da vitrine: reduz no proprio aparelho antes de guardar (demonstracao
 // local). Na versao com banco, a foto vai para o armazenamento de arquivos.
 function readImage(file, maxSide) {
@@ -188,57 +347,96 @@ function readImage(file, maxSide) {
 }
 
 // Aba Vitrine: editar tudo que o cliente ve, num lugar so, com previa.
+// Formulario largo a esquerda, previa fixa a direita.
 function renderVitrine(body) {
   const shop = adminShop(db, token);
   let cover = shop.coverImage || '';
   let logo = shop.logoImage || '';
   let units = (shop.units.length ? shop.units : [{ name: '', address: '' }])
     .map(u => ({ ...u }));
+  let benefits = (shop.benefits.length ? shop.benefits : [{ title: '', text: '' }])
+    .map(b => ({ ...b }));
 
   body.innerHTML = `
-    <h2>Vitrine da empresa</h2>
-    <p class="sub">Tudo que o cliente vê na sua página sai daqui. Salve e
-      abra a vitrine: a mudança aparece na hora.</p>
-    <div class="preview" id="vitrinePreview"></div>
+  <div class="vitrine-grid">
+    <div>
+      <section class="card">
+        <h2>Topo da vitrine</h2>
+        <p class="sub">Foto de capa, logo e a chamada grande que o cliente vê
+          assim que abre a sua página.</p>
+        <div class="two-col">
+          <div><label>Foto de capa</label>
+            <input type="file" id="coverFile" accept="image/*">
+            <div id="coverPreview"></div></div>
+          <div><label>Logo</label>
+            <input type="file" id="logoFile" accept="image/*">
+            <div id="logoPreview"></div></div>
+        </div>
+        <label>Chamada grande (título do topo)</label>
+        <input id="vHeroTitle" value="${escapeHtml(shop.heroTitle)}"
+          placeholder="Ex.: Seu estilo, nossa paixão. (vazio usa o nome da empresa)">
+        <div class="two-col">
+          <div><label>Nome da empresa</label>
+            <input id="vName" value="${escapeHtml(shop.name)}"></div>
+          <div><label>Segmento (ex.: Barbearia, Salão de beleza, Pet shop)</label>
+            <input id="vSegment" value="${escapeHtml(shop.segment)}" placeholder="O que a sua empresa é"></div>
+          <div><label>Cidade (ajuda o cliente a te achar no Google)</label>
+            <input id="vCity" value="${escapeHtml(shop.city)}" placeholder="Ex.: Vila Velha, ES"></div>
+        </div>
+        <label>Descrição da empresa</label>
+        <textarea id="vDescription" rows="3" placeholder="O que você oferece, para quem, e por que agendar com você.">${escapeHtml(shop.description)}</textarea>
+      </section>
 
-    <label>Foto de capa</label>
-    <input type="file" id="coverFile" accept="image/*">
-    <div id="coverPreview"></div>
-    <label>Logo</label>
-    <input type="file" id="logoFile" accept="image/*">
-    <div id="logoPreview"></div>
+      <section class="card">
+        <h2>Promoção em destaque</h2>
+        <label>Título da promoção</label>
+        <input id="vPromoTitle" value="${escapeHtml(shop.promoTitle)}" placeholder="Ex.: Primeiro corte com condição especial">
+        <label>Texto da promoção</label>
+        <textarea id="vPromoText" rows="2" placeholder="Explique a promoção sem prometer o que não vai cumprir.">${escapeHtml(shop.promoText)}</textarea>
+      </section>
 
-    <label>Nome da empresa</label>
-    <input id="vName" value="${escapeHtml(shop.name)}">
-    <label>Segmento (ex.: Barbearia, Salão de beleza, Pet shop)</label>
-    <input id="vSegment" value="${escapeHtml(shop.segment)}" placeholder="O que a sua empresa é">
-    <label>Cidade (ajuda o cliente a te achar no Google)</label>
-    <input id="vCity" value="${escapeHtml(shop.city)}" placeholder="Ex.: Vila Velha, ES">
-    <label>Descrição da empresa</label>
-    <textarea id="vDescription" rows="3" placeholder="O que você oferece, para quem, e por que agendar com você.">${escapeHtml(shop.description)}</textarea>
+      <section class="card">
+        <h2>Benefícios</h2>
+        <p class="sub">Faixa de benefícios da vitrine, com as suas palavras.
+          Até 4 itens. Deixe vazio para não mostrar a faixa.</p>
+        <div id="benefitsArea"></div>
+        <button class="ghost" id="addBenefit" style="margin-top:12px">Adicionar benefício</button>
+      </section>
 
-    <h2 style="margin-top:20px">Promoção em destaque</h2>
-    <label>Título da promoção</label>
-    <input id="vPromoTitle" value="${escapeHtml(shop.promoTitle)}" placeholder="Ex.: Primeiro corte com condição especial">
-    <label>Texto da promoção</label>
-    <textarea id="vPromoText" rows="2" placeholder="Explique a promoção sem prometer o que não vai cumprir.">${escapeHtml(shop.promoText)}</textarea>
+      <section class="card">
+        <h2>Unidades</h2>
+        <div id="unitsArea"></div>
+        <button class="ghost" id="addUnit" style="margin-top:12px">Adicionar unidade</button>
+      </section>
 
-    <h2 style="margin-top:20px">Unidades</h2>
-    <div id="unitsArea"></div>
-    <button class="ghost" id="addUnit" style="margin-top:10px">Adicionar unidade</button>
+      <section class="card">
+        <h2>Contato</h2>
+        <div class="two-col">
+          <div><label>WhatsApp da loja (opcional, com DDD)</label>
+            <input id="vWhats" inputmode="tel" placeholder="Deixe vazio se não tiver" value="${escapeHtml(shop.whatsapp)}"></div>
+          <div><label>Instagram (opcional)</label>
+            <input id="vInstagram" placeholder="@suaempresa" value="${escapeHtml(shop.instagram ? '@' + shop.instagram : '')}"></div>
+        </div>
+        <button id="saveVitrine">Salvar vitrine</button>
+        <div class="msg" id="vitrineMsg"></div>
+      </section>
+    </div>
 
-    <h2 style="margin-top:20px">Contato</h2>
-    <label>WhatsApp da loja (opcional, com DDD)</label>
-    <input id="vWhats" inputmode="tel" placeholder="Deixe vazio se não tiver" value="${escapeHtml(shop.whatsapp)}">
-    <label>Instagram (opcional)</label>
-    <input id="vInstagram" placeholder="@suaempresa" value="${escapeHtml(shop.instagram ? '@' + shop.instagram : '')}">
-
-    <button id="saveVitrine">Salvar vitrine</button>
-    <div class="msg" id="vitrineMsg"></div>`;
+    <aside class="card preview-card">
+      <h2>Prévia</h2>
+      <p class="sub">Como o topo da sua página fica para o cliente.</p>
+      <div class="preview" id="vitrinePreview"></div>
+    </aside>
+  </div>`;
 
   function drawPreview() {
+    const kicker = [$('vSegment').value, $('vCity').value].filter(Boolean).join(' · ');
     $('vitrinePreview').innerHTML = `
-      ${cover ? `<img class="preview-cover" src="${escapeHtml(cover)}" alt="Prévia da foto de capa">` : ''}
+      <div class="preview-hero${cover ? ' has-cover' : ''}">
+        ${cover ? `<img class="preview-cover" src="${escapeHtml(cover)}" alt="Prévia da foto de capa">`
+          : `${kicker ? `<span class="preview-kicker">${escapeHtml(kicker)}</span>` : ''}
+             <strong>${escapeHtml($('vHeroTitle').value || $('vName').value || shop.name)}</strong>`}
+      </div>
       <div class="preview-body">
         ${logo ? `<img class="preview-logo" src="${escapeHtml(logo)}" alt="Prévia da logo">` : ''}
         <strong>${escapeHtml($('vName').value || shop.name)}</strong>
@@ -270,16 +468,36 @@ function renderVitrine(body) {
       el.onclick = () => { units.splice(Number(el.dataset.unitDel), 1); drawUnits(); });
   }
 
+  function drawBenefits() {
+    $('benefitsArea').innerHTML = benefits.map((b, i) => `
+      <div class="benefit-row">
+        <input data-benefit-title="${i}" placeholder="Título (ex.: Agendamento online)" value="${escapeHtml(b.title)}">
+        <input data-benefit-text="${i}" placeholder="Texto curto do benefício" value="${escapeHtml(b.text)}">
+        <button class="danger" data-benefit-del="${i}">Excluir</button>
+      </div>`).join('');
+    $('benefitsArea').querySelectorAll('[data-benefit-title]').forEach(el =>
+      el.oninput = () => { benefits[Number(el.dataset.benefitTitle)].title = el.value; });
+    $('benefitsArea').querySelectorAll('[data-benefit-text]').forEach(el =>
+      el.oninput = () => { benefits[Number(el.dataset.benefitText)].text = el.value; });
+    $('benefitsArea').querySelectorAll('[data-benefit-del]').forEach(el =>
+      el.onclick = () => { benefits.splice(Number(el.dataset.benefitDel), 1); drawBenefits(); });
+    $('addBenefit').style.display = benefits.length >= 4 ? 'none' : '';
+  }
+
   $('coverFile').onchange = async () => {
     const file = $('coverFile').files[0];
-    if (file) { cover = await readImage(file, 1200); drawPreview(); }
+    if (file) { cover = await readImage(file, 1600); drawPreview(); }
   };
   $('logoFile').onchange = async () => {
     const file = $('logoFile').files[0];
     if (file) { logo = await readImage(file, 512); drawPreview(); }
   };
-  ['vName', 'vDescription', 'vPromoTitle'].forEach(id => $(id).oninput = drawPreview);
+  ['vName', 'vDescription', 'vPromoTitle', 'vHeroTitle', 'vSegment', 'vCity']
+    .forEach(id => $(id).oninput = drawPreview);
   $('addUnit').onclick = () => { units.push({ name: '', address: '' }); drawUnits(); };
+  $('addBenefit').onclick = () => {
+    if (benefits.length < 4) { benefits.push({ title: '', text: '' }); drawBenefits(); }
+  };
 
   $('saveVitrine').onclick = () => {
     const m = $('vitrineMsg');
@@ -289,6 +507,7 @@ function renderVitrine(body) {
         segment: $('vSegment').value,
         city: $('vCity').value,
         description: $('vDescription').value,
+        heroTitle: $('vHeroTitle').value,
         promoTitle: $('vPromoTitle').value,
         promoText: $('vPromoText').value,
         whatsapp: $('vWhats').value,
@@ -296,10 +515,12 @@ function renderVitrine(body) {
         coverImage: cover,
         logoImage: logo,
         units,
+        benefits,
       });
       persist();
       const updated = adminShop(db, token);
-      $('panelTitle').textContent = updated.name;
+      $('shopName').textContent = updated.name;
+      $('shopAvatar').textContent = (updated.name || 'K').trim().charAt(0).toUpperCase();
       $('openVitrine').href = updated.clientPath;
       m.textContent = 'Vitrine salva! Abra a vitrine do cliente para ver como ficou.';
       m.className = 'msg ok';
@@ -310,6 +531,7 @@ function renderVitrine(body) {
         INSTAGRAM_INVALIDO: 'Instagram inválido: confira o @ da empresa ou deixe vazio.',
         IMAGEM_INVALIDA: 'Essa imagem não foi aceita. Tente uma foto JPG ou PNG.',
         UNIDADES_INVALIDAS: 'Confira as unidades cadastradas.',
+        BENEFICIOS_INVALIDOS: 'Confira os benefícios cadastrados.',
       }[e.message] || 'Não consegui salvar. Confira os dados.';
       m.className = 'msg err';
     }
@@ -317,31 +539,38 @@ function renderVitrine(body) {
 
   drawPreview();
   drawUnits();
+  drawBenefits();
 }
 
 function render() {
   const body = $('tabBody');
+  const [title, sub] = AREAS[currentTab] || AREAS.overview;
+  $('areaTitle').textContent = title;
+  $('areaSub').textContent = sub;
   try {
+    if (currentTab === 'overview') renderOverview(body);
+
     if (currentTab === 'vitrine') renderVitrine(body);
 
     if (currentTab === 'agenda') {
       const barbers = adminList(db, token, 'barbers');
       const all = adminList(db, token, 'appointments')
         .sort((x, y) => `${x.date}${x.time}`.localeCompare(`${y.date}${y.time}`));
-      body.innerHTML = '<h2>Agenda</h2>'
-        + '<label>Profissional</label><select id="agendaBarber">'
+      body.innerHTML = '<section class="card"><div class="toolbar">'
+        + '<div class="field"><label>Profissional</label><select id="agendaBarber">'
         + '<option value="">Todos os profissionais</option>'
         + barbers.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('')
-        + '</select><div id="agendaList">'
-        + (all.length ? all.map(apptRow).join('') : '<p class="sub">Nenhum agendamento ainda.</p>')
-        + '</div>';
+        + '</select></div></div><div id="agendaList">'
+        + (all.length ? all.map(apptRow).join('')
+          : '<div class="empty"><strong>Nenhum agendamento ainda</strong>Quando um cliente agendar pela vitrine, aparece aqui.</div>')
+        + '</div></section>';
       bindCancels(body);
       $('agendaBarber').onchange = () => {
         const list = $('agendaBarber').value
           ? adminBarberAgenda(db, token, $('agendaBarber').value) : all;
         $('agendaList').innerHTML = list.length
           ? list.map(apptRow).join('')
-          : '<p class="sub">Nenhum agendamento para esse profissional.</p>';
+          : '<div class="empty"><strong>Nada para esse profissional</strong>Nenhum agendamento encontrado.</div>';
         bindCancels(body);
       };
     }
@@ -361,29 +590,32 @@ function render() {
     if (currentTab === 'clients') {
       renderCrud(body, 'clients', 'Clientes',
         [['name', 'Nome'], ['phone', 'Número de telefone']],
-        i => i.phone || '');
+        i => i.phone || '',
+        clientFilter
+          ? c => c.name.toLowerCase().includes(clientFilter)
+              || String(c.phone || '').includes(clientFilter)
+          : null);
     }
 
     if (currentTab === 'club') {
       const plans = adminList(db, token, 'clubPlans');
       const subs = adminList(db, token, 'subscriptions');
       const clients = adminList(db, token, 'clients');
-      body.innerHTML = '<h2>Clube/Assinatura</h2>'
-        + '<p class="sub">Demonstração: cadastro de planos e assinantes, '
+      body.innerHTML = '<p class="sub">Demonstração: cadastro de planos e assinantes, '
         + 'sem cobrança automática real nesta etapa.</p>'
         + '<div id="plansArea"></div>'
-        + '<h2 style="margin-top:20px">Assinantes</h2>'
+        + '<section class="card" style="margin-top:20px"><h2>Assinantes</h2>'
         + (subs.length ? subs.map(s => `
           <div class="row"><div><strong>${escapeHtml(nameOf('clients', s.clientId))}</strong><br>
             <small>${escapeHtml(nameOf('clubPlans', s.planId))} · ${escapeHtml(s.status)}</small></div>
             <span class="actions"><button class="danger" data-delsub="${s.id}">Remover</button></span></div>`).join('')
-          : '<p class="sub">Nenhum assinante ainda.</p>')
+          : '<div class="empty"><strong>Nenhum assinante ainda</strong>Adicione o primeiro assinante abaixo.</div>')
         + '<label>Cliente</label><select id="subClient">'
         + clients.map(c => `<option value="${c.id}">${escapeHtml(c.name)} · ${escapeHtml(c.phone)}</option>`).join('')
         + '</select><label>Plano</label><select id="subPlan">'
         + plans.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')
         + '</select><button id="addSub">Adicionar assinante</button>'
-        + '<div class="msg" id="clubMsg"></div>';
+        + '<div class="msg" id="clubMsg"></div></section>';
       renderCrud($('plansArea'), 'clubPlans', 'Planos do clube',
         [['name', 'Nome do plano'], ['description', 'Descrição'], ['priceLabel', 'Valor exibido (ex.: Consultar valor)']],
         i => `${i.description || ''} · ${i.priceLabel || ''}`);
@@ -407,17 +639,18 @@ function render() {
     if (currentTab === 'link') {
       const shop = adminShop(db, token);
       const fullLink = new URL(shop.clientPath, location.href).href;
-      body.innerHTML = '<h2>Link do cliente</h2>'
+      body.innerHTML = '<div class="crud-grid">'
+        + '<section class="card"><h2>Link do cliente</h2>'
         + '<p class="sub">É por esse link que os clientes entram na vitrine da sua empresa '
         + 'para agendar. Coloque na bio do Instagram e mande para os clientes.</p>'
         + `<div class="linkbox" id="clientLink">${escapeHtml(fullLink)}</div>`
         + '<button id="copyLink">Copiar link</button>'
-        + `<a class="btnlink" href="${escapeHtml(shop.clientPath)}" target="_blank" rel="noopener">Abrir a vitrine do cliente</a>`
-        + '<h2 style="margin-top:20px">Endereço da vitrine</h2>'
+        + `<a class="btnlink" href="${escapeHtml(shop.clientPath)}" target="_blank" rel="noopener">Abrir a vitrine do cliente</a></section>`
+        + '<section class="card"><h2>Endereço da vitrine</h2>'
         + `<label>Link (final do endereço)</label><input id="shopSlug" value="${escapeHtml(shop.slug)}">`
-        + '<p class="sub">Nome, foto, descrição, promoção, unidades e contato você edita na aba Vitrine.</p>'
+        + '<p class="sub" style="margin-top:10px">Nome, foto, descrição, promoção, unidades e contato você edita na aba Vitrine.</p>'
         + '<button id="saveSlug">Salvar endereço</button>'
-        + '<div class="msg" id="shopMsg"></div>';
+        + '<div class="msg" id="shopMsg"></div></section></div>';
       $('copyLink').onclick = async () => {
         const m = $('shopMsg');
         try {
@@ -447,14 +680,17 @@ function render() {
 
     if (currentTab === 'hours') {
       const hours = adminList(db, token, 'hours').sort((x, y) => x.weekday - y.weekday);
-      body.innerHTML = '<h2>Horários de funcionamento</h2>' + hours.map(h => `
-        <div class="row"><strong>${WEEKDAYS[h.weekday]}</strong>
-          <span>
-            <input type="time" id="open-${h.weekday}" value="${h.open || ''}" style="width:110px;display:inline-block">
-            até
-            <input type="time" id="close-${h.weekday}" value="${h.close || ''}" style="width:110px;display:inline-block">
-          </span></div>`).join('')
-        + '<p class="sub">Deixe vazio para fechar no dia.</p><button id="saveHours">Salvar horários</button>';
+      body.innerHTML = '<section class="card"><h2>Horários de funcionamento</h2>'
+        + '<p class="sub">Deixe os dois campos vazios para fechar no dia. '
+        + 'A vitrine só oferece horários dentro do funcionamento.</p>'
+        + '<div class="hours-grid">' + hours.map(h => `
+          <div class="day-card"><strong>${WEEKDAYS[h.weekday]}</strong>
+            <div class="times">
+              <input type="time" id="open-${h.weekday}" value="${h.open || ''}" aria-label="Abre ${WEEKDAYS[h.weekday]}">
+              <span>até</span>
+              <input type="time" id="close-${h.weekday}" value="${h.close || ''}" aria-label="Fecha ${WEEKDAYS[h.weekday]}">
+            </div></div>`).join('')
+        + '</div><button id="saveHours" style="max-width:320px">Salvar horários</button></section>';
       $('saveHours').onclick = () => {
         for (const h of hours) {
           adminSetHours(db, token, h.weekday, $(`open-${h.weekday}`).value, $(`close-${h.weekday}`).value);

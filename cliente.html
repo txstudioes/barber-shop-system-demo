@@ -13,34 +13,33 @@
 <meta property="og:description" content="Agende seu horário online.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<link rel="stylesheet" href="css/style.css?v=20261214d">
+<link rel="stylesheet" href="css/style.css?v=20261214e">
 </head>
 <body>
-<div class="wrap">
-  <div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
-  <main id="vitrine"></main>
-  <p class="sub" style="text-align:center">Kora · <a href="index.html">Entrada</a></p>
-</div>
+<div class="vitrine-page" id="page"></div>
 <a class="sticky-cta hidden" id="stickyCta" href="#agendar">Agendar horário</a>
 
 <script type="module">
 import {
   publicShopBySlug, publicAvailability, publicBook, buildSeo, escapeHtml,
-} from './js/core.js?v=20261214d';
-import { loadDb, saveDb } from './js/store.js?v=20261214d';
+} from './js/core.js?v=20261214e';
+import { loadDb, saveDb } from './js/store.js?v=20261214e';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
 const slug = new URLSearchParams(location.search).get('loja');
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 let pub = null;
-let selectedTime = null;
 
 try {
   pub = publicShopBySlug(db, slug);
 } catch {
-  $('vitrine').innerHTML = '<section class="card"><h1>Empresa não encontrada</h1>'
-    + '<p class="sub">Confira o link que a empresa te passou.</p></section>';
+  $('page').innerHTML = '<div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>'
+    + '<div class="center-wrap"><section class="card"><h1>Empresa não encontrada</h1>'
+    + '<p class="sub">Confira o link que a empresa te passou.</p></section></div>';
   throw new Error('loja invalida');
 }
 
@@ -66,139 +65,391 @@ ld.type = 'application/ld+json';
 ld.textContent = JSON.stringify(seo.schema);
 document.head.appendChild(ld);
 
-// ---- Vitrine ----
+// ---- Dados de exibicao (tudo editavel pelo dono na janela da empresa) ----
 const clean = s => escapeHtml(String(s || '').replace(/\s*\(demonstração\)\s*/gi, '').trim());
-const hoursRows = [...pub.hours].sort((a, b) => a.weekday - b.weekday).map(h => `
-  <div class="row"><strong>${WEEKDAYS[h.weekday]}</strong>
-    <span>${h.open && h.close ? `${h.open} às ${h.close}` : 'Fechado'}</span></div>`).join('');
+const initials = name => String(name || '?').trim().split(/\s+/).slice(0, 2)
+  .map(w => w.charAt(0).toUpperCase()).join('') || '?';
 const whatsDigits = pub.whatsapp
   ? (pub.whatsapp.length <= 11 ? `55${pub.whatsapp}` : pub.whatsapp) : '';
+const hoursSorted = [...pub.hours].sort((a, b) => a.weekday - b.weekday);
+const hoursRows = hoursSorted.map(h => `
+  <div class="row"><strong>${WEEKDAYS[h.weekday]}</strong>
+    <span>${h.open && h.close ? `${h.open} às ${h.close}` : 'Fechado'}</span></div>`).join('');
+// Resumo de atendimento do topo do agendamento, derivado dos horarios reais.
+function hoursNote() {
+  const open = hoursSorted.filter(h => h.open && h.close);
+  if (!open.length) return '';
+  const same = open.every(h => h.open === open[0].open && h.close === open[0].close);
+  if (!same) return 'Horários de atendimento abaixo';
+  const days = open.map(h => h.weekday);
+  const range = days.length > 1 && days.every((d, i) => i === 0 || d === days[i - 1] + 1)
+    ? `${WEEKDAYS_SHORT[days[0]]} a ${WEEKDAYS_SHORT[days[days.length - 1]]}`
+    : days.map(d => WEEKDAYS_SHORT[d]).join(', ');
+  return `${range} · ${open[0].open} às ${open[0].close}`;
+}
+const ICONS = {
+  service: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  zap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>',
+};
+const BENEFIT_ICONS = [ICONS.calendar, ICONS.shield, ICONS.zap, ICONS.heart];
 
-$('vitrine').innerHTML = `
-  <header class="hero card">
-    ${pub.coverImage ? `<img class="hero-cover" src="${escapeHtml(pub.coverImage)}" alt="Foto de capa de ${escapeHtml(pub.name)}">` : ''}
-    <div class="hero-body">
-      ${pub.logoImage ? `<img class="hero-logo" src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}">` : ''}
-      <h1>${escapeHtml(pub.name)}</h1>
-      ${pub.segment || pub.city ? `<p class="sub">${escapeHtml([pub.segment, pub.city].filter(Boolean).join(' · '))}</p>` : ''}
-      ${pub.description ? `<p>${escapeHtml(pub.description)}</p>` : ''}
-      <span class="actions hero-actions">
-        <a class="btnlink" href="#agendar">Agendar horário</a>
-        ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
-        ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}
-      </span>
+const navLinks = [
+  ['#inicio', 'Início'], ['#servicos', 'Serviços'], ['#profissionais', 'Profissionais'],
+  ...(pub.clubPlans.length ? [['#clube', 'Clube']] : []), ['#contato', 'Contato'],
+];
+
+$('page').innerHTML = `
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="site-brand" href="#inicio">
+        ${pub.logoImage ? `<img src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}">`
+          : `<span class="avatar">${escapeHtml(initials(pub.name))}</span>`}
+        <span class="brand-name">${escapeHtml(pub.name)}
+          ${pub.segment ? `<small>${escapeHtml(pub.segment)}</small>` : ''}</span>
+      </a>
+      <nav class="site-nav" aria-label="Navegação da vitrine">
+        ${navLinks.map(([href, label]) => `<a href="${href}">${label}</a>`).join('')}
+      </nav>
+      <a class="btnlink" href="#agendar">Agendar</a>
     </div>
   </header>
 
-  ${pub.promoTitle || pub.promoText ? `
-  <section class="card promo" aria-label="Promoção em destaque">
-    <h2>${escapeHtml(pub.promoTitle || 'Promoção em destaque')}</h2>
-    ${pub.promoText ? `<p>${escapeHtml(pub.promoText)}</p>` : ''}
-    <a class="btnlink" href="#agendar">Quero agendar</a>
-  </section>` : ''}
+  <main class="site-main">
+    <section class="hero${pub.coverImage ? '' : ' no-cover'}" id="inicio">
+      ${pub.coverImage ? `<img class="hero-cover" src="${escapeHtml(pub.coverImage)}" alt="Foto de capa de ${escapeHtml(pub.name)}">
+        <div class="hero-shade"></div>` : ''}
+      <div class="hero-inner">
+        <span class="demo-pill">DEMONSTRAÇÃO</span>
+        ${pub.segment || pub.city ? `<p class="hero-kicker">${escapeHtml([pub.segment, pub.city].filter(Boolean).join(' · '))}</p>` : ''}
+        <h1>${escapeHtml(pub.heroTitle || pub.name)}</h1>
+        ${pub.description ? `<p class="hero-desc">${escapeHtml(pub.description)}</p>` : ''}
+        <div class="hero-actions">
+          <a class="btnlink" href="#agendar">Agendar agora</a>
+          ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
+          ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}
+        </div>
+      </div>
+    </section>
 
-  <section class="card" aria-label="Serviços">
-    <h2>Serviços</h2>
-    ${pub.services.length ? pub.services.map(s => `
-      <div class="row"><div><strong>${clean(s.name)}</strong><br>
-        <small>${s.durationMin} min</small></div>
-        <strong>${escapeHtml(s.priceLabel)}</strong></div>`).join('')
-      : '<p class="sub">Serviços em breve.</p>'}
-  </section>
+    ${pub.promoTitle || pub.promoText ? `
+    <section class="site-section" aria-label="Promoção em destaque">
+      <div class="promo-card">
+        <div>
+          <span class="promo-badge">Promoção</span>
+          <h2>${escapeHtml(pub.promoTitle || 'Promoção em destaque')}</h2>
+          ${pub.promoText ? `<p>${escapeHtml(pub.promoText)}</p>` : ''}
+        </div>
+        <a class="btnlink" href="#agendar">Quero agendar</a>
+      </div>
+    </section>` : ''}
 
-  <section class="card" aria-label="Profissionais">
-    <h2>Profissionais</h2>
-    ${pub.barbers.length ? pub.barbers.map(b => `
-      <div class="row"><strong>${escapeHtml(b.name)}</strong></div>`).join('')
-      : '<p class="sub">Equipe em breve.</p>'}
-  </section>
+    <section class="site-section" id="agendar" aria-label="Agendar horário">
+      <div class="card booking-card">
+        <div class="booking-head">
+          <div>
+            <h2>Agende seu horário</h2>
+            <p class="sub" style="margin:10px 0 0">Escolha o serviço, o profissional, o dia e o horário. Leva menos de um minuto.</p>
+          </div>
+          ${hoursNote() ? `<div class="booking-hours-note">${ICONS.clock}
+            <span>Atendimento<strong>${escapeHtml(hoursNote())}</strong></span></div>` : ''}
+        </div>
+        <div class="steps-bar" id="stepsBar"></div>
+        <div class="booking-grid">
+          <div class="booking-col">
+            <h3>${ICONS.service} Escolha o serviço</h3>
+            <div class="pick-list" id="serviceList"></div>
+          </div>
+          <div class="booking-col">
+            <h3>${ICONS.user} Escolha o profissional</h3>
+            <div class="pick-list" id="barberList"></div>
+          </div>
+          <div class="booking-col">
+            <h3>${ICONS.calendar} Escolha a data e o horário</h3>
+            <div id="calendarArea"></div>
+            <p class="slots-title">Horários livres</p>
+            <div class="slots" id="slots"></div>
+          </div>
+          <div class="booking-col">
+            <h3>${ICONS.check} Resumo do agendamento</h3>
+            <div class="summary-lines" id="summaryLines"></div>
+            <label for="clientName">Seu nome</label>
+            <input id="clientName" autocomplete="name" placeholder="Nome completo">
+            <label for="clientPhone">Seu telefone (WhatsApp)</label>
+            <input id="clientPhone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000">
+            <button id="book">Confirmar agendamento</button>
+            <div class="msg" id="msg" role="status"></div>
+            <div id="whatsArea"></div>
+            <p class="secure-note">${ICONS.lock} Seus dados ficam só com a empresa, para o seu agendamento.</p>
+          </div>
+        </div>
+      </div>
 
-  ${pub.clubPlans.length ? `
-  <section class="card" aria-label="Clube da casa">
-    <h2>Clube da casa</h2>
-    ${pub.clubPlans.map(p => `
-      <div class="row"><div><strong>${clean(p.name)}</strong><br>
-        <small>${escapeHtml(p.description)}</small></div>
-        <strong>${escapeHtml(p.priceLabel)}</strong></div>`).join('')}
-    <p class="sub">Demonstração: clube sem cobrança automática nesta etapa.</p>
-  </section>` : ''}
+      ${pub.benefits.length ? `
+      <div class="benefits-band" aria-label="Benefícios">
+        ${pub.benefits.map((b, i) => `
+          <div class="benefit">${BENEFIT_ICONS[i % BENEFIT_ICONS.length]}
+            <span><strong>${escapeHtml(b.title)}</strong>
+            ${b.text ? `<p>${escapeHtml(b.text)}</p>` : ''}</span>
+          </div>`).join('')}
+      </div>` : ''}
+    </section>
 
-  ${pub.units.length ? `
-  <section class="card" aria-label="Unidades">
-    <h2>Unidades</h2>
-    ${pub.units.map(u => `
-      <div class="row"><div><strong>${escapeHtml(u.name)}</strong>
-        ${u.address ? `<br><small>${escapeHtml(u.address)}</small>` : ''}</div></div>`).join('')}
-  </section>` : ''}
+    <section class="site-section" id="servicos" aria-label="Serviços">
+      <h2>Serviços</h2>
+      <p class="sub">Escolha o serviço e já caia no agendamento com ele selecionado.</p>
+      ${pub.services.length ? `<div class="service-grid">${pub.services.map(s => `
+        <article class="service-card">
+          <h3>${clean(s.name)}</h3>
+          <small>Duração de ${s.durationMin} min</small>
+          <span class="price">${escapeHtml(s.priceLabel)}</span>
+          <button class="ghost" data-pick-service="${s.id}" style="align-self:flex-start">Agendar este serviço</button>
+        </article>`).join('')}</div>`
+      : '<div class="empty" style="margin-top:22px"><strong>Serviços em breve</strong>A empresa ainda não cadastrou os serviços.</div>'}
+    </section>
 
-  <section class="card" aria-label="Horários de funcionamento">
-    <h2>Horários</h2>
-    ${hoursRows}
-  </section>
+    <section class="site-section" id="profissionais" aria-label="Profissionais">
+      <h2>Profissionais</h2>
+      <p class="sub">Quem atende você na ${escapeHtml(pub.name)}.</p>
+      ${pub.barbers.length ? `<div class="team-grid">${pub.barbers.map(b => `
+        <article class="team-card">
+          <span class="avatar">${escapeHtml(initials(b.name))}</span>
+          <span><strong>${escapeHtml(b.name)}</strong><br>
+          <small>${escapeHtml(pub.segment || 'Profissional da empresa')}</small><br>
+          <button class="ghost" data-pick-barber="${b.id}" style="margin-top:8px">Agendar com ${escapeHtml(b.name.split(' ')[0])}</button></span>
+        </article>`).join('')}</div>`
+      : '<div class="empty" style="margin-top:22px"><strong>Equipe em breve</strong>A empresa ainda não cadastrou os profissionais.</div>'}
+    </section>
 
-  <section class="card" id="agendar" aria-label="Agendar horário">
-    <h2>Agendar horário</h2>
-    <p class="sub">Escolha o serviço, o profissional, o dia e o horário.</p>
+    ${pub.clubPlans.length ? `
+    <section class="site-section" id="clube" aria-label="Clube da casa">
+      <h2>Clube da casa</h2>
+      <p class="sub">Planos de assinatura da empresa. Demonstração: sem cobrança automática nesta etapa.</p>
+      <div class="club-grid">${pub.clubPlans.map(p => `
+        <article class="club-card">
+          <h3>${clean(p.name)}</h3>
+          ${p.description ? `<small>${escapeHtml(p.description)}</small>` : ''}
+          <span class="price">${escapeHtml(p.priceLabel)}</span>
+          <a class="btnlink ghostlink" href="#agendar" style="margin-top:10px">Agendar horário</a>
+        </article>`).join('')}</div>
+    </section>` : ''}
 
-    <label for="service">Tipo de serviço</label>
-    <select id="service">${pub.services.map(s =>
-      `<option value="${s.id}">${clean(s.name)} · ${s.durationMin} min · ${escapeHtml(s.priceLabel)}</option>`).join('')}
-    </select>
+    <section class="site-section" id="contato" aria-label="Contato e unidades">
+      <h2>Contato e unidades</h2>
+      <div class="contact-grid">
+        ${pub.units.length ? pub.units.map(u => `
+          <article class="contact-card">
+            <h3>${escapeHtml(u.name)}</h3>
+            ${u.address ? `<p class="sub" style="margin:0">${escapeHtml(u.address)}</p>`
+              : '<p class="sub" style="margin:0">Endereço a confirmar com a empresa.</p>'}
+          </article>`).join('') : ''}
+        <article class="contact-card">
+          <h3>Fale com a empresa</h3>
+          ${whatsDigits ? `<a class="btnlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
+          ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram @${escapeHtml(pub.instagram)}</a>` : ''}
+          ${!whatsDigits && !pub.instagram ? '<p class="sub" style="margin:0">Agende pelo formulário acima, é rapidinho.</p>' : ''}
+        </article>
+        <article class="contact-card">
+          <h3>Horário de funcionamento</h3>
+          ${hoursRows}
+        </article>
+      </div>
+    </section>
+  </main>
 
-    <label for="barber">Profissional</label>
-    <select id="barber">${pub.barbers.map(b =>
-      `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('')}
-    </select>
-
-    <label for="date">Dia</label>
-    <input type="date" id="date">
-
-    <label>Horários livres</label>
-    <div class="slots" id="slots"><small>Escolha o dia para ver os horários.</small></div>
-
-    <label for="clientName">Seu nome</label>
-    <input id="clientName" autocomplete="name" placeholder="Nome completo">
-
-    <label for="clientPhone">Seu telefone (WhatsApp)</label>
-    <input id="clientPhone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000">
-
-    <button id="book">Confirmar agendamento</button>
-    <div class="msg" id="msg" role="status"></div>
-    <div id="whatsArea"></div>
-  </section>`;
+  <footer class="site-footer">
+    <div class="site-footer-inner">
+      <div>
+        <div class="footer-brand">
+          ${pub.logoImage ? `<img src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}">`
+            : `<span class="avatar">${escapeHtml(initials(pub.name))}</span>`}
+          <strong>${escapeHtml(pub.name)}</strong>
+        </div>
+        ${pub.description ? `<p>${escapeHtml(pub.description)}</p>` : ''}
+        <p style="margin-top:12px"><span class="demo-pill">DEMONSTRAÇÃO</span></p>
+      </div>
+      <div>
+        <h3>Navegação</h3>
+        <ul>${navLinks.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join('')}
+          <li><a href="#agendar">Agendar horário</a></li></ul>
+      </div>
+      <div>
+        <h3>Serviços</h3>
+        <ul>${pub.services.length
+          ? pub.services.map(s => `<li><a href="#agendar" data-pick-service="${s.id}">${clean(s.name)}</a></li>`).join('')
+          : '<li>Serviços em breve</li>'}</ul>
+      </div>
+      <div>
+        <h3>Contato</h3>
+        <ul>
+          ${pub.units.map(u => `<li>${escapeHtml(u.name)}${u.address ? `<br>${escapeHtml(u.address)}` : ''}</li>`).join('')}
+          ${pub.instagram ? `<li><a target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">@${escapeHtml(pub.instagram)}</a></li>` : ''}
+          ${whatsDigits ? `<li><a target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a></li>` : ''}
+          ${pub.city ? `<li>${escapeHtml(pub.city)}</li>` : ''}
+        </ul>
+      </div>
+      <div>
+        <h3>Horário de funcionamento</h3>
+        <ul>${hoursSorted.map(h => `<li>${WEEKDAYS[h.weekday]}: ${h.open && h.close ? `${h.open} às ${h.close}` : 'Fechado'}</li>`).join('')}</ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© ${new Date().getFullYear()} ${escapeHtml(pub.name)}. Todos os direitos reservados.</span>
+      <span>Agendamento pela Kora · <a href="index.html">Entrada</a></span>
+    </div>
+  </footer>`;
 
 $('stickyCta').classList.remove('hidden');
 
+// ---- Agendamento em passos ----
+const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = new Date(); today.setHours(0, 0, 0, 0);
+let selectedServiceId = pub.services[0]?.id || null;
+let selectedBarberId = pub.barbers[0]?.id || null;
+let selectedDate = isoLocal(today);
+let selectedTime = null;
+let cursor = new Date(today.getFullYear(), today.getMonth(), 1);
+const maxCursor = new Date(today.getFullYear(), today.getMonth() + 3, 1);
+
+const service = () => pub.services.find(s => s.id === selectedServiceId);
+const barber = () => pub.barbers.find(b => b.id === selectedBarberId);
+const dateLabel = iso => {
+  const d = new Date(`${iso}T12:00:00`);
+  return `${WEEKDAYS[d.getDay()]}, ${d.getDate()} de ${MONTHS[d.getMonth()]}`;
+};
+
 function show(text, kind) { const m = $('msg'); m.textContent = text; m.className = `msg ${kind}`; }
 
-$('date').min = new Date().toISOString().slice(0, 10);
+function renderSteps() {
+  const steps = [
+    ['Serviço', 'Escolha o serviço', Boolean(selectedServiceId)],
+    ['Profissional', 'Escolha o profissional', Boolean(selectedBarberId)],
+    ['Data e hora', 'Selecione data e horário', Boolean(selectedTime)],
+    ['Confirmar', 'Revise e confirme', false],
+  ];
+  const current = steps.findIndex(s => !s[2]);
+  $('stepsBar').innerHTML = steps.map(([title, sub, done], i) => `
+    <div class="step-dot${done ? ' done' : ''}${i === current ? ' current' : ''}">
+      <span class="num">${done ? '✓' : i + 1}</span>
+      <span><strong>${title}</strong><small>${sub}</small></span>
+    </div>`).join('');
+}
 
-function fillSlots() {
-  selectedTime = null;
-  if (!$('date').value) { $('slots').innerHTML = '<small>Escolha o dia para ver os horários.</small>'; return; }
-  const slots = publicAvailability(db, pub.id, $('barber').value, $('service').value, $('date').value);
-  $('slots').innerHTML = slots.length
-    ? slots.map(t => `<button type="button" class="slot" data-t="${t}">${t}</button>`).join('')
-    : '<small>Nenhum horário livre nesse dia.</small>';
-  document.querySelectorAll('.slot').forEach(el => el.onclick = () => {
-    document.querySelectorAll('.slot').forEach(x => x.classList.remove('sel'));
-    el.classList.add('sel');
-    selectedTime = el.dataset.t;
+function renderPicks() {
+  $('serviceList').innerHTML = pub.services.length ? pub.services.map(s => `
+    <button type="button" class="pick${s.id === selectedServiceId ? ' sel' : ''}" data-service="${s.id}">
+      <span class="pick-main"><strong>${clean(s.name)}</strong>
+      <small>${s.durationMin} min</small></span>
+      <span class="pick-price">${escapeHtml(s.priceLabel)}</span>
+      <span class="radio"></span>
+    </button>`).join('')
+    : '<div class="empty"><strong>Serviços em breve</strong></div>';
+  $('barberList').innerHTML = pub.barbers.length ? pub.barbers.map(b => `
+    <button type="button" class="pick${b.id === selectedBarberId ? ' sel' : ''}" data-barber="${b.id}">
+      <span class="avatar">${escapeHtml(initials(b.name))}</span>
+      <span class="pick-main"><strong>${escapeHtml(b.name)}</strong>
+      <small>${escapeHtml(pub.segment || 'Profissional')}</small></span>
+      <span class="radio"></span>
+    </button>`).join('')
+    : '<div class="empty"><strong>Equipe em breve</strong></div>';
+  $('serviceList').querySelectorAll('[data-service]').forEach(el => el.onclick = () => {
+    selectedServiceId = el.dataset.service; selectedTime = null; renderBooking();
+  });
+  $('barberList').querySelectorAll('[data-barber]').forEach(el => el.onclick = () => {
+    selectedBarberId = el.dataset.barber; selectedTime = null; renderBooking();
   });
 }
 
-$('service').onchange = fillSlots;
-$('barber').onchange = fillSlots;
-$('date').onchange = fillSlots;
+function renderCalendar() {
+  const year = cursor.getFullYear(), month = cursor.getMonth();
+  const firstDow = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const closedWeekdays = new Set(pub.hours.filter(h => !h.open).map(h => h.weekday));
+  let cells = WEEKDAYS_SHORT.map(d => `<span class="dow">${d}</span>`).join('');
+  for (let i = 0; i < firstDow; i++) cells += '<span class="day blank"></span>';
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = new Date(year, month, day);
+    const iso = isoLocal(date);
+    const disabled = date < today || closedWeekdays.has(date.getDay());
+    cells += `<button type="button" class="day${iso === selectedDate ? ' sel' : ''}${iso === isoLocal(today) ? ' today' : ''}"
+      data-day="${iso}" ${disabled ? 'disabled' : ''} aria-label="${dateLabel(iso)}">${day}</button>`;
+  }
+  $('calendarArea').innerHTML = `
+    <div class="calendar-head">
+      <button type="button" id="calPrev" aria-label="Mês anterior"
+        ${cursor <= new Date(today.getFullYear(), today.getMonth(), 1) ? 'disabled' : ''}>‹</button>
+      <strong>${MONTHS[month]} de ${year}</strong>
+      <button type="button" id="calNext" aria-label="Próximo mês"
+        ${cursor >= maxCursor ? 'disabled' : ''}>›</button>
+    </div>
+    <div class="calendar-grid">${cells}</div>`;
+  $('calPrev').onclick = () => { cursor = new Date(year, month - 1, 1); renderCalendar(); };
+  $('calNext').onclick = () => { cursor = new Date(year, month + 1, 1); renderCalendar(); };
+  $('calendarArea').querySelectorAll('[data-day]').forEach(el => el.onclick = () => {
+    selectedDate = el.dataset.day; selectedTime = null; renderBooking();
+  });
+}
+
+function renderSlots() {
+  if (!selectedServiceId || !selectedBarberId) {
+    $('slots').innerHTML = '<small>Escolha o serviço e o profissional.</small>';
+    return;
+  }
+  const slots = publicAvailability(db, pub.id, selectedBarberId, selectedServiceId, selectedDate);
+  $('slots').innerHTML = slots.length
+    ? slots.map(t => `<button type="button" class="slot${t === selectedTime ? ' sel' : ''}" data-t="${t}">${t}</button>`).join('')
+    : '<small>Nenhum horário livre nesse dia. Tente outra data.</small>';
+  $('slots').querySelectorAll('[data-t]').forEach(el => el.onclick = () => {
+    selectedTime = el.dataset.t; renderBooking();
+  });
+}
+
+function renderSummary() {
+  const s = service(), b = barber();
+  const line = (label, value, cls = '') =>
+    `<div class="summary-line ${cls}"><span>${label}</span><strong>${value}</strong></div>`;
+  $('summaryLines').innerHTML =
+    line('Serviço', s ? clean(s.name) : 'Escolha o serviço')
+    + line('Profissional', b ? escapeHtml(b.name) : 'Escolha o profissional')
+    + line('Data', dateLabel(selectedDate))
+    + line('Horário', selectedTime || 'Escolha o horário')
+    + line('Duração', s ? `${s.durationMin} min` : '-')
+    + line('Valor', s ? escapeHtml(s.priceLabel) : '-', 'total');
+}
+
+function renderBooking() {
+  renderSteps();
+  renderPicks();
+  renderCalendar();
+  renderSlots();
+  renderSummary();
+}
+
+// Atalhos das secoes: selecionar e subir para o agendamento.
+document.querySelectorAll('[data-pick-service]').forEach(el => el.addEventListener('click', () => {
+  selectedServiceId = el.dataset.pickService; selectedTime = null; renderBooking();
+}));
+document.querySelectorAll('[data-pick-barber]').forEach(el => el.addEventListener('click', () => {
+  selectedBarberId = el.dataset.pickBarber; selectedTime = null; renderBooking();
+  document.getElementById('agendar').scrollIntoView({ behavior: 'smooth' });
+}));
 
 $('book').onclick = () => {
+  if (!selectedServiceId || !selectedBarberId) return show('Escolha o serviço e o profissional.', 'err');
   if (!selectedTime) return show('Escolha um horário livre.', 'err');
   const res = publicBook(db, {
-    shopId: pub.id, barberId: $('barber').value, serviceId: $('service').value,
-    date: $('date').value, time: selectedTime,
+    shopId: pub.id, barberId: selectedBarberId, serviceId: selectedServiceId,
+    date: selectedDate, time: selectedTime,
     clientName: $('clientName').value, clientPhone: $('clientPhone').value,
   });
-  if (!res.ok) return show(res.error, 'err');
+  if (!res.ok) { renderSlots(); return show(res.error, 'err'); }
   saveDb(db);
   const s = res.summary;
   show(`Agendado! ${s.serviceName.replace(/\s*\(demonstração\)\s*/gi, '')} com ${s.barberName}, `
@@ -207,8 +458,11 @@ $('book').onclick = () => {
   $('whatsArea').innerHTML = res.whatsappUrl
     ? `<a class="btnlink" target="_blank" rel="noopener" href="${escapeHtml(res.whatsappUrl)}">Enviar resumo para o WhatsApp da loja</a>`
     : '';
-  fillSlots();
+  selectedTime = null;
+  renderBooking();
 };
+
+renderBooking();
 </script>
 </body>
 </html>

@@ -13,7 +13,7 @@
 <meta property="og:description" content="Agende seu horário online.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<link rel="stylesheet" href="css/style.css?v=20261214j">
+<link rel="stylesheet" href="css/style.css?v=20261214k">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -33,8 +33,8 @@ import {
   publicShopBySlug, publicAvailability, publicBook, buildSeo, escapeHtml,
   registerCustomer, loginCustomer, customerProfile, customerAppointments,
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
-} from './js/core.js?v=20261214j';
-import { loadDb, saveDb } from './js/store.js?v=20261214j';
+} from './js/core.js?v=20261214k';
+import { loadDb, saveDb } from './js/store.js?v=20261214k';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -106,6 +106,48 @@ function bindThemeToggle() {
     btn.innerHTML = `${next === 'light' ? MOON_ICON : SUN_ICON}<span class="theme-label">${next === 'light' ? 'Escuro' : 'Claro'}</span>`;
     btn.setAttribute('aria-pressed', String(next === 'light'));
   };
+}
+
+// ---- Botao fixo inferior do celular (pedido do Lucas, 14/12/2026) ----
+// "Ver catalogo" / "Agendar horario" leva ate a secao, mas some com
+// transicao suave quando a pessoa ja chegou nela, apertando o botao ou
+// rolando com o dedo. Volta a aparecer ao subir para antes da secao (e
+// tambem depois de passar dela, como atalho de volta). O botao do topo
+// nao muda. No catalogo, o destino acompanha o rotulo: sem itens e o
+// catalogo; com itens vira "Ver carrinho" e some na area do carrinho,
+// para nao cobrir produtos nem o resumo do pedido.
+let stickyCtaTargetId = null;
+function updateStickyCta() {
+  const cta = $('stickyCta');
+  const target = stickyCtaTargetId ? $(stickyCtaTargetId) : null;
+  if (!cta || !target) return;
+  const rect = target.getBoundingClientRect();
+  // Chegou: a secao ocupa a faixa util da tela (abaixo do topo fixo e
+  // acima da parte de baixo), nao so encostou na borda inferior.
+  const arrived = rect.top <= window.innerHeight * 0.6 && rect.bottom >= 90;
+  cta.classList.toggle('cta-away', arrived);
+  cta.setAttribute('aria-hidden', String(arrived));
+  cta.tabIndex = arrived ? -1 : 0;
+}
+function watchStickyCta(targetIds, initialTargetId) {
+  stickyCtaTargetId = initialTargetId;
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(updateStickyCta, {
+      rootMargin: '-90px 0px -40% 0px', threshold: 0,
+    });
+    targetIds.forEach(id => { const el = $(id); if (el) observer.observe(el); });
+  }
+  // Reforco para rolagem com o dedo, ancora e troca de destino do botao.
+  let ticking = false;
+  const schedule = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { ticking = false; updateStickyCta(); });
+  };
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  updateStickyCta();
+  return id => { stickyCtaTargetId = id; updateStickyCta(); };
 }
 
 // ---- SEO da empresa (titulo, descricao, Open Graph, schema) ----
@@ -182,6 +224,7 @@ if (pub.mode === 'catalogo') {
 
   const saveCart = () => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch {} };
   const cartCount = () => cart.reduce((n, i) => n + i.qty, 0);
+  let setStickyCtaTarget = null;
 
   function productCard(p) {
     return `<article class="product-card${p.available ? '' : ' sold-out'}">
@@ -261,6 +304,7 @@ if (pub.mode === 'catalogo') {
     const cta = $('stickyCta');
     cta.textContent = cartCount() ? `Ver carrinho (${cartCount()})` : 'Ver catálogo';
     cta.href = cartCount() ? '#carrinho' : '#produtos';
+    if (setStickyCtaTarget) setStickyCtaTarget(cartCount() ? 'carrinho' : 'produtos');
   }
 
   $('page').innerHTML = `
@@ -362,6 +406,8 @@ if (pub.mode === 'catalogo') {
     renderProducts();
   });
   $('stickyCta').classList.remove('hidden');
+  setStickyCtaTarget = watchStickyCta(
+    ['produtos', 'carrinho'], cartCount() ? 'carrinho' : 'produtos');
   bindThemeToggle();
   renderProducts();
   renderCart();
@@ -610,6 +656,7 @@ $('page').innerHTML = `
   </footer>`;
 
 $('stickyCta').classList.remove('hidden');
+watchStickyCta(['agendar'], 'agendar');
 
 // ---- Agendamento em passos ----
 const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

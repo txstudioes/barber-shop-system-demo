@@ -719,3 +719,13 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
   .split-brand-inner { padding: 38px 20px 30px; }
   .split-form input, .split-submit { padding-top: 16px; padding-bottom: 16px; }
 }
+
+/* Aviso de assinatura (atrasada/teste) no painel da empresa */
+.sub-banner { margin: 16px 24px 0; padding: 13px 16px; border-radius: 12px;
+  background: rgba(251, 191, 36, .12); color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, .45); font-size: .95rem; }
+.sub-banner.hidden { display: none; }
+.sub-status { display: inline-block; padding: 2px 10px; border-radius: 999px;
+  font-size: .78rem; border: 1px solid var(--purple-line); color: #ddd6fe; }
+.sub-status.blocked { border-color: rgba(248,113,113,.5); color: #fecaca; }
+.sub-status.overdue { border-color: rgba(251,191,36,.55); color: #fde68a; }

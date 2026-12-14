@@ -34,20 +34,26 @@ export function escapeHtml(s) {
 
 // ---------- Banco de demonstracao (ficticio, etiquetado) ----------
 export async function seedDemo() {
-  const mkOwner = async (email, password) => {
+  const mkUser = async (email, password, role) => {
     const salt = uid('salt');
-    return { id: uid('usr'), email, salt, passwordHash: await hashPassword(password, salt) };
+    return { id: uid('usr'), email, role, salt, passwordHash: await hashPassword(password, salt) };
   };
-  const ownerA = await mkOwner('dono@demo-a.local', 'demo-a-123');
-  const ownerB = await mkOwner('dono@demo-b.local', 'demo-b-123');
-  const shopA = { id: 'shop_demo_a', name: 'Barbearia Demonstração A', ownerId: ownerA.id };
-  const shopB = { id: 'shop_demo_b', name: 'Barbearia Demonstração B', ownerId: ownerB.id };
+  // Master da TX Studio: conta ficticia de demonstracao, etiquetada.
+  // Nenhuma credencial real neste projeto.
+  const master = await mkUser('master@txstudio.demo', 'demo-master-123', 'master');
+  const ownerA = await mkUser('dono@demo-a.local', 'demo-a-123', 'owner');
+  const ownerB = await mkUser('dono@demo-b.local', 'demo-b-123', 'owner');
+  // slug = link proprio da empresa para clientes (cliente.html?loja=<slug>).
+  // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
+  const shopA = { id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, ownerId: ownerA.id };
+  const shopB = { id: 'shop_demo_b', name: 'Barbearia Demonstração B', slug: 'demo-b', whatsapp: '', active: true, ownerId: ownerB.id };
   const hours = () => [0, 1, 2, 3, 4, 5, 6].map(d => ({
     weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00',
   }));
   return {
     demo: true,
-    users: [ownerA, ownerB],
+    users: [master, ownerA, ownerB],
+    auditLog: [],
     shops: [shopA, shopB],
     barbers: [
       { id: 'barb_a1', shopId: shopA.id, name: 'Barbeiro Demo 1', active: true },
@@ -68,6 +74,15 @@ export async function seedDemo() {
       { id: 'cli_a1', shopId: shopA.id, name: 'Cliente Demonstração', phone: '(00) 00000-0000', notes: '' },
     ],
     appointments: [],
+    // Clube/Assinatura: nesta etapa so estrutura e cadastro, sem cobranca
+    // automatica real. Plano ficticio etiquetado, sem preco real inventado.
+    clubPlans: [
+      { id: 'plan_a1', shopId: shopA.id, name: 'Clube Demonstração', description: 'Plano fictício de demonstração.', priceLabel: 'Consultar valor', active: true },
+      { id: 'plan_b1', shopId: shopB.id, name: 'Clube Demonstração B', description: 'Plano fictício de demonstração.', priceLabel: 'Consultar valor', active: true },
+    ],
+    subscriptions: [
+      { id: 'sub_a1', shopId: shopA.id, planId: 'plan_a1', clientId: 'cli_a1', status: 'ativa', notes: 'Assinante fictício de demonstração.' },
+    ],
     sessions: [],
   };
 }
@@ -79,40 +94,120 @@ export async function login(db, email, password) {
   if (!user) return { ok: false, error: 'E-mail ou senha incorretos.' };
   const hash = await hashPassword(String(password || ''), user.salt);
   if (!timingSafeEqual(hash, user.passwordHash)) return { ok: false, error: 'E-mail ou senha incorretos.' };
+  const role = user.role || 'owner';
+  if (role === 'master') {
+    const session = {
+      token: uid('tok'), userId: user.id, shopId: null, role,
+      expiresAt: Date.now() + 8 * 60 * 60 * 1000,
+    };
+    db.sessions.push(session);
+    return { ok: true, token: session.token, role };
+  }
   const shop = db.shops.find(s => s.ownerId === user.id);
   if (!shop) return { ok: false, error: 'Conta sem barbearia vinculada.' };
+  if (shop.active === false) return { ok: false, error: 'Empresa desativada. Fale com a TX Studio.' };
   const session = {
-    token: uid('tok'), userId: user.id, shopId: shop.id,
+    token: uid('tok'), userId: user.id, shopId: shop.id, role,
     expiresAt: Date.now() + 8 * 60 * 60 * 1000,
   };
   db.sessions.push(session);
-  return { ok: true, token: session.token, shopName: shop.name };
+  return { ok: true, token: session.token, role, shopName: shop.name };
 }
 
 export function logout(db, token) {
   db.sessions = db.sessions.filter(s => s.token !== token);
 }
 
-// Resolve a sessao ou lanca. E a unica porta de entrada do painel.
+// Resolve a sessao da EMPRESA ou lanca. E a unica porta do painel do dono.
+// Sessao master nao entra aqui (shopId nulo): master usa as funcoes master*.
 function requireSession(db, token) {
   const s = db.sessions.find(x => x.token === token);
-  if (!s || s.expiresAt < Date.now()) throw new Error('NAO_AUTORIZADO');
+  if (!s || s.expiresAt < Date.now() || !s.shopId) throw new Error('NAO_AUTORIZADO');
+  const shop = db.shops.find(x => x.id === s.shopId);
+  if (!shop || shop.active === false) throw new Error('NAO_AUTORIZADO');
   return s;
+}
+
+// Resolve a sessao MASTER (TX Studio) ou lanca. Conta de empresa nunca passa.
+function requireMaster(db, token) {
+  const s = db.sessions.find(x => x.token === token);
+  if (!s || s.expiresAt < Date.now() || s.role !== 'master') throw new Error('NAO_AUTORIZADO');
+  return s;
+}
+
+function audit(db, action, shopId, details = '') {
+  db.auditLog = db.auditLog || [];
+  db.auditLog.push({ at: new Date().toISOString(), actor: 'master', action, shopId, details });
 }
 
 // ---------- Painel do dono (tudo filtrado pela barbearia da sessao) ----------
 export function adminList(db, token, collection) {
   const s = requireSession(db, token);
-  const allowed = ['barbers', 'services', 'hours', 'blocks', 'clients', 'appointments'];
+  const allowed = ['barbers', 'services', 'hours', 'blocks', 'clients', 'appointments', 'clubPlans', 'subscriptions'];
   if (!allowed.includes(collection)) throw new Error('COLECAO_INVALIDA');
   return db[collection].filter(item => item.shopId === s.shopId);
 }
 
+// Agenda de um profissional especifico da propria empresa.
+export function adminBarberAgenda(db, token, barberId) {
+  const s = requireSession(db, token);
+  const barber = db.barbers.find(b => b.id === barberId && b.shopId === s.shopId);
+  if (!barber) throw new Error('NAO_ENCONTRADO');
+  return db.appointments
+    .filter(a => a.shopId === s.shopId && a.barberId === barberId)
+    .sort((x, y) => `${x.date}${x.time}`.localeCompare(`${y.date}${y.time}`));
+}
+
+// Dados da propria empresa, incluindo o link do cliente.
+export function adminShop(db, token) {
+  const s = requireSession(db, token);
+  const shop = db.shops.find(x => x.id === s.shopId);
+  if (!shop) throw new Error('NAO_ENCONTRADO');
+  return {
+    id: shop.id, name: shop.name, slug: shop.slug, whatsapp: shop.whatsapp || '',
+    clientPath: `cliente.html?loja=${encodeURIComponent(shop.slug)}`,
+  };
+}
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+// Dono edita a propria empresa: nome, link (slug) e WhatsApp da loja.
+// Nunca alcanca outra empresa: o alvo vem sempre da sessao.
+export function adminUpdateShop(db, token, { name, slug, whatsapp } = {}) {
+  const s = requireSession(db, token);
+  const shop = db.shops.find(x => x.id === s.shopId);
+  if (!shop) throw new Error('NAO_ENCONTRADO');
+  if (name !== undefined) {
+    const n = String(name).trim();
+    if (n.length < 2) throw new Error('NOME_INVALIDO');
+    shop.name = n;
+  }
+  if (slug !== undefined) {
+    const sl = String(slug).trim().toLowerCase();
+    if (!SLUG_RE.test(sl)) throw new Error('LINK_INVALIDO');
+    if (db.shops.some(x => x.id !== shop.id && x.slug === sl)) throw new Error('LINK_EM_USO');
+    shop.slug = sl;
+  }
+  if (whatsapp !== undefined) {
+    const digits = String(whatsapp).replace(/\D/g, '');
+    if (digits && (digits.length < 10 || digits.length > 13)) throw new Error('WHATSAPP_INVALIDO');
+    shop.whatsapp = digits;
+  }
+  return adminShop(db, token);
+}
+
 export function adminUpsert(db, token, collection, item) {
   const s = requireSession(db, token);
-  const allowed = ['barbers', 'services', 'clients', 'blocks'];
+  const allowed = ['barbers', 'services', 'clients', 'blocks', 'clubPlans', 'subscriptions'];
   if (!allowed.includes(collection)) throw new Error('COLECAO_INVALIDA');
   const clean = { ...item, shopId: s.shopId }; // shopId da tela e ignorado de proposito
+  // Assinatura so pode ligar plano e cliente da propria empresa.
+  if (collection === 'subscriptions') {
+    const plan = db.clubPlans.find(p => p.id === clean.planId && p.shopId === s.shopId);
+    const client = db.clients.find(c => c.id === clean.clientId && c.shopId === s.shopId);
+    if (!plan || !client) throw new Error('NAO_ENCONTRADO');
+    if (!['ativa', 'pausada', 'cancelada'].includes(clean.status)) clean.status = 'ativa';
+  }
   if (clean.id) {
     const idx = db[collection].findIndex(x => x.id === clean.id && x.shopId === s.shopId);
     if (idx === -1) throw new Error('NAO_ENCONTRADO'); // item de outra barbearia = nao existe
@@ -126,7 +221,7 @@ export function adminUpsert(db, token, collection, item) {
 
 export function adminDelete(db, token, collection, id) {
   const s = requireSession(db, token);
-  const allowed = ['barbers', 'services', 'clients', 'blocks', 'appointments'];
+  const allowed = ['barbers', 'services', 'clients', 'blocks', 'appointments', 'clubPlans', 'subscriptions'];
   if (!allowed.includes(collection)) throw new Error('COLECAO_INVALIDA');
   const before = db[collection].length;
   db[collection] = db[collection].filter(x => !(x.id === id && x.shopId === s.shopId));
@@ -152,18 +247,141 @@ export function adminSetAppointmentStatus(db, token, id, status) {
   return appt;
 }
 
-// ---------- Parte publica (sem dado de cliente) ----------
-export function publicShop(db, shopId) {
+// ---------- Master TX Studio (acima das empresas) ----------
+// So a conta master chama estas funcoes. Empresa e cliente publico nao
+// enxergam o painel master nem sabem que ele existe nas suas telas.
+// Toda acao master fica registrada no auditLog (auditoria).
+export function masterTotals(db, token) {
+  requireMaster(db, token);
+  return {
+    shops: db.shops.length,
+    activeShops: db.shops.filter(s => s.active !== false).length,
+    professionals: db.barbers.length,
+    clients: db.clients.length,
+    appointments: db.appointments.length,
+    subscriptions: (db.subscriptions || []).length,
+  };
+}
+
+export function masterListShops(db, token) {
+  requireMaster(db, token);
+  return db.shops.map(shop => ({
+    id: shop.id, name: shop.name, slug: shop.slug,
+    whatsapp: shop.whatsapp || '', active: shop.active !== false,
+    ownerEmail: db.users.find(u => u.id === shop.ownerId)?.email || '',
+    clientPath: `cliente.html?loja=${encodeURIComponent(shop.slug)}`,
+    professionals: db.barbers.filter(b => b.shopId === shop.id).length,
+    clients: db.clients.filter(c => c.shopId === shop.id).length,
+    appointments: db.appointments.filter(a => a.shopId === shop.id).length,
+    subscriptions: (db.subscriptions || []).filter(s => s.shopId === shop.id).length,
+  }));
+}
+
+export async function masterCreateShop(db, token, { name, slug, ownerEmail, ownerPassword, whatsapp = '' } = {}) {
+  requireMaster(db, token);
+  const n = String(name || '').trim();
+  const sl = String(slug || '').trim().toLowerCase();
+  const email = String(ownerEmail || '').trim().toLowerCase();
+  const password = String(ownerPassword || '');
+  const digits = String(whatsapp).replace(/\D/g, '');
+  if (n.length < 2) throw new Error('NOME_INVALIDO');
+  if (!SLUG_RE.test(sl)) throw new Error('LINK_INVALIDO');
+  if (db.shops.some(s => s.slug === sl)) throw new Error('LINK_EM_USO');
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('EMAIL_INVALIDO');
+  if (db.users.some(u => u.email === email)) throw new Error('EMAIL_EM_USO');
+  if (password.length < 8) throw new Error('SENHA_FRACA');
+  if (digits && (digits.length < 10 || digits.length > 13)) throw new Error('WHATSAPP_INVALIDO');
+  const salt = uid('salt');
+  const owner = {
+    id: uid('usr'), email, role: 'owner', salt,
+    passwordHash: await hashPassword(password, salt),
+  };
+  const shop = { id: uid('shop'), name: n, slug: sl, whatsapp: digits, active: true, ownerId: owner.id };
+  db.users.push(owner);
+  db.shops.push(shop);
+  for (let d = 0; d <= 6; d++) {
+    db.hours.push({ shopId: shop.id, weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00' });
+  }
+  audit(db, 'criar_empresa', shop.id, sl);
+  return masterListShops(db, token).find(s => s.id === shop.id);
+}
+
+export function masterSetShopActive(db, token, shopId, active) {
+  requireMaster(db, token);
   const shop = db.shops.find(s => s.id === shopId);
   if (!shop) throw new Error('NAO_ENCONTRADO');
+  shop.active = Boolean(active);
+  if (!shop.active) {
+    // Desativar derruba as sessoes da empresa na hora.
+    db.sessions = db.sessions.filter(s => s.shopId !== shop.id);
+  }
+  audit(db, shop.active ? 'ativar_empresa' : 'desativar_empresa', shop.id, shop.slug);
+  return masterListShops(db, token).find(s => s.id === shop.id);
+}
+
+export async function masterResetOwnerPassword(db, token, shopId, newPassword) {
+  requireMaster(db, token);
+  const shop = db.shops.find(s => s.id === shopId);
+  if (!shop) throw new Error('NAO_ENCONTRADO');
+  const owner = db.users.find(u => u.id === shop.ownerId);
+  if (!owner) throw new Error('NAO_ENCONTRADO');
+  const password = String(newPassword || '');
+  if (password.length < 8) throw new Error('SENHA_FRACA');
+  owner.salt = uid('salt');
+  owner.passwordHash = await hashPassword(password, owner.salt);
+  db.sessions = db.sessions.filter(s => s.userId !== owner.id);
+  audit(db, 'redefinir_senha_dono', shop.id, shop.slug);
+  return { ok: true };
+}
+
+export function masterAuditLog(db, token) {
+  requireMaster(db, token);
+  return [...(db.auditLog || [])].reverse();
+}
+
+// ---------- Parte publica (sem dado de cliente) ----------
+// Vitrine de uma empresa: so o que o cliente pode ver. Nunca clientes,
+// assinantes, telefones de clientes nem agenda de ninguem.
+export function publicShop(db, shopId) {
+  const shop = db.shops.find(s => s.id === shopId);
+  // Empresa desativada pelo master: vitrine e agendamento fora do ar.
+  if (!shop || shop.active === false) throw new Error('NAO_ENCONTRADO');
   return {
     id: shop.id,
     name: shop.name,
+    slug: shop.slug,
+    hasWhatsapp: Boolean(String(shop.whatsapp || '').replace(/\D/g, '')),
     barbers: db.barbers.filter(b => b.shopId === shopId && b.active).map(b => ({ id: b.id, name: b.name })),
     services: db.services.filter(s => s.shopId === shopId && s.active)
       .map(s => ({ id: s.id, name: s.name, durationMin: s.durationMin, priceLabel: s.priceLabel })),
+    clubPlans: (db.clubPlans || []).filter(p => p.shopId === shopId && p.active)
+      .map(p => ({ id: p.id, name: p.name, description: p.description || '', priceLabel: p.priceLabel })),
     hours: db.hours.filter(h => h.shopId === shopId),
   };
+}
+
+// Entrada do cliente pelo link proprio da empresa: cliente.html?loja=<slug>
+export function publicShopBySlug(db, slug) {
+  const shop = db.shops.find(s => s.slug === String(slug || '').trim().toLowerCase());
+  if (!shop) throw new Error('NAO_ENCONTRADO');
+  return publicShop(db, shop.id);
+}
+
+// Link wa.me com resumo pre-preenchido para o WhatsApp da loja.
+// Sem WhatsApp cadastrado (ou invalido), retorna null e a tela so confirma.
+export function buildWhatsAppLink(whatsapp, summary) {
+  let digits = String(whatsapp || '').replace(/\D/g, '');
+  if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
+  if (digits.length < 12 || digits.length > 13) return null;
+  const dateBR = String(summary.date || '').split('-').reverse().join('/');
+  const text = [
+    `Olá, ${summary.shopName}! Acabei de agendar pelo site.`,
+    `Nome: ${summary.clientName}`,
+    `Serviço: ${summary.serviceName}`,
+    `Profissional: ${summary.barberName}`,
+    `Data: ${dateBR} às ${summary.time}`,
+  ].join('\n');
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
 function toMin(hhmm) { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; }
@@ -221,5 +439,14 @@ export function publicBook(db, { shopId, barberId, serviceId, date, time, client
     createdAt: new Date().toISOString(),
   };
   db.appointments.push(appt);
-  return { ok: true, appointmentId: appt.id };
+  const shop = db.shops.find(s => s.id === shopId);
+  const barber = db.barbers.find(b => b.id === barberId && b.shopId === shopId);
+  const summary = {
+    shopName: shop.name, serviceName: service.name, barberName: barber.name,
+    clientName: name, date, time,
+  };
+  return {
+    ok: true, appointmentId: appt.id, summary,
+    whatsappUrl: buildWhatsAppLink(shop.whatsapp, summary),
+  };
 }

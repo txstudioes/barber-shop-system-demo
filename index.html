@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261214c">
 </head>
 <body>
 <div class="wrap">
@@ -39,8 +39,8 @@
 </div>
 
 <script type="module">
-import { login } from './js/core.js';
-import { loadDb, saveDb } from './js/store.js';
+import { login } from './js/core.js?v=20261214c';
+import { loadDb, saveDb } from './js/store.js?v=20261214c';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();

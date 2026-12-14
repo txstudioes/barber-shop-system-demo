@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barber Shop System - Master TX Studio</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
+
+  <div class="card" id="loginCard">
+    <h1>Master TX Studio</h1>
+    <p class="sub">Acesso interno da TX Studio. Na demonstração:
+      master@txstudio.demo / demo-master-123 (conta fictícia).</p>
+    <label>E-mail</label>
+    <input id="email" type="email" autocomplete="username" placeholder="master@txstudio.demo">
+    <label>Senha</label>
+    <input id="password" type="password" autocomplete="current-password">
+    <button id="loginBtn">Entrar</button>
+    <div class="msg" id="loginMsg"></div>
+  </div>
+
+  <div id="panel" class="hidden">
+    <div class="card">
+      <h1>Painel master</h1>
+      <p class="sub">Todas as empresas do Barber Shop System.</p>
+      <div id="totals"></div>
+      <button class="ghost" id="logoutBtn">Sair</button>
+    </div>
+
+    <div class="card">
+      <h2>Empresas</h2>
+      <div id="shops"></div>
+      <div class="msg" id="shopsMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Criar nova empresa</h2>
+      <label>Nome da empresa</label>
+      <input id="newName" placeholder="Barbearia Exemplo">
+      <label>Link do cliente (final do endereço)</label>
+      <input id="newSlug" placeholder="barbearia-exemplo">
+      <label>E-mail de login do dono</label>
+      <input id="newEmail" type="email" placeholder="dono@exemplo.local">
+      <label>Senha inicial do dono (mínimo 8 caracteres)</label>
+      <input id="newPassword" type="password">
+      <label>WhatsApp da loja (opcional, com DDD)</label>
+      <input id="newWhats" inputmode="tel" placeholder="Deixe vazio se não tiver">
+      <button id="createBtn">Criar empresa</button>
+      <div class="msg" id="createMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Registro de auditoria</h2>
+      <div id="audit"></div>
+    </div>
+  </div>
+
+  <p class="sub" style="text-align:center">Barber Shop System · TX Studio</p>
+</div>
+
+<script type="module">
+import {
+  login, logout, masterTotals, masterListShops, masterCreateShop,
+  masterSetShopActive, masterResetOwnerPassword, masterAuditLog, escapeHtml,
+} from './js/core.js';
+import { loadDb, saveDb } from './js/store.js';
+
+const $ = id => document.getElementById(id);
+let db = await loadDb();
+let token = sessionStorage.getItem('bss-token');
+
+function persist() { saveDb(db); }
+function show(id, text, kind) { const m = $(id); m.textContent = text; m.className = `msg ${kind}`; }
+const ERRORS = {
+  NAO_AUTORIZADO: 'Acesso não autorizado.',
+  NOME_INVALIDO: 'Informe o nome da empresa.',
+  LINK_INVALIDO: 'Link inválido: use só letras minúsculas, números e hífen.',
+  LINK_EM_USO: 'Esse link já é de outra empresa.',
+  EMAIL_INVALIDO: 'E-mail do dono inválido.',
+  EMAIL_EM_USO: 'Esse e-mail já tem conta.',
+  SENHA_FRACA: 'Senha com mínimo de 8 caracteres.',
+  WHATSAPP_INVALIDO: 'WhatsApp inválido: confira com DDD ou deixe vazio.',
+  NAO_ENCONTRADO: 'Empresa não encontrada.',
+};
+
+function render() {
+  const t = masterTotals(db, token);
+  $('totals').innerHTML = `<div class="row"><span>Empresas</span><strong>${t.shops} (${t.activeShops} ativas)</strong></div>`
+    + `<div class="row"><span>Profissionais</span><strong>${t.professionals}</strong></div>`
+    + `<div class="row"><span>Clientes</span><strong>${t.clients}</strong></div>`
+    + `<div class="row"><span>Agendamentos</span><strong>${t.appointments}</strong></div>`
+    + `<div class="row"><span>Assinaturas</span><strong>${t.subscriptions}</strong></div>`;
+
+  $('shops').innerHTML = masterListShops(db, token).map(s => `
+    <div class="row"><div>
+      <strong>${escapeHtml(s.name)}</strong> ${s.active ? '' : '<small>(desativada)</small>'}<br>
+      <small>dono: ${escapeHtml(s.ownerEmail)} · link: ${escapeHtml(s.clientPath)}<br>
+      ${s.professionals} profissionais · ${s.clients} clientes · ${s.appointments} agendamentos · ${s.subscriptions} assinaturas</small>
+      <label>Nova senha do dono</label>
+      <input type="password" id="reset-${s.id}" placeholder="mínimo 8 caracteres">
+    </div>
+    <span class="actions">
+      <button class="ghost" data-toggle="${s.id}" data-active="${s.active ? '0' : '1'}">${s.active ? 'Desativar' : 'Ativar'}</button>
+      <button class="ghost" data-reset="${s.id}">Redefinir senha</button>
+    </span></div>`).join('');
+
+  document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => {
+    masterSetShopActive(db, token, el.dataset.toggle, el.dataset.active === '1');
+    persist(); render();
+    show('shopsMsg', 'Empresa atualizada.', 'ok');
+  });
+  document.querySelectorAll('[data-reset]').forEach(el => el.onclick = async () => {
+    try {
+      await masterResetOwnerPassword(db, token, el.dataset.reset, $(`reset-${el.dataset.reset}`).value);
+      persist(); render();
+      show('shopsMsg', 'Senha do dono redefinida. Ele entra com a senha nova.', 'ok');
+    } catch (e) {
+      show('shopsMsg', ERRORS[e.message] || 'Não consegui redefinir.', 'err');
+    }
+  });
+
+  const log = masterAuditLog(db, token);
+  $('audit').innerHTML = log.length ? log.slice(0, 20).map(l =>
+    `<div class="row"><small>${escapeHtml(l.at.slice(0, 16).replace('T', ' '))} · ${escapeHtml(l.action)} · ${escapeHtml(l.details)}</small></div>`).join('')
+    : '<p class="sub">Nenhuma ação master registrada ainda.</p>';
+}
+
+function enterPanel() {
+  $('loginCard').classList.add('hidden');
+  $('panel').classList.remove('hidden');
+  render();
+}
+
+$('loginBtn').onclick = async () => {
+  const res = await login(db, $('email').value, $('password').value);
+  if (!res.ok) return show('loginMsg', res.error, 'err');
+  if (res.role !== 'master') {
+    logout(db, res.token); persist();
+    return show('loginMsg', 'Esta conta não é master.', 'err');
+  }
+  token = res.token;
+  sessionStorage.setItem('bss-token', token);
+  persist();
+  enterPanel();
+};
+
+$('logoutBtn').onclick = () => {
+  logout(db, token);
+  token = null;
+  sessionStorage.removeItem('bss-token');
+  persist();
+  location.href = 'index.html';
+};
+
+$('createBtn').onclick = async () => {
+  try {
+    const shop = await masterCreateShop(db, token, {
+      name: $('newName').value, slug: $('newSlug').value,
+      ownerEmail: $('newEmail').value, ownerPassword: $('newPassword').value,
+      whatsapp: $('newWhats').value,
+    });
+    persist(); render();
+    show('createMsg', `Empresa criada. Link do cliente: ${shop.clientPath}`, 'ok');
+  } catch (e) {
+    show('createMsg', ERRORS[e.message] || 'Não consegui criar a empresa.', 'err');
+  }
+};
+
+// Sessao master valida abre o painel; qualquer outra fica no login.
+if (token) {
+  try { masterTotals(db, token); enterPanel(); }
+  catch { sessionStorage.removeItem('bss-token'); token = null; }
+}
+</script>
+</body>
+</html>

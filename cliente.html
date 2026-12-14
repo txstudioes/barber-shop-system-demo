@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agendar horário</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
+  <div class="card" id="card">
+    <h1 id="shopName">Agendar horário</h1>
+    <p class="sub">Escolha o serviço, o profissional, o dia e o horário.</p>
+    <div id="clubInfo"></div>
+
+    <label>Tipo de serviço</label>
+    <select id="service"></select>
+
+    <label>Profissional</label>
+    <select id="barber"></select>
+
+    <label>Dia</label>
+    <input type="date" id="date">
+
+    <label>Horários livres</label>
+    <div class="slots" id="slots"><small>Escolha o dia para ver os horários.</small></div>
+
+    <label>Seu nome</label>
+    <input id="clientName" autocomplete="name" placeholder="Nome completo">
+
+    <label>Seu telefone (WhatsApp)</label>
+    <input id="clientPhone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000">
+
+    <button id="book">Confirmar agendamento</button>
+    <div class="msg" id="msg"></div>
+    <div id="whatsArea"></div>
+  </div>
+  <p class="sub" style="text-align:center">Barber Shop System · TX Studio · <a href="index.html">Entrada</a></p>
+</div>
+
+<script type="module">
+import { publicShopBySlug, publicAvailability, publicBook, escapeHtml } from './js/core.js';
+import { loadDb, saveDb } from './js/store.js';
+
+const $ = id => document.getElementById(id);
+const db = await loadDb();
+const slug = new URLSearchParams(location.search).get('loja');
+let pub = null;
+let selectedTime = null;
+
+function show(text, kind) { const m = $('msg'); m.textContent = text; m.className = `msg ${kind}`; }
+
+try {
+  pub = publicShopBySlug(db, slug);
+} catch {
+  $('card').innerHTML = '<h1>Barbearia não encontrada</h1>'
+    + '<p class="sub">Confira o link que a barbearia te passou.</p>';
+  throw new Error('loja invalida');
+}
+
+document.title = `${pub.name} - Agendar horário`;
+$('shopName').textContent = pub.name;
+$('service').innerHTML = pub.services.map(s =>
+  `<option value="${s.id}">${escapeHtml(s.name)} · ${s.durationMin} min · ${escapeHtml(s.priceLabel)}</option>`).join('');
+$('barber').innerHTML = pub.barbers.map(b =>
+  `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('');
+if (pub.clubPlans.length) {
+  $('clubInfo').innerHTML = '<h2>Clube da casa</h2>' + pub.clubPlans.map(p =>
+    `<div class="row"><div><strong>${escapeHtml(p.name)}</strong><br>`
+    + `<small>${escapeHtml(p.description)} · ${escapeHtml(p.priceLabel)}</small></div></div>`).join('')
+    + '<p class="sub">Demonstração: clube sem cobrança automática nesta etapa.</p>';
+}
+$('date').min = new Date().toISOString().slice(0, 10);
+
+function fillSlots() {
+  selectedTime = null;
+  if (!$('date').value) { $('slots').innerHTML = '<small>Escolha o dia para ver os horários.</small>'; return; }
+  const slots = publicAvailability(db, pub.id, $('barber').value, $('service').value, $('date').value);
+  $('slots').innerHTML = slots.length
+    ? slots.map(t => `<button type="button" class="slot" data-t="${t}">${t}</button>`).join('')
+    : '<small>Nenhum horário livre nesse dia.</small>';
+  document.querySelectorAll('.slot').forEach(el => el.onclick = () => {
+    document.querySelectorAll('.slot').forEach(x => x.classList.remove('sel'));
+    el.classList.add('sel');
+    selectedTime = el.dataset.t;
+  });
+}
+
+$('service').onchange = fillSlots;
+$('barber').onchange = fillSlots;
+$('date').onchange = fillSlots;
+
+$('book').onclick = () => {
+  if (!selectedTime) return show('Escolha um horário livre.', 'err');
+  const res = publicBook(db, {
+    shopId: pub.id, barberId: $('barber').value, serviceId: $('service').value,
+    date: $('date').value, time: selectedTime,
+    clientName: $('clientName').value, clientPhone: $('clientPhone').value,
+  });
+  if (!res.ok) return show(res.error, 'err');
+  saveDb(db);
+  const s = res.summary;
+  show(`Agendado! ${s.serviceName} com ${s.barberName}, `
+    + `${s.date.split('-').reverse().join('/')} às ${s.time}. Te esperamos!`, 'ok');
+  // Se a loja tiver WhatsApp cadastrado, oferece enviar o resumo para ela.
+  $('whatsArea').innerHTML = res.whatsappUrl
+    ? `<a class="btnlink" target="_blank" rel="noopener" href="${escapeHtml(res.whatsappUrl)}">Enviar resumo para o WhatsApp da loja</a>`
+    : '';
+  fillSlots();
+};
+</script>
+</body>
+</html>

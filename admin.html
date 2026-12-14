@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Barber Shop System - Painel do dono</title>
+<title>Barber Shop System - Janela da empresa</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -11,8 +11,8 @@
   <div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
 
   <div class="card" id="loginCard">
-    <h1>Painel do dono</h1>
-    <p class="sub">Entre com o e-mail e a senha da sua barbearia.</p>
+    <h1>Empresa</h1>
+    <p class="sub">Entre com o e-mail e a senha da sua empresa.</p>
     <label>E-mail</label>
     <input id="email" type="email" autocomplete="username" placeholder="dono@demo-a.local">
     <label>Senha</label>
@@ -20,32 +20,34 @@
     <button id="loginBtn">Entrar</button>
     <div class="msg" id="loginMsg"></div>
     <p class="sub" style="margin-top:12px">Demonstração: dono@demo-a.local / demo-a-123
-      ou dono@demo-b.local / demo-b-123. Cada conta só vê a própria barbearia.</p>
+      ou dono@demo-b.local / demo-b-123. Cada empresa só vê os próprios dados.</p>
   </div>
 
   <div id="panel" class="hidden">
     <div class="card">
-      <h1 id="panelTitle">Painel</h1>
-      <p class="sub">Agenda, serviços, barbeiros, horários e clientes da sua barbearia.</p>
+      <h1 id="panelTitle">Painel do dono</h1>
+      <p class="sub">Você vê tudo e edita tudo da sua empresa aqui.</p>
       <button class="ghost" id="logoutBtn">Sair</button>
     </div>
     <div class="tabs" id="tabs">
       <button data-tab="agenda" class="sel">Agenda</button>
       <button data-tab="services">Serviços</button>
-      <button data-tab="barbers">Barbeiros</button>
-      <button data-tab="hours">Horários</button>
+      <button data-tab="club">Clube/Assinatura</button>
+      <button data-tab="barbers">Profissionais</button>
       <button data-tab="clients">Clientes</button>
+      <button data-tab="link">Link do cliente</button>
+      <button data-tab="hours">Horários</button>
     </div>
     <div class="card" id="tabBody"></div>
   </div>
 
-  <p class="sub" style="text-align:center">Barber Shop System · TX Studio · <a href="index.html">Página de agendamento</a></p>
+  <p class="sub" style="text-align:center">Barber Shop System · TX Studio · <a href="index.html">Entrada</a></p>
 </div>
 
 <script type="module">
 import {
-  login, logout, adminList, adminUpsert, adminDelete,
-  adminSetHours, adminSetAppointmentStatus, escapeHtml,
+  login, logout, adminList, adminUpsert, adminDelete, adminSetHours,
+  adminSetAppointmentStatus, adminBarberAgenda, adminShop, adminUpdateShop, escapeHtml,
 } from './js/core.js';
 import { loadDb, saveDb } from './js/store.js';
 
@@ -53,14 +55,15 @@ const $ = id => document.getElementById(id);
 let db = await loadDb();
 let token = sessionStorage.getItem('bss-token');
 let currentTab = 'agenda';
+let editingId = null;
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
 function persist() { saveDb(db); }
 
-function enterPanel(shopName) {
+function enterPanel() {
   $('loginCard').classList.add('hidden');
   $('panel').classList.remove('hidden');
-  if (shopName) $('panelTitle').textContent = shopName;
+  $('panelTitle').textContent = adminShop(db, token).name;
   render();
 }
 
@@ -71,7 +74,8 @@ $('loginBtn').onclick = async () => {
   token = res.token;
   sessionStorage.setItem('bss-token', token);
   persist();
-  enterPanel(res.shopName);
+  if (res.role === 'master') { location.href = 'master.html'; return; }
+  enterPanel();
 };
 
 $('logoutBtn').onclick = () => {
@@ -79,13 +83,14 @@ $('logoutBtn').onclick = () => {
   token = null;
   sessionStorage.removeItem('bss-token');
   persist();
-  location.reload();
+  location.href = 'index.html';
 };
 
 document.querySelectorAll('#tabs button').forEach(btn => btn.onclick = () => {
   document.querySelectorAll('#tabs button').forEach(x => x.classList.remove('sel'));
   btn.classList.add('sel');
   currentTab = btn.dataset.tab;
+  editingId = null;
   render();
 });
 
@@ -94,51 +99,196 @@ function nameOf(collection, id) {
   return item ? item.name : '-';
 }
 
+function apptRow(a) {
+  return `<div class="row"><div>
+    <strong>${a.date.split('-').reverse().join('/')} às ${a.time}</strong> · ${escapeHtml(a.clientName)}<br>
+    <small>${escapeHtml(nameOf('services', a.serviceId))} com ${escapeHtml(nameOf('barbers', a.barberId))}
+    · ${escapeHtml(a.clientPhone)} · ${a.status}</small></div>
+    ${a.status === 'confirmado'
+      ? `<span class="actions"><button class="danger" data-cancel="${a.id}">Cancelar</button></span>` : ''}
+    </div>`;
+}
+
+function bindCancels(body) {
+  body.querySelectorAll('[data-cancel]').forEach(el => el.onclick = () => {
+    adminSetAppointmentStatus(db, token, el.dataset.cancel, 'cancelado');
+    persist(); render();
+  });
+}
+
+// CRUD generico com editar/excluir: servicos, profissionais, clientes, planos.
+function renderCrud(body, collection, title, fields, describe) {
+  const items = adminList(db, token, collection);
+  const editing = editingId ? items.find(i => i.id === editingId) : null;
+  body.innerHTML = `<h2>${title}</h2>` + (items.length ? items.map(i => `
+    <div class="row"><div><strong>${escapeHtml(i.name)}</strong>
+      <small>${escapeHtml(describe(i))}</small></div>
+      <span class="actions">
+        <button class="ghost" data-edit="${i.id}">Editar</button>
+        <button class="danger" data-del="${i.id}">Excluir</button>
+      </span></div>`).join('')
+    : '<p class="sub">Nada cadastrado ainda.</p>')
+    + `<h2 style="margin-top:16px">${editing ? 'Editar' : 'Adicionar'}</h2>`
+    + fields.map(([f, label]) =>
+      `<label>${label}</label><input id="f-${f}" value="${escapeHtml(editing?.[f] ?? '')}">`).join('')
+    + `<button id="saveBtn">${editing ? 'Salvar alterações' : 'Adicionar'}</button>`
+    + (editing ? '<button class="ghost" id="cancelEdit" style="margin-top:10px">Cancelar edição</button>' : '')
+    + '<div class="msg" id="crudMsg"></div>';
+  body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
+    adminDelete(db, token, collection, el.dataset.del);
+    if (editingId === el.dataset.del) editingId = null;
+    persist(); render();
+  });
+  body.querySelectorAll('[data-edit]').forEach(el => el.onclick = () => {
+    editingId = el.dataset.edit; render();
+  });
+  if (editing) $('cancelEdit').onclick = () => { editingId = null; render(); };
+  $('saveBtn').onclick = () => {
+    const item = { active: true };
+    if (editing) item.id = editing.id;
+    for (const [f] of fields) {
+      item[f] = f === 'durationMin'
+        ? Number($(`f-${f}`).value) || 30
+        : $(`f-${f}`).value.trim();
+    }
+    if (!item.name) {
+      const m = $('crudMsg'); m.textContent = 'Informe o nome.'; m.className = 'msg err'; return;
+    }
+    adminUpsert(db, token, collection, item);
+    editingId = null;
+    persist(); render();
+  };
+}
+
 function render() {
   const body = $('tabBody');
   try {
     if (currentTab === 'agenda') {
-      const appts = adminList(db, token, 'appointments')
+      const barbers = adminList(db, token, 'barbers');
+      const all = adminList(db, token, 'appointments')
         .sort((x, y) => `${x.date}${x.time}`.localeCompare(`${y.date}${y.time}`));
-      body.innerHTML = '<h2>Agenda</h2>' + (appts.length ? appts.map(a => `
-        <div class="row"><div>
-          <strong>${a.date.split('-').reverse().join('/')} às ${a.time}</strong> · ${escapeHtml(a.clientName)}<br>
-          <small>${escapeHtml(nameOf('services', a.serviceId))} com ${escapeHtml(nameOf('barbers', a.barberId))}
-          · ${escapeHtml(a.clientPhone)} · ${a.status}</small>
-        </div>
-        ${a.status === 'confirmado'
-          ? `<button class="danger" data-cancel="${a.id}">Cancelar</button>` : ''}
-        </div>`).join('') : '<p class="sub">Nenhum agendamento ainda.</p>');
-      body.querySelectorAll('[data-cancel]').forEach(el => el.onclick = () => {
-        adminSetAppointmentStatus(db, token, el.dataset.cancel, 'cancelado');
-        persist(); render();
-      });
+      body.innerHTML = '<h2>Agenda</h2>'
+        + '<label>Profissional</label><select id="agendaBarber">'
+        + '<option value="">Todos os profissionais</option>'
+        + barbers.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('')
+        + '</select><div id="agendaList">'
+        + (all.length ? all.map(apptRow).join('') : '<p class="sub">Nenhum agendamento ainda.</p>')
+        + '</div>';
+      bindCancels(body);
+      $('agendaBarber').onchange = () => {
+        const list = $('agendaBarber').value
+          ? adminBarberAgenda(db, token, $('agendaBarber').value) : all;
+        $('agendaList').innerHTML = list.length
+          ? list.map(apptRow).join('')
+          : '<p class="sub">Nenhum agendamento para esse profissional.</p>';
+        bindCancels(body);
+      };
     }
 
-    if (currentTab === 'services' || currentTab === 'barbers' || currentTab === 'clients') {
-      const cfg = {
-        services: { title: 'Serviços', fields: [['name', 'Nome'], ['durationMin', 'Duração (min)'], ['priceLabel', 'Valor exibido']] },
-        barbers: { title: 'Barbeiros', fields: [['name', 'Nome']] },
-        clients: { title: 'Clientes', fields: [['name', 'Nome'], ['phone', 'Telefone']] },
-      }[currentTab];
-      const items = adminList(db, token, currentTab);
-      body.innerHTML = `<h2>${cfg.title}</h2>` + (items.length ? items.map(i => `
-        <div class="row"><div><strong>${escapeHtml(i.name)}</strong>
-          <small>${escapeHtml(i.priceLabel || i.phone || '')}${i.durationMin ? ` · ${i.durationMin} min` : ''}</small></div>
-          <button class="danger" data-del="${i.id}">Excluir</button></div>`).join('')
-        : '<p class="sub">Nada cadastrado ainda.</p>')
-        + cfg.fields.map(([f, label]) => `<label>${label}</label><input id="new-${f}">`).join('')
-        + `<button id="addBtn">Adicionar</button>`;
-      body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
-        adminDelete(db, token, currentTab, el.dataset.del); persist(); render();
+    if (currentTab === 'services') {
+      renderCrud(body, 'services', 'Serviços',
+        [['name', 'Nome do serviço'], ['durationMin', 'Duração (min)'], ['priceLabel', 'Valor exibido (ex.: Consultar valor)']],
+        i => `${i.priceLabel || ''} · ${i.durationMin} min`);
+    }
+
+    if (currentTab === 'barbers') {
+      renderCrud(body, 'barbers', 'Profissionais',
+        [['name', 'Nome do profissional']],
+        () => 'profissional da empresa');
+    }
+
+    if (currentTab === 'clients') {
+      renderCrud(body, 'clients', 'Clientes',
+        [['name', 'Nome'], ['phone', 'Número de telefone']],
+        i => i.phone || '');
+    }
+
+    if (currentTab === 'club') {
+      const plans = adminList(db, token, 'clubPlans');
+      const subs = adminList(db, token, 'subscriptions');
+      const clients = adminList(db, token, 'clients');
+      body.innerHTML = '<h2>Clube/Assinatura</h2>'
+        + '<p class="sub">Demonstração: cadastro de planos e assinantes, '
+        + 'sem cobrança automática real nesta etapa.</p>'
+        + '<div id="plansArea"></div>'
+        + '<h2 style="margin-top:20px">Assinantes</h2>'
+        + (subs.length ? subs.map(s => `
+          <div class="row"><div><strong>${escapeHtml(nameOf('clients', s.clientId))}</strong><br>
+            <small>${escapeHtml(nameOf('clubPlans', s.planId))} · ${escapeHtml(s.status)}</small></div>
+            <span class="actions"><button class="danger" data-delsub="${s.id}">Remover</button></span></div>`).join('')
+          : '<p class="sub">Nenhum assinante ainda.</p>')
+        + '<label>Cliente</label><select id="subClient">'
+        + clients.map(c => `<option value="${c.id}">${escapeHtml(c.name)} · ${escapeHtml(c.phone)}</option>`).join('')
+        + '</select><label>Plano</label><select id="subPlan">'
+        + plans.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')
+        + '</select><button id="addSub">Adicionar assinante</button>'
+        + '<div class="msg" id="clubMsg"></div>';
+      renderCrud($('plansArea'), 'clubPlans', 'Planos do clube',
+        [['name', 'Nome do plano'], ['description', 'Descrição'], ['priceLabel', 'Valor exibido (ex.: Consultar valor)']],
+        i => `${i.description || ''} · ${i.priceLabel || ''}`);
+      body.querySelectorAll('[data-delsub]').forEach(el => el.onclick = () => {
+        adminDelete(db, token, 'subscriptions', el.dataset.delsub); persist(); render();
       });
-      $('addBtn').onclick = () => {
-        const item = { active: true };
-        for (const [f] of cfg.fields) {
-          item[f] = f === 'durationMin' ? Number($(`new-${f}`).value) || 30 : $(`new-${f}`).value.trim();
+      $('addSub').onclick = () => {
+        try {
+          adminUpsert(db, token, 'subscriptions', {
+            clientId: $('subClient').value, planId: $('subPlan').value, status: 'ativa',
+          });
+          persist(); render();
+        } catch {
+          const m = $('clubMsg');
+          m.textContent = 'Cadastre um cliente e um plano antes de adicionar assinante.';
+          m.className = 'msg err';
         }
-        if (!item.name) return;
-        adminUpsert(db, token, currentTab, item); persist(); render();
+      };
+    }
+
+    if (currentTab === 'link') {
+      const shop = adminShop(db, token);
+      const fullLink = new URL(shop.clientPath, location.href).href;
+      body.innerHTML = '<h2>Link do cliente</h2>'
+        + '<p class="sub">É por esse link que os clientes entram na vitrine da sua empresa '
+        + 'para agendar. Coloque na bio do Instagram e mande para os clientes.</p>'
+        + `<div class="linkbox" id="clientLink">${escapeHtml(fullLink)}</div>`
+        + '<button id="copyLink">Copiar link</button>'
+        + `<a class="btnlink" href="${escapeHtml(shop.clientPath)}" target="_blank" rel="noopener">Abrir a vitrine do cliente</a>`
+        + '<h2 style="margin-top:20px">Dados da empresa</h2>'
+        + `<label>Nome da empresa</label><input id="shopName" value="${escapeHtml(shop.name)}">`
+        + `<label>Link (final do endereço)</label><input id="shopSlug" value="${escapeHtml(shop.slug)}">`
+        + `<label>WhatsApp da loja (opcional, com DDD)</label>`
+        + `<input id="shopWhats" inputmode="tel" placeholder="Deixe vazio se não tiver" value="${escapeHtml(shop.whatsapp)}">`
+        + '<p class="sub">Se tiver WhatsApp cadastrado, ao confirmar o agendamento o cliente '
+        + 'pode enviar o resumo para o WhatsApp da loja.</p>'
+        + '<button id="saveShop">Salvar dados da empresa</button>'
+        + '<div class="msg" id="shopMsg"></div>';
+      $('copyLink').onclick = async () => {
+        const m = $('shopMsg');
+        try {
+          await navigator.clipboard.writeText(fullLink);
+          m.textContent = 'Link copiado!'; m.className = 'msg ok';
+        } catch {
+          m.textContent = 'Não consegui copiar sozinho. Segure no link acima para copiar.';
+          m.className = 'msg err';
+        }
+      };
+      $('saveShop').onclick = () => {
+        const m = $('shopMsg');
+        try {
+          adminUpdateShop(db, token, {
+            name: $('shopName').value, slug: $('shopSlug').value, whatsapp: $('shopWhats').value,
+          });
+          persist();
+          $('panelTitle').textContent = adminShop(db, token).name;
+          render();
+        } catch (e) {
+          m.textContent = {
+            LINK_INVALIDO: 'Link inválido: use só letras minúsculas, números e hífen.',
+            LINK_EM_USO: 'Esse link já é de outra empresa. Escolha outro.',
+            WHATSAPP_INVALIDO: 'WhatsApp inválido: confira o número com DDD ou deixe vazio.',
+            NOME_INVALIDO: 'Informe o nome da empresa.',
+          }[e.message] || 'Não consegui salvar. Confira os dados.';
+          m.className = 'msg err';
+        }
       };
     }
 
@@ -166,9 +316,9 @@ function render() {
   }
 }
 
-// Se ja houver sessao valida, abre o painel; senao, fica no login.
+// Se ja houver sessao valida, abre a janela da empresa; senao, fica no login.
 if (token) {
-  try { adminList(db, token, 'clients'); enterPanel(); }
+  try { adminShop(db, token); enterPanel(); }
   catch { sessionStorage.removeItem('bss-token'); token = null; }
 }
 </script>

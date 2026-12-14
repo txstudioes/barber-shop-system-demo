@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barber Shop System - Painel do dono</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
+
+  <div class="card" id="loginCard">
+    <h1>Painel do dono</h1>
+    <p class="sub">Entre com o e-mail e a senha da sua barbearia.</p>
+    <label>E-mail</label>
+    <input id="email" type="email" autocomplete="username" placeholder="dono@demo-a.local">
+    <label>Senha</label>
+    <input id="password" type="password" autocomplete="current-password">
+    <button id="loginBtn">Entrar</button>
+    <div class="msg" id="loginMsg"></div>
+    <p class="sub" style="margin-top:12px">Demonstração: dono@demo-a.local / demo-a-123
+      ou dono@demo-b.local / demo-b-123. Cada conta só vê a própria barbearia.</p>
+  </div>
+
+  <div id="panel" class="hidden">
+    <div class="card">
+      <h1 id="panelTitle">Painel</h1>
+      <p class="sub">Agenda, serviços, barbeiros, horários e clientes da sua barbearia.</p>
+      <button class="ghost" id="logoutBtn">Sair</button>
+    </div>
+    <div class="tabs" id="tabs">
+      <button data-tab="agenda" class="sel">Agenda</button>
+      <button data-tab="services">Serviços</button>
+      <button data-tab="barbers">Barbeiros</button>
+      <button data-tab="hours">Horários</button>
+      <button data-tab="clients">Clientes</button>
+    </div>
+    <div class="card" id="tabBody"></div>
+  </div>
+
+  <p class="sub" style="text-align:center">Barber Shop System · TX Studio · <a href="index.html">Página de agendamento</a></p>
+</div>
+
+<script type="module">
+import {
+  login, logout, adminList, adminUpsert, adminDelete,
+  adminSetHours, adminSetAppointmentStatus, escapeHtml,
+} from './js/core.js';
+import { loadDb, saveDb } from './js/store.js';
+
+const $ = id => document.getElementById(id);
+let db = await loadDb();
+let token = sessionStorage.getItem('bss-token');
+let currentTab = 'agenda';
+const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+function persist() { saveDb(db); }
+
+function enterPanel(shopName) {
+  $('loginCard').classList.add('hidden');
+  $('panel').classList.remove('hidden');
+  if (shopName) $('panelTitle').textContent = shopName;
+  render();
+}
+
+$('loginBtn').onclick = async () => {
+  const res = await login(db, $('email').value, $('password').value);
+  const m = $('loginMsg');
+  if (!res.ok) { m.textContent = res.error; m.className = 'msg err'; return; }
+  token = res.token;
+  sessionStorage.setItem('bss-token', token);
+  persist();
+  enterPanel(res.shopName);
+};
+
+$('logoutBtn').onclick = () => {
+  logout(db, token);
+  token = null;
+  sessionStorage.removeItem('bss-token');
+  persist();
+  location.reload();
+};
+
+document.querySelectorAll('#tabs button').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.remove('sel'));
+  btn.classList.add('sel');
+  currentTab = btn.dataset.tab;
+  render();
+});
+
+function nameOf(collection, id) {
+  const item = adminList(db, token, collection).find(x => x.id === id);
+  return item ? item.name : '-';
+}
+
+function render() {
+  const body = $('tabBody');
+  try {
+    if (currentTab === 'agenda') {
+      const appts = adminList(db, token, 'appointments')
+        .sort((x, y) => `${x.date}${x.time}`.localeCompare(`${y.date}${y.time}`));
+      body.innerHTML = '<h2>Agenda</h2>' + (appts.length ? appts.map(a => `
+        <div class="row"><div>
+          <strong>${a.date.split('-').reverse().join('/')} às ${a.time}</strong> · ${escapeHtml(a.clientName)}<br>
+          <small>${escapeHtml(nameOf('services', a.serviceId))} com ${escapeHtml(nameOf('barbers', a.barberId))}
+          · ${escapeHtml(a.clientPhone)} · ${a.status}</small>
+        </div>
+        ${a.status === 'confirmado'
+          ? `<button class="danger" data-cancel="${a.id}">Cancelar</button>` : ''}
+        </div>`).join('') : '<p class="sub">Nenhum agendamento ainda.</p>');
+      body.querySelectorAll('[data-cancel]').forEach(el => el.onclick = () => {
+        adminSetAppointmentStatus(db, token, el.dataset.cancel, 'cancelado');
+        persist(); render();
+      });
+    }
+
+    if (currentTab === 'services' || currentTab === 'barbers' || currentTab === 'clients') {
+      const cfg = {
+        services: { title: 'Serviços', fields: [['name', 'Nome'], ['durationMin', 'Duração (min)'], ['priceLabel', 'Valor exibido']] },
+        barbers: { title: 'Barbeiros', fields: [['name', 'Nome']] },
+        clients: { title: 'Clientes', fields: [['name', 'Nome'], ['phone', 'Telefone']] },
+      }[currentTab];
+      const items = adminList(db, token, currentTab);
+      body.innerHTML = `<h2>${cfg.title}</h2>` + (items.length ? items.map(i => `
+        <div class="row"><div><strong>${escapeHtml(i.name)}</strong>
+          <small>${escapeHtml(i.priceLabel || i.phone || '')}${i.durationMin ? ` · ${i.durationMin} min` : ''}</small></div>
+          <button class="danger" data-del="${i.id}">Excluir</button></div>`).join('')
+        : '<p class="sub">Nada cadastrado ainda.</p>')
+        + cfg.fields.map(([f, label]) => `<label>${label}</label><input id="new-${f}">`).join('')
+        + `<button id="addBtn">Adicionar</button>`;
+      body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
+        adminDelete(db, token, currentTab, el.dataset.del); persist(); render();
+      });
+      $('addBtn').onclick = () => {
+        const item = { active: true };
+        for (const [f] of cfg.fields) {
+          item[f] = f === 'durationMin' ? Number($(`new-${f}`).value) || 30 : $(`new-${f}`).value.trim();
+        }
+        if (!item.name) return;
+        adminUpsert(db, token, currentTab, item); persist(); render();
+      };
+    }
+
+    if (currentTab === 'hours') {
+      const hours = adminList(db, token, 'hours').sort((x, y) => x.weekday - y.weekday);
+      body.innerHTML = '<h2>Horários de funcionamento</h2>' + hours.map(h => `
+        <div class="row"><strong>${WEEKDAYS[h.weekday]}</strong>
+          <span>
+            <input type="time" id="open-${h.weekday}" value="${h.open || ''}" style="width:110px;display:inline-block">
+            até
+            <input type="time" id="close-${h.weekday}" value="${h.close || ''}" style="width:110px;display:inline-block">
+          </span></div>`).join('')
+        + '<p class="sub">Deixe vazio para fechar no dia.</p><button id="saveHours">Salvar horários</button>';
+      $('saveHours').onclick = () => {
+        for (const h of hours) {
+          adminSetHours(db, token, h.weekday, $(`open-${h.weekday}`).value, $(`close-${h.weekday}`).value);
+        }
+        persist(); render();
+      };
+    }
+  } catch (e) {
+    // Sessao invalida/expirada: volta para o login sem mostrar dado nenhum.
+    sessionStorage.removeItem('bss-token');
+    location.reload();
+  }
+}
+
+// Se ja houver sessao valida, abre o painel; senao, fica no login.
+if (token) {
+  try { adminList(db, token, 'clients'); enterPanel(); }
+  catch { sessionStorage.removeItem('bss-token'); token = null; }
+}
+</script>
+</body>
+</html>

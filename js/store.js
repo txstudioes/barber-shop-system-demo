@@ -1,7 +1,7 @@
 // Persistencia local da DEMONSTRACAO (dados ficticios no navegador).
 // Em producao, esta camada e trocada pelo banco com RLS (ver sql/schema.sql);
 // as regras de isolamento continuam as mesmas, reforcadas no banco.
-import { seedDemo, hashPassword, DEMO_BENEFITS } from './core.js?v=20261214e';
+import { seedDemo, hashPassword, DEMO_BENEFITS } from './core.js?v=20261214f';
 
 const KEY = 'kora-demo-v2';
 

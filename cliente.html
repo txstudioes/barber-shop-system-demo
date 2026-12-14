@@ -13,7 +13,16 @@
 <meta property="og:description" content="Agende seu horário online.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<link rel="stylesheet" href="css/style.css?v=20261214i">
+<link rel="stylesheet" href="css/style.css?v=20261214j">
+<script>
+// Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
+// guardado no aparelho. Padrao: escuro, como sempre foi.
+try {
+  if (localStorage.getItem('kora-vitrine-theme') === 'light') {
+    document.documentElement.dataset.theme = 'light';
+  }
+} catch {}
+</script>
 </head>
 <body>
 <div class="vitrine-page" id="page"></div>
@@ -24,8 +33,8 @@ import {
   publicShopBySlug, publicAvailability, publicBook, buildSeo, escapeHtml,
   registerCustomer, loginCustomer, customerProfile, customerAppointments,
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
-} from './js/core.js?v=20261214i';
-import { loadDb, saveDb } from './js/store.js?v=20261214i';
+} from './js/core.js?v=20261214j';
+import { loadDb, saveDb } from './js/store.js?v=20261214j';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -48,6 +57,55 @@ try {
       ? 'Esta empresa está com os agendamentos online pausados no momento. Tente de novo mais tarde ou fale direto com a empresa.'
       : 'Confira o link que a empresa te passou.'}</p></section></div>`;
   throw new Error('loja invalida');
+}
+
+// ---- Cor da empresa + tema claro/escuro do visitante ----
+// A cor que a dona/dono escolheu na janela da empresa entra nas variaveis
+// da vitrine: botoes, precos, selecionados, hero e detalhes. O tema
+// (claro branco / escuro preto) e escolha de quem compra/agenda, guardada
+// no aparelho dele; a cor da empresa e destaque nos dois temas.
+const THEME_KEY = 'kora-vitrine-theme';
+function shade(hex, target, amount) {
+  const n = parseInt(hex.slice(1), 16);
+  const mix = v => Math.round(v + (target - v) * amount);
+  return `#${[mix((n >> 16) & 255), mix((n >> 8) & 255), mix(n & 255)]
+    .map(v => v.toString(16).padStart(2, '0')).join('')}`;
+}
+function brandOnColor(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+    .map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) > .32 ? '#14141c' : '#ffffff';
+}
+{
+  const root = document.documentElement.style;
+  root.setProperty('--purple', pub.brandColor);
+  root.setProperty('--purple-2', shade(pub.brandColor, 255, .22));
+  root.setProperty('--brand-on', brandOnColor(pub.brandColor));
+  const themeMeta = document.createElement('meta');
+  themeMeta.name = 'theme-color';
+  themeMeta.content = pub.brandColor;
+  document.head.appendChild(themeMeta);
+}
+const isLight = () => document.documentElement.dataset.theme === 'light';
+const SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+const MOON_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const themeToggleHtml = () => `
+  <button type="button" class="theme-toggle" id="themeToggle"
+    aria-label="Alternar entre tema claro e escuro" aria-pressed="${isLight()}">
+    ${isLight() ? MOON_ICON : SUN_ICON}<span class="theme-label">${isLight() ? 'Escuro' : 'Claro'}</span>
+  </button>`;
+function bindThemeToggle() {
+  const btn = $('themeToggle');
+  if (!btn) return;
+  btn.onclick = () => {
+    const next = isLight() ? 'dark' : 'light';
+    if (next === 'light') document.documentElement.dataset.theme = 'light';
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem(THEME_KEY, next); } catch {}
+    btn.innerHTML = `${next === 'light' ? MOON_ICON : SUN_ICON}<span class="theme-label">${next === 'light' ? 'Escuro' : 'Claro'}</span>`;
+    btn.setAttribute('aria-pressed', String(next === 'light'));
+  };
 }
 
 // ---- SEO da empresa (titulo, descricao, Open Graph, schema) ----
@@ -218,6 +276,7 @@ if (pub.mode === 'catalogo') {
         <a href="#inicio">Início</a><a href="#produtos">Produtos</a>
         <a href="#carrinho">Carrinho</a><a href="#contato">Contato</a>
       </nav>
+      ${themeToggleHtml()}
       <a class="btnlink" href="#produtos">Ver catálogo</a>
     </div>
   </header>
@@ -303,6 +362,7 @@ if (pub.mode === 'catalogo') {
     renderProducts();
   });
   $('stickyCta').classList.remove('hidden');
+  bindThemeToggle();
   renderProducts();
   renderCart();
 } else {
@@ -324,6 +384,7 @@ $('page').innerHTML = `
       <nav class="site-nav" aria-label="Navegação da vitrine">
         ${navLinks.map(([href, label]) => `<a href="${href}">${label}</a>`).join('')}
       </nav>
+      ${themeToggleHtml()}
       <a class="btnlink" href="#agendar">Agendar</a>
     </div>
   </header>
@@ -874,6 +935,7 @@ $('book').onclick = async () => {
   renderMyAppointments();
 };
 
+bindThemeToggle();
 renderAccount();
 renderBooking();
 renderMyAppointments();

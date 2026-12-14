@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261214i">
+<link rel="stylesheet" href="css/style.css?v=20261214j">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -77,8 +77,9 @@
 import {
   login, logout, adminList, adminUpsert, adminDelete, adminSetHours,
   adminSetAppointmentStatus, adminBarberAgenda, adminShop, adminUpdateShop, escapeHtml, formatBRL,
-} from './js/core.js?v=20261214i';
-import { loadDb, saveDb } from './js/store.js?v=20261214i';
+  BRAND_COLOR_PRESETS, normalizeBrandColor,
+} from './js/core.js?v=20261214j';
+import { loadDb, saveDb } from './js/store.js?v=20261214j';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
@@ -513,6 +514,15 @@ function readImage(file, maxSide) {
   });
 }
 
+// Texto legivel sobre a cor da empresa: branco em cor escura, preto em
+// cor clara (ex.: dourado claro personalizado).
+function brandOnColor(hex) {
+  const n = parseInt(String(hex).slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+    .map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) > .32 ? '#14141c' : '#ffffff';
+}
+
 // Aba Vitrine: editar tudo que o cliente ve, num lugar so, com previa.
 // Formulario largo a esquerda, previa fixa a direita.
 function renderVitrine(body) {
@@ -523,6 +533,9 @@ function renderVitrine(body) {
     .map(u => ({ ...u }));
   let benefits = (shop.benefits.length ? shop.benefits : [{ title: '', text: '' }])
     .map(b => ({ ...b }));
+  // Cor da vitrine: a dona/dono escolhe e a previa muda na hora; ao salvar,
+  // a pagina do cliente passa a usar essa cor nos botoes e destaques.
+  let brandColor = shop.brandColor;
 
   body.innerHTML = `
   <div class="vitrine-grid">
@@ -557,6 +570,20 @@ function renderVitrine(body) {
         </div>
         <label>Descrição da empresa</label>
         <textarea id="vDescription" rows="3" placeholder="O que você oferece, para quem, e por que agendar com você.">${escapeHtml(shop.description)}</textarea>
+      </section>
+
+      <section class="card">
+        <h2>Cor da sua vitrine</h2>
+        <p class="sub">Escolha a cor da sua empresa: botões, preços, destaques
+          e o topo da página do cliente mudam automaticamente. Quem compra
+          ou agenda ainda pode alternar a vitrine entre claro e escuro.</p>
+        <div class="color-swatches" id="colorSwatches" role="group" aria-label="Cores prontas"></div>
+        <div class="color-custom">
+          <label for="vColorCustom" style="margin:0">Cor personalizada</label>
+          <input type="color" id="vColorCustom" value="${escapeHtml(shop.brandColor)}">
+          <input type="text" id="vColorHex" value="${escapeHtml(shop.brandColor)}"
+            maxlength="7" aria-label="Código da cor" spellcheck="false">
+        </div>
       </section>
 
       <section class="card">
@@ -603,6 +630,11 @@ function renderVitrine(body) {
 
   function drawPreview() {
     const kicker = [$('vSegment').value, $('vCity').value].filter(Boolean).join(' · ');
+    // Previa ao vivo na cor escolhida (mesmas variaveis da vitrine real).
+    const preview = $('vitrinePreview');
+    preview.style.setProperty('--purple', brandColor);
+    preview.style.setProperty('--purple-2', brandColor);
+    preview.style.setProperty('--brand-on', brandOnColor(brandColor));
     $('vitrinePreview').innerHTML = `
       <div class="preview-hero${cover ? ' has-cover' : ''}">
         ${cover ? `<img class="preview-cover" src="${escapeHtml(cover)}" alt="Prévia da foto de capa">`
@@ -614,6 +646,8 @@ function renderVitrine(body) {
         <strong>${escapeHtml($('vName').value || shop.name)}</strong>
         <small>${escapeHtml($('vDescription').value || 'A descrição da sua empresa aparece aqui.')}</small>
         ${$('vPromoTitle').value ? `<span class="promo-badge">${escapeHtml($('vPromoTitle').value)}</span>` : ''}
+        <span class="preview-price">Preço em destaque</span>
+        <span class="preview-cta">${shop.mode === 'catalogo' ? 'Adicionar ao carrinho' : 'Agendar agora'}</span>
       </div>`;
     $('coverPreview').innerHTML = cover
       ? `<img class="thumb" src="${escapeHtml(cover)}" alt="Foto de capa atual">
@@ -656,6 +690,30 @@ function renderVitrine(body) {
     $('addBenefit').style.display = benefits.length >= 4 ? 'none' : '';
   }
 
+  function drawSwatches() {
+    $('colorSwatches').innerHTML = BRAND_COLOR_PRESETS.map(c => `
+      <button type="button" class="color-swatch${c.value === brandColor ? ' sel' : ''}"
+        data-color="${c.value}" aria-pressed="${c.value === brandColor}">
+        <span class="dot" style="background:${c.value}"></span>${escapeHtml(c.name)}
+      </button>`).join('');
+    $('colorSwatches').querySelectorAll('[data-color]').forEach(el =>
+      el.onclick = () => setBrandColor(el.dataset.color));
+  }
+  function setBrandColor(value) {
+    const color = normalizeBrandColor(value);
+    if (!color) return;
+    brandColor = color;
+    $('vColorCustom').value = color;
+    $('vColorHex').value = color;
+    drawSwatches();
+    drawPreview();
+  }
+  $('vColorCustom').oninput = () => setBrandColor($('vColorCustom').value);
+  $('vColorHex').onchange = () => {
+    if (normalizeBrandColor($('vColorHex').value)) setBrandColor($('vColorHex').value);
+    else $('vColorHex').value = brandColor;
+  };
+
   $('coverFile').onchange = async () => {
     const file = $('coverFile').files[0];
     if (file) { cover = await readImage(file, 1600); drawPreview(); }
@@ -687,6 +745,7 @@ function renderVitrine(body) {
         instagram: $('vInstagram').value,
         coverImage: cover,
         logoImage: logo,
+        brandColor,
         units,
         benefits,
       });
@@ -706,11 +765,13 @@ function renderVitrine(body) {
         IMAGEM_INVALIDA: 'Essa imagem não foi aceita. Tente uma foto JPG ou PNG.',
         UNIDADES_INVALIDAS: 'Confira as unidades cadastradas.',
         BENEFICIOS_INVALIDOS: 'Confira os benefícios cadastrados.',
+        COR_INVALIDA: 'Essa cor não foi aceita. Escolha uma cor da paleta ou uma personalizada válida.',
       }[e.message] || 'Não consegui salvar. Confira os dados.';
       m.className = 'msg err';
     }
   };
 
+  drawSwatches();
   drawPreview();
   drawUnits();
   drawBenefits();

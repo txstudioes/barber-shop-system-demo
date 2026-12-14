@@ -13,8 +13,13 @@ async function migrate(db) {
   db.auditLog = db.auditLog || [];
   for (const user of db.users || []) {
     if (!user.role) user.role = 'owner';
+    // Rebrand 14/12/2026: Barber Shop System virou Kora.
+    if (user.email === 'master@txstudio.demo') user.email = 'master@kora.demo';
   }
   for (const shop of db.shops || []) {
+    if (shop.id === 'shop_demo_b' && shop.name === 'Barbearia Demonstração B') {
+      shop.name = 'Salão de Beleza Demonstração B';
+    }
     if (!shop.slug) shop.slug = shop.id.replace(/^shop_/, '').replace(/_/g, '-');
     if (shop.whatsapp === undefined) shop.whatsapp = '';
     if (shop.active === undefined) shop.active = true;
@@ -23,7 +28,7 @@ async function migrate(db) {
     // Conta master ficticia de demonstracao (ver README). Sem credencial real.
     const salt = 'salt_demo_master';
     db.users.push({
-      id: 'usr_demo_master', email: 'master@txstudio.demo', role: 'master',
+      id: 'usr_demo_master', email: 'master@kora.demo', role: 'master',
       salt, passwordHash: await hashPassword('demo-master-123', salt),
     });
   }

@@ -1,4 +1,4 @@
-// Barber Shop System v1 - nucleo de regras (TX Studio)
+// Kora v1 - nucleo de regras
 // Regras de seguranca embutidas aqui:
 // - O painel nunca aceita barbearia_id vindo da tela: ele vem da sessao.
 // - Toda leitura/escrita do dono e filtrada pela barbearia da sessao.
@@ -38,15 +38,15 @@ export async function seedDemo() {
     const salt = uid('salt');
     return { id: uid('usr'), email, role, salt, passwordHash: await hashPassword(password, salt) };
   };
-  // Master da TX Studio: conta ficticia de demonstracao, etiquetada.
+  // Kora Master: conta ficticia de demonstracao, etiquetada.
   // Nenhuma credencial real neste projeto.
-  const master = await mkUser('master@txstudio.demo', 'demo-master-123', 'master');
+  const master = await mkUser('master@kora.demo', 'demo-master-123', 'master');
   const ownerA = await mkUser('dono@demo-a.local', 'demo-a-123', 'owner');
   const ownerB = await mkUser('dono@demo-b.local', 'demo-b-123', 'owner');
   // slug = link proprio da empresa para clientes (cliente.html?loja=<slug>).
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = { id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, ownerId: ownerA.id };
-  const shopB = { id: 'shop_demo_b', name: 'Barbearia Demonstração B', slug: 'demo-b', whatsapp: '', active: true, ownerId: ownerB.id };
+  const shopB = { id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, ownerId: ownerB.id };
   const hours = () => [0, 1, 2, 3, 4, 5, 6].map(d => ({
     weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00',
   }));
@@ -58,12 +58,12 @@ export async function seedDemo() {
     barbers: [
       { id: 'barb_a1', shopId: shopA.id, name: 'Barbeiro Demo 1', active: true },
       { id: 'barb_a2', shopId: shopA.id, name: 'Barbeiro Demo 2', active: true },
-      { id: 'barb_b1', shopId: shopB.id, name: 'Barbeiro Demo 3', active: true },
+      { id: 'barb_b1', shopId: shopB.id, name: 'Cabeleireira Demo', active: true },
     ],
     services: [
       { id: 'serv_a1', shopId: shopA.id, name: 'Corte (demonstração)', durationMin: 40, priceLabel: 'Consultar valor', active: true },
       { id: 'serv_a2', shopId: shopA.id, name: 'Barba (demonstração)', durationMin: 30, priceLabel: 'Consultar valor', active: true },
-      { id: 'serv_b1', shopId: shopB.id, name: 'Corte (demonstração)', durationMin: 40, priceLabel: 'Consultar valor', active: true },
+      { id: 'serv_b1', shopId: shopB.id, name: 'Escova (demonstração)', durationMin: 50, priceLabel: 'Consultar valor', active: true },
     ],
     hours: [
       ...hours().map(h => ({ ...h, shopId: shopA.id })),
@@ -104,8 +104,8 @@ export async function login(db, email, password) {
     return { ok: true, token: session.token, role };
   }
   const shop = db.shops.find(s => s.ownerId === user.id);
-  if (!shop) return { ok: false, error: 'Conta sem barbearia vinculada.' };
-  if (shop.active === false) return { ok: false, error: 'Empresa desativada. Fale com a TX Studio.' };
+  if (!shop) return { ok: false, error: 'Conta sem empresa vinculada.' };
+  if (shop.active === false) return { ok: false, error: 'Empresa desativada. Fale com a Kora.' };
   const session = {
     token: uid('tok'), userId: user.id, shopId: shop.id, role,
     expiresAt: Date.now() + 8 * 60 * 60 * 1000,
@@ -128,7 +128,7 @@ function requireSession(db, token) {
   return s;
 }
 
-// Resolve a sessao MASTER (TX Studio) ou lanca. Conta de empresa nunca passa.
+// Resolve a sessao KORA MASTER ou lanca. Conta de empresa nunca passa.
 function requireMaster(db, token) {
   const s = db.sessions.find(x => x.token === token);
   if (!s || s.expiresAt < Date.now() || s.role !== 'master') throw new Error('NAO_AUTORIZADO');
@@ -247,7 +247,7 @@ export function adminSetAppointmentStatus(db, token, id, status) {
   return appt;
 }
 
-// ---------- Master TX Studio (acima das empresas) ----------
+// ---------- Kora Master (acima das empresas) ----------
 // So a conta master chama estas funcoes. Empresa e cliente publico nao
 // enxergam o painel master nem sabem que ele existe nas suas telas.
 // Toda acao master fica registrada no auditLog (auditoria).

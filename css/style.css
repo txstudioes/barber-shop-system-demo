@@ -550,10 +550,21 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
   gap: 16px; flex-wrap: wrap; color: var(--faint); font-size: .85rem;
 }
 .sticky-cta {
-  position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 40;
+  position: fixed; left: 16px; right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40;
   background: var(--purple); color: var(--brand-on); text-align: center; font-weight: 800;
   padding: 16px; border-radius: 16px; text-decoration: none; box-shadow: var(--shadow);
   display: none;
+  transition: opacity .28s ease, transform .28s ease, visibility 0s linear 0s;
+}
+/* Ja chegou na secao de destino: some suave, sem clique e sem ocupar
+   espaco no fluxo (e fixo, entao nao gera pulo de layout). */
+.sticky-cta.cta-away {
+  opacity: 0; transform: translateY(18px); pointer-events: none;
+  visibility: hidden; transition: opacity .28s ease, transform .28s ease, visibility 0s linear .28s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sticky-cta, .sticky-cta.cta-away { transition: none; }
 }
 
 /* Master */

@@ -438,6 +438,58 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 .secure-note { display: flex; gap: 8px; align-items: center; color: var(--faint); font-size: .8rem; margin-top: 14px; }
 .secure-note svg { width: 15px; height: 15px; flex-shrink: 0; }
 
+/* Conta do cliente no passo final do agendamento */
+.account-gate { margin-top: 18px; }
+.account-intro {
+  color: var(--muted); font-size: .92rem; line-height: 1.5;
+  background: var(--purple-soft); border: 1px solid var(--purple-line);
+  border-radius: 14px; padding: 13px 15px;
+}
+.auth-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 16px;
+  background: var(--surface-2); border: 1px solid var(--border-2);
+  border-radius: 14px; padding: 6px;
+}
+.auth-tabs button {
+  margin: 0; padding: 12px 8px; border-radius: 10px; background: transparent;
+  color: var(--muted); border: 1px solid transparent; font-size: .92rem;
+}
+.auth-tabs button:hover { background: var(--surface-3); color: var(--text); }
+.auth-tabs button.sel {
+  background: var(--purple); border-color: var(--purple-2); color: #fff;
+  box-shadow: 0 6px 18px rgba(109, 40, 217, .4);
+}
+.logged-card {
+  display: flex; align-items: center; gap: 12px; margin-top: 16px;
+  background: var(--surface-2); border: 1px solid var(--purple-line);
+  border-radius: 16px; padding: 14px;
+}
+.logged-card .avatar { width: 46px; height: 46px; flex-shrink: 0; }
+.logged-card span:nth-child(2) { flex: 1; min-width: 0; }
+.logged-card strong, .logged-card small {
+  display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.logged-card small { color: var(--muted); }
+.logged-card button { margin: 0; padding: 9px 14px; }
+.booking-col input:disabled { opacity: .75; }
+.booking-col button#book:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.linklike {
+  margin: 14px 0 0; padding: 6px 0; background: transparent; border: 0;
+  color: var(--purple-2); font-size: .9rem; font-weight: 700; text-align: left;
+}
+.linklike:hover { background: transparent; color: #c4b5fd; text-decoration: underline; }
+.my-appointments { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 18px; }
+.my-appointments h4 { font-size: 1rem; margin-bottom: 12px; }
+.my-appt {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 14px; padding: 13px 14px; margin-top: 10px;
+}
+.my-appt span { min-width: 0; }
+.my-appt strong, .my-appt small { display: block; }
+.my-appt small { color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.my-appt button { margin: 0; padding: 9px 12px; flex-shrink: 0; }
+
 /* Secoes largas da vitrine */
 .promo-card {
   border: 1px solid var(--purple-line); border-radius: 20px; padding: 30px;
@@ -651,23 +703,6 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 }
 .split-submit:hover { background: linear-gradient(90deg, var(--purple-2), #a78bfa); }
 .split-hint { color: var(--faint); font-size: .88rem; margin-top: 16px; }
-.split-divider {
-  display: flex; align-items: center; gap: 14px; margin: 30px 0 16px;
-  color: var(--faint); font-size: .82rem; font-weight: 700;
-  letter-spacing: .08em; text-transform: uppercase;
-}
-.split-divider::before, .split-divider::after {
-  content: ''; flex: 1; height: 1px; background: var(--border);
-}
-.split-vitrines { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.split-vitrines a {
-  display: flex; flex-direction: column; gap: 4px; text-decoration: none;
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: 14px; padding: 14px; color: var(--text);
-}
-.split-vitrines a:hover { border-color: var(--purple-line); background: var(--purple-soft); }
-.split-vitrines strong { font-size: .92rem; line-height: 1.3; }
-.split-vitrines span { color: var(--purple-2); font-size: .85rem; font-weight: 700; }
 .split-master { text-align: center; margin-top: 22px; font-size: .9rem; }
 .split-master a { color: var(--faint); text-decoration: none; font-weight: 600; }
 .split-master a:hover { color: var(--purple-2); }
@@ -682,6 +717,5 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 @media (max-width: 560px) {
   .split-steps { display: none; }
   .split-brand-inner { padding: 38px 20px 30px; }
-  .split-vitrines { grid-template-columns: 1fr; }
   .split-form input, .split-submit { padding-top: 16px; padding-bottom: 16px; }
 }

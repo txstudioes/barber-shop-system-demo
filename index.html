@@ -3,62 +3,83 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kora</title>
-<link rel="stylesheet" href="css/style.css?v=20261214e">
+<title>Kora — Entrar</title>
+<meta name="description" content="Kora: agenda, vitrine e painel da sua empresa num lugar só. Entre com o e-mail e a senha da sua empresa.">
+<link rel="stylesheet" href="css/style.css?v=20261214f">
 </head>
 <body>
-<div class="login-page">
-  <div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
-  <div class="login-shell">
-    <div class="login-grid">
-      <section class="login-hero">
-        <div class="brand">Kora</div>
-        <h1>A agenda da sua empresa, com vitrine própria.</h1>
-        <p>Sistema de agendamento para empresas de serviços: o cliente agenda
-          pelo link da sua vitrine e você acompanha tudo no painel do dono.</p>
-        <div class="hero-points">
-          <span>Agendamento online</span><span>Vitrine editável</span>
-          <span>Clube de assinatura</span><span>Agenda por profissional</span>
-        </div>
-      </section>
-      <section class="card login-card">
-        <h2>Empresa</h2>
-        <p class="sub">Entre com o e-mail e a senha da sua empresa para abrir o painel do dono.</p>
-        <label>E-mail da empresa</label>
-        <input id="email" type="email" autocomplete="username" placeholder="dono@demo-a.local">
-        <label>Senha</label>
-        <input id="password" type="password" autocomplete="current-password">
-        <button id="loginBtn">Entrar na minha empresa</button>
-        <div class="msg" id="loginMsg"></div>
-        <p class="sub" style="margin-top:14px">Demonstração: dono@demo-a.local / demo-a-123
-          ou dono@demo-b.local / demo-b-123. Cada empresa só vê os próprios dados.</p>
-      </section>
+<main class="split">
+  <section class="split-brand" aria-label="Kora">
+    <div class="split-brand-inner">
+      <div class="brand">Kora</div>
+      <h1>Sua agenda, sua vitrine, seu negócio.</h1>
+      <p>O cliente agenda pelo link da sua vitrine e você acompanha tudo
+        no painel do dono, de qualquer lugar.</p>
+      <ol class="split-steps">
+        <li class="active"><span class="step-num">1</span> Entre na sua empresa</li>
+        <li><span class="step-num">2</span> Edite sua vitrine</li>
+        <li><span class="step-num">3</span> Receba agendamentos</li>
+      </ol>
     </div>
-    <section>
-      <h2>Sou cliente</h2>
+  </section>
+
+  <section class="split-form-wrap" aria-label="Entrar na Kora">
+    <div class="split-form">
+      <span class="demo-pill">DEMONSTRAÇÃO · dados fictícios</span>
+      <h2>Entrar na Kora</h2>
+      <p class="sub">Entre com o e-mail e a senha da sua empresa para abrir o painel do dono.</p>
+      <form id="loginForm" novalidate>
+        <label for="email">E-mail da empresa</label>
+        <input id="email" type="email" autocomplete="username" placeholder="dono@demo-a.local">
+        <label for="password">Senha</label>
+        <div class="password-wrap">
+          <input id="password" type="password" autocomplete="current-password" placeholder="Sua senha">
+          <button type="button" id="togglePassword" class="toggle-password"
+            aria-label="Mostrar senha" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+        <button id="loginBtn" type="submit" class="split-submit">Entrar na minha empresa</button>
+        <div class="msg" id="loginMsg" role="alert"></div>
+      </form>
+      <p class="split-hint">Demonstração: dono@demo-a.local / demo-a-123
+        ou dono@demo-b.local / demo-b-123. Cada empresa só vê os próprios dados.</p>
+
+      <div class="split-divider"><span>Sou cliente</span></div>
       <p class="sub">Cliente entra pelo link próprio da empresa, a vitrine dela.
-        Na demonstração, as empresas fictícias são:</p>
-      <div class="client-links">
-        <div class="card"><strong>Barbearia Demonstração A</strong>
-          <a class="btnlink" href="cliente.html?loja=demo-a">Abrir vitrine</a></div>
-        <div class="card"><strong>Salão de Beleza Demonstração B</strong>
-          <a class="btnlink" href="cliente.html?loja=demo-b">Abrir vitrine</a></div>
-        <div class="card"><strong>Barbearia RA (demonstração)</strong>
-          <a class="btnlink" href="cliente.html?loja=barbearia-ra">Abrir vitrine</a></div>
+        Na demonstração:</p>
+      <div class="split-vitrines">
+        <a href="cliente.html?loja=demo-a"><strong>Barbearia Demonstração A</strong><span>Abrir vitrine</span></a>
+        <a href="cliente.html?loja=demo-b"><strong>Salão de Beleza Demonstração B</strong><span>Abrir vitrine</span></a>
+        <a href="cliente.html?loja=barbearia-ra"><strong>Barbearia RA (demonstração)</strong><span>Abrir vitrine</span></a>
       </div>
-    </section>
-    <p class="page-foot">Kora</p>
-  </div>
-</div>
+      <p class="split-master"><a href="master.html">Acesso Kora Master</a></p>
+    </div>
+  </section>
+</main>
 
 <script type="module">
-import { login } from './js/core.js?v=20261214e';
-import { loadDb, saveDb } from './js/store.js?v=20261214e';
+import { login } from './js/core.js?v=20261214f';
+import { loadDb, saveDb } from './js/store.js?v=20261214f';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
 
-$('loginBtn').onclick = async () => {
+$('togglePassword').onclick = () => {
+  const input = $('password');
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  $('togglePassword').setAttribute('aria-pressed', String(show));
+  $('togglePassword').setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+  input.focus();
+};
+
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
   const res = await login(db, $('email').value, $('password').value);
   const m = $('loginMsg');
   if (!res.ok) { m.textContent = res.error; m.className = 'msg err'; return; }

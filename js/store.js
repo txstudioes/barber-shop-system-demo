@@ -1,7 +1,7 @@
 // Persistencia local da DEMONSTRACAO (dados ficticios no navegador).
 // Em producao, esta camada e trocada pelo banco com RLS (ver sql/schema.sql);
 // as regras de isolamento continuam as mesmas, reforcadas no banco.
-import { seedDemo, hashPassword } from './core.js?v=20261214c';
+import { seedDemo, hashPassword } from './core.js?v=20261214d';
 
 const KEY = 'kora-demo-v2';
 
@@ -23,6 +23,12 @@ async function migrate(db) {
     if (!shop.slug) shop.slug = shop.id.replace(/^shop_/, '').replace(/_/g, '-');
     if (shop.whatsapp === undefined) shop.whatsapp = '';
     if (shop.active === undefined) shop.active = true;
+    // Remodelacao 14/12/2026: campos da vitrine editavel pelo dono.
+    // Empresa antiga ganha padrao vazio, sem apagar o que ja existia.
+    for (const f of ['segment', 'city', 'description', 'promoTitle', 'promoText', 'instagram', 'coverImage', 'logoImage']) {
+      if (shop[f] === undefined) shop[f] = '';
+    }
+    if (!Array.isArray(shop.units)) shop.units = [];
   }
   if (!(db.users || []).some(u => u.role === 'master')) {
     // Conta master ficticia de demonstracao (ver README). Sem credencial real.
@@ -54,6 +60,14 @@ async function migrate(db) {
     shopRA = {
       id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)',
       slug: 'barbearia-ra', whatsapp: '', active: true, ownerId: ownerRA.id,
+      segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '',
+      description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
+      promoTitle: '', promoText: '',
+      units: [
+        { name: 'Torre (demonstração)', address: '' },
+        { name: 'Cordeiro (demonstração)', address: '' },
+        { name: 'Madalena (demonstração)', address: '' },
+      ],
     };
     db.shops.push(shopRA);
   }

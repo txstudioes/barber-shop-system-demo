@@ -48,9 +48,31 @@ export async function seedDemo() {
   const ownerRA = await mkUser('rodrigo@barbeariara.demo', 'ra-kora-742', 'owner');
   // slug = link proprio da empresa para clientes (cliente.html?loja=<slug>).
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
-  const shopA = { id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, ownerId: ownerA.id };
-  const shopB = { id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, ownerId: ownerB.id };
-  const shopRA = { id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, ownerId: ownerRA.id };
+  const shopA = {
+    id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, ownerId: ownerA.id,
+    segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '',
+    description: 'Barbearia de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
+    promoTitle: '', promoText: '',
+    units: [{ name: 'Unidade Demonstração', address: 'Endereço de demonstração' }],
+  };
+  const shopB = {
+    id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, ownerId: ownerB.id,
+    segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', logoImage: '',
+    description: 'Salão de beleza de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
+    promoTitle: '', promoText: '',
+    units: [{ name: 'Unidade Demonstração', address: 'Endereço de demonstração' }],
+  };
+  const shopRA = {
+    id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, ownerId: ownerRA.id,
+    segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '',
+    description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
+    promoTitle: '', promoText: '',
+    units: [
+      { name: 'Torre (demonstração)', address: '' },
+      { name: 'Cordeiro (demonstração)', address: '' },
+      { name: 'Madalena (demonstração)', address: '' },
+    ],
+  };
   const hours = () => [0, 1, 2, 3, 4, 5, 6].map(d => ({
     weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00',
   }));
@@ -169,29 +191,84 @@ export function adminBarberAgenda(db, token, barberId) {
     .sort((x, y) => `${x.date}${x.time}`.localeCompare(`${y.date}${y.time}`));
 }
 
-// Dados da propria empresa, incluindo o link do cliente.
+// ---------- Vitrine da empresa (o que o cliente ve) ----------
+// Tudo que aparece na pagina do cliente sai destes campos, editados pelo
+// dono na janela da empresa, aba Vitrine. Empresa antiga (sem os campos)
+// recebe padrao vazio na migracao e aqui, sem apagar nada.
+export const VITRINE_TEXT_FIELDS = [
+  'segment', 'city', 'description', 'promoTitle', 'promoText',
+];
+
+export function vitrineOf(shop) {
+  return {
+    segment: shop.segment || '',
+    city: shop.city || '',
+    description: shop.description || '',
+    promoTitle: shop.promoTitle || '',
+    promoText: shop.promoText || '',
+    instagram: shop.instagram || '',
+    coverImage: shop.coverImage || '',
+    logoImage: shop.logoImage || '',
+    units: Array.isArray(shop.units)
+      ? shop.units.map(u => ({ name: u.name || '', address: u.address || '' }))
+      : [],
+  };
+}
+
+// Imagem da vitrine: so foto de verdade (data:image raster da demonstracao
+// local ou URL https na versao com banco). SVG/javascript: barrados (XSS).
+export function isSafeImage(value) {
+  const v = String(value || '').trim();
+  if (!v) return true;
+  if (v.length > 1_600_000) return false;
+  return /^data:image\/(png|jpeg|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(v)
+    || /^https:\/\/[^\s"'<>]+$/i.test(v);
+}
+
+// Instagram: aceita @usuario, usuario ou URL; guarda so o usuario.
+export function normalizeInstagram(value) {
+  let v = String(value || '').trim();
+  if (!v) return '';
+  v = v.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').split(/[/?#]/)[0];
+  return /^[a-z0-9._]{1,30}$/i.test(v) ? v.toLowerCase() : null;
+}
+
+function sanitizeUnits(units) {
+  if (!Array.isArray(units)) throw new Error('UNIDADES_INVALIDAS');
+  return units.slice(0, 10)
+    .map(u => ({
+      name: String(u?.name || '').trim().slice(0, 80),
+      address: String(u?.address || '').trim().slice(0, 200),
+    }))
+    .filter(u => u.name || u.address);
+}
+
+// Dados da propria empresa, incluindo vitrine e link do cliente.
 export function adminShop(db, token) {
   const s = requireSession(db, token);
   const shop = db.shops.find(x => x.id === s.shopId);
   if (!shop) throw new Error('NAO_ENCONTRADO');
   return {
     id: shop.id, name: shop.name, slug: shop.slug, whatsapp: shop.whatsapp || '',
+    ...vitrineOf(shop),
     clientPath: `cliente.html?loja=${encodeURIComponent(shop.slug)}`,
   };
 }
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-// Dono edita a propria empresa: nome, link (slug) e WhatsApp da loja.
+// Dono edita TUDO da propria empresa num lugar so: nome, link, WhatsApp e
+// a vitrine inteira (descricao, capa, logo, promocao, unidades, Instagram).
 // Nunca alcanca outra empresa: o alvo vem sempre da sessao.
-export function adminUpdateShop(db, token, { name, slug, whatsapp } = {}) {
+export function adminUpdateShop(db, token, fields = {}) {
   const s = requireSession(db, token);
   const shop = db.shops.find(x => x.id === s.shopId);
   if (!shop) throw new Error('NAO_ENCONTRADO');
+  const { name, slug, whatsapp, instagram, coverImage, logoImage, units } = fields;
   if (name !== undefined) {
     const n = String(name).trim();
     if (n.length < 2) throw new Error('NOME_INVALIDO');
-    shop.name = n;
+    shop.name = n.slice(0, 80);
   }
   if (slug !== undefined) {
     const sl = String(slug).trim().toLowerCase();
@@ -204,6 +281,23 @@ export function adminUpdateShop(db, token, { name, slug, whatsapp } = {}) {
     if (digits && (digits.length < 10 || digits.length > 13)) throw new Error('WHATSAPP_INVALIDO');
     shop.whatsapp = digits;
   }
+  for (const f of VITRINE_TEXT_FIELDS) {
+    if (fields[f] !== undefined) shop[f] = String(fields[f]).trim().slice(0, f === 'description' ? 600 : 160);
+  }
+  if (instagram !== undefined) {
+    const ig = normalizeInstagram(instagram);
+    if (ig === null) throw new Error('INSTAGRAM_INVALIDO');
+    shop.instagram = ig;
+  }
+  if (coverImage !== undefined) {
+    if (!isSafeImage(coverImage)) throw new Error('IMAGEM_INVALIDA');
+    shop.coverImage = String(coverImage).trim();
+  }
+  if (logoImage !== undefined) {
+    if (!isSafeImage(logoImage)) throw new Error('IMAGEM_INVALIDA');
+    shop.logoImage = String(logoImage).trim();
+  }
+  if (units !== undefined) shop.units = sanitizeUnits(units);
   return adminShop(db, token);
 }
 
@@ -307,7 +401,11 @@ export async function masterCreateShop(db, token, { name, slug, ownerEmail, owne
     id: uid('usr'), email, role: 'owner', salt,
     passwordHash: await hashPassword(password, salt),
   };
-  const shop = { id: uid('shop'), name: n, slug: sl, whatsapp: digits, active: true, ownerId: owner.id };
+  const shop = {
+    id: uid('shop'), name: n, slug: sl, whatsapp: digits, active: true, ownerId: owner.id,
+    segment: '', city: '', instagram: '', coverImage: '', logoImage: '',
+    description: '', promoTitle: '', promoText: '', units: [],
+  };
   db.users.push(owner);
   db.shops.push(shop);
   for (let d = 0; d <= 6; d++) {
@@ -361,6 +459,10 @@ export function publicShop(db, shopId) {
     id: shop.id,
     name: shop.name,
     slug: shop.slug,
+    ...vitrineOf(shop),
+    // WhatsApp da LOJA e contato publico que o proprio dono cadastrou
+    // para a vitrine. Telefone de CLIENTE nunca entra aqui.
+    whatsapp: String(shop.whatsapp || '').replace(/\D/g, ''),
     hasWhatsapp: Boolean(String(shop.whatsapp || '').replace(/\D/g, '')),
     barbers: db.barbers.filter(b => b.shopId === shopId && b.active).map(b => ({ id: b.id, name: b.name })),
     services: db.services.filter(s => s.shopId === shopId && s.active)
@@ -376,6 +478,72 @@ export function publicShopBySlug(db, slug) {
   const shop = db.shops.find(s => s.slug === String(slug || '').trim().toLowerCase());
   if (!shop) throw new Error('NAO_ENCONTRADO');
   return publicShop(db, shop.id);
+}
+
+// ---------- SEO por empresa (skill seo-tx) ----------
+// Titulo unico (negocio + servico + cidade), meta description ate 160
+// caracteres com chamada para acao, Open Graph completo e schema
+// LocalBusiness so com dados que o dono cadastrou na vitrine (dado nao
+// confirmado nao entra). Na demonstracao estatica a pagina monta isso no
+// navegador; na versao com banco/dominio, o servidor gera o mesmo conteudo
+// no HTML de cada empresa, para Google e WhatsApp lerem sem JavaScript.
+const SCHEMA_TYPE_BY_SEGMENT = [
+  [/barbearia|barber/i, 'BarberShop'],
+  [/sal[aã]o|cabelo|beleza/i, 'HairSalon'],
+  [/est[eé]tica|spa/i, 'BeautySalon'],
+  [/pet|veterin/i, 'PetStore'],
+  [/cl[ií]nica|odonto|sa[uú]de/i, 'MedicalClinic'],
+  [/tatuagem|tattoo|piercing/i, 'TattooParlor'],
+];
+const SCHEMA_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+export function buildSeo(pub, pageUrl = '') {
+  const serviceNames = (pub.services || []).map(s => s.name.replace(/\s*\(demonstração\)\s*/gi, '').trim());
+  const mainService = serviceNames[0] || 'Agendamento online';
+  const place = pub.city ? ` em ${pub.city}` : '';
+  const title = `${pub.name} | ${mainService}${place}`;
+  const baseDesc = pub.description
+    || `${pub.name}: ${serviceNames.slice(0, 3).join(', ') || 'serviços com horário marcado'}${place}.`;
+  let description = `${baseDesc.replace(/\s+/g, ' ').trim()} Agende seu horário online.`;
+  if (description.length > 160) description = `${description.slice(0, 157).trimEnd()}...`;
+  const image = /^https:\/\//i.test(pub.coverImage || '') ? pub.coverImage : '';
+  const schemaType = SCHEMA_TYPE_BY_SEGMENT.find(([re]) => re.test(pub.segment || ''))?.[1] || 'LocalBusiness';
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': schemaType,
+    name: pub.name,
+    description: baseDesc,
+    url: pageUrl || undefined,
+    image: image || undefined,
+    telephone: pub.whatsapp ? `+${pub.whatsapp.length <= 11 ? '55' : ''}${pub.whatsapp}` : undefined,
+    sameAs: pub.instagram ? [`https://www.instagram.com/${pub.instagram}/`] : undefined,
+    address: pub.units?.[0]?.address
+      ? { '@type': 'PostalAddress', streetAddress: pub.units[0].address, addressLocality: pub.city || undefined }
+      : undefined,
+    openingHoursSpecification: (pub.hours || [])
+      .filter(h => h.open && h.close)
+      .map(h => ({
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: SCHEMA_DAYS[h.weekday], opens: h.open, closes: h.close,
+      })),
+    makesOffer: serviceNames.map(name => ({
+      '@type': 'Offer', itemOffered: { '@type': 'Service', name },
+    })),
+  };
+  return {
+    title,
+    description,
+    canonical: pageUrl,
+    og: {
+      'og:title': title,
+      'og:description': description,
+      'og:type': 'website',
+      'og:url': pageUrl,
+      'og:image': image,
+      'og:locale': 'pt_BR',
+    },
+    schema,
+  };
 }
 
 // Link wa.me com resumo pre-preenchido para o WhatsApp da loja.

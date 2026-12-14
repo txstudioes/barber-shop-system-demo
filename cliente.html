@@ -13,7 +13,7 @@
 <meta property="og:description" content="Agende seu horário online.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<link rel="stylesheet" href="css/style.css?v=20261214f">
+<link rel="stylesheet" href="css/style.css?v=20261214g">
 </head>
 <body>
 <div class="vitrine-page" id="page"></div>
@@ -22,8 +22,10 @@
 <script type="module">
 import {
   publicShopBySlug, publicAvailability, publicBook, buildSeo, escapeHtml,
-} from './js/core.js?v=20261214f';
-import { loadDb, saveDb } from './js/store.js?v=20261214f';
+  registerCustomer, loginCustomer, customerProfile, customerAppointments,
+  cancelCustomerAppointment, logout,
+} from './js/core.js?v=20261214g';
+import { loadDb, saveDb } from './js/store.js?v=20261214g';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -180,14 +182,50 @@ $('page').innerHTML = `
           <div class="booking-col">
             <h3>${ICONS.check} Resumo do agendamento</h3>
             <div class="summary-lines" id="summaryLines"></div>
-            <label for="clientName">Seu nome</label>
-            <input id="clientName" autocomplete="name" placeholder="Nome completo">
-            <label for="clientPhone">Seu telefone (WhatsApp)</label>
-            <input id="clientPhone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000">
-            <button id="book">Confirmar agendamento</button>
-            <div class="msg" id="msg" role="status"></div>
-            <div id="whatsArea"></div>
-            <p class="secure-note">${ICONS.lock} Seus dados ficam só com a empresa, para o seu agendamento.</p>
+
+            <!-- Login do cliente so aparece depois de escolher e confirmar
+                 dia/horario. Antes disso, a vitrine inteira e livre. -->
+            <div class="account-gate">
+              <p class="account-intro" id="accountIntro"></p>
+
+              <div id="authArea" class="hidden">
+                <div class="auth-tabs" role="tablist" aria-label="Conta de cliente">
+                  <button type="button" role="tab" data-auth-mode="login">Já tenho conta</button>
+                  <button type="button" role="tab" data-auth-mode="register">Criar conta</button>
+                </div>
+                <div id="registerFields">
+                  <label for="regName">Seu nome</label>
+                  <input id="regName" autocomplete="name" placeholder="Nome completo">
+                  <label for="regPhone">Seu WhatsApp</label>
+                  <input id="regPhone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000">
+                </div>
+                <label for="authEmail">E-mail</label>
+                <input id="authEmail" type="email" autocomplete="email" placeholder="voce@email.com">
+                <label for="authPassword">Senha</label>
+                <input id="authPassword" type="password" autocomplete="current-password" placeholder="Sua senha">
+              </div>
+
+              <div id="loggedArea" class="hidden">
+                <div class="logged-card">
+                  <span class="avatar" id="loggedInitials"></span>
+                  <span><strong id="loggedName"></strong><small id="loggedEmail"></small></span>
+                  <button type="button" class="ghost" id="customerLogout">Sair</button>
+                </div>
+                <label for="clientName">Seu nome</label>
+                <input id="clientName" autocomplete="name" disabled>
+                <label for="clientPhone">Seu WhatsApp</label>
+                <input id="clientPhone" inputmode="tel" autocomplete="tel" disabled>
+              </div>
+
+              <button id="book">Escolha um horário</button>
+              <div class="msg" id="msg" role="status"></div>
+              <div id="whatsArea"></div>
+              <button type="button" class="linklike" id="showAuth">
+                Já é cliente? Entrar para ver meus agendamentos
+              </button>
+              <div id="myAppointments"></div>
+              <p class="secure-note">${ICONS.lock} Seus dados ficam só com a empresa, para o seu agendamento.</p>
+            </div>
           </div>
         </div>
       </div>
@@ -327,6 +365,130 @@ const dateLabel = iso => {
 
 function show(text, kind) { const m = $('msg'); m.textContent = text; m.className = `msg ${kind}`; }
 
+// ---- Conta do cliente (so no passo final) ----
+const CUSTOMER_TOKEN_KEY = 'kora-customer-token';
+let customerToken = localStorage.getItem(CUSTOMER_TOKEN_KEY);
+let customer = null;
+try { customer = customerToken ? customerProfile(db, customerToken) : null; }
+catch { customerToken = null; localStorage.removeItem(CUSTOMER_TOKEN_KEY); }
+let authRevealed = false;
+let authMode = 'register';
+let authIntent = 'booking'; // 'booking' confirma agendamento; 'view' so entra
+
+function resetGate() {
+  if (customer) return;
+  authRevealed = false;
+  authIntent = 'booking';
+  renderAccount();
+}
+
+function renderAccount() {
+  $('authArea').classList.toggle('hidden', !authRevealed || Boolean(customer));
+  $('loggedArea').classList.toggle('hidden', !customer);
+  $('showAuth').classList.toggle('hidden', authRevealed || Boolean(customer));
+  $('registerFields').classList.toggle('hidden', authMode !== 'register');
+  document.querySelectorAll('[data-auth-mode]').forEach(el => {
+    const active = el.dataset.authMode === authMode;
+    el.classList.toggle('sel', active);
+    el.setAttribute('aria-selected', String(active));
+  });
+  $('authPassword').autocomplete = authMode === 'register' ? 'new-password' : 'current-password';
+  if (customer) {
+    $('accountIntro').textContent = 'Você está logado. Confira o resumo e confirme seu agendamento.';
+    $('loggedInitials').textContent = initials(customer.name);
+    $('loggedName').textContent = customer.name;
+    $('loggedEmail').textContent = customer.email;
+    $('clientName').value = customer.name;
+    $('clientPhone').value = customer.phone;
+  } else if (authRevealed && authIntent === 'booking') {
+    $('accountIntro').textContent = 'Falta só entrar ou criar sua conta de cliente para confirmar.';
+  } else if (authRevealed) {
+    $('accountIntro').textContent = 'Entre na sua conta de cliente para ver seus agendamentos nesta empresa.';
+  } else {
+    $('accountIntro').textContent = 'Veja tudo e escolha com calma: você só entra ou cria conta depois de confirmar o dia e o horário.';
+  }
+  updateBookButton();
+}
+
+function updateBookButton() {
+  const btn = $('book');
+  if (!customer && authRevealed && authIntent === 'view') {
+    btn.disabled = false;
+    btn.textContent = authMode === 'register' ? 'Criar conta' : 'Entrar';
+    return;
+  }
+  if (!selectedServiceId || !selectedBarberId || !selectedTime) {
+    btn.disabled = true;
+    btn.textContent = 'Escolha um horário';
+    return;
+  }
+  btn.disabled = false;
+  if (customer) btn.textContent = 'Confirmar agendamento';
+  else if (!authRevealed) btn.textContent = 'Confirmar dia e horário';
+  else btn.textContent = authMode === 'register'
+    ? 'Criar conta e confirmar' : 'Entrar e confirmar';
+}
+
+function renderMyAppointments() {
+  const area = $('myAppointments');
+  if (!customer) { area.innerHTML = ''; return; }
+  const mine = customerAppointments(db, customerToken, pub.id)
+    .filter(a => a.date >= isoLocal(today));
+  area.innerHTML = `<div class="my-appointments">
+    <h4>Meus agendamentos</h4>
+    ${mine.length ? mine.map(a => `
+      <div class="my-appt">
+        <span><strong>${clean(a.serviceName)}</strong>
+          <small>${escapeHtml(dateLabel(a.date))} às ${escapeHtml(a.time)} · ${escapeHtml(a.barberName)}</small>
+          <small>${a.status === 'cancelado' ? 'Cancelado' : 'Confirmado'}</small></span>
+        ${a.status === 'confirmado'
+          ? `<button type="button" class="ghost danger" data-cancel-appt="${a.id}">Cancelar</button>` : ''}
+      </div>`).join('')
+      : '<p class="sub">Você ainda não tem agendamento nesta empresa.</p>'}
+  </div>`;
+  area.querySelectorAll('[data-cancel-appt]').forEach(el => el.onclick = () => {
+    try {
+      cancelCustomerAppointment(db, customerToken, el.dataset.cancelAppt);
+      saveDb(db);
+      show('Agendamento cancelado. O horário foi liberado.', 'ok');
+      renderBooking();
+      renderMyAppointments();
+    } catch {
+      show('Não foi possível cancelar esse agendamento.', 'err');
+    }
+  });
+}
+
+document.querySelectorAll('[data-auth-mode]').forEach(el => el.onclick = () => {
+  authMode = el.dataset.authMode;
+  renderAccount();
+});
+$('showAuth').onclick = () => {
+  authIntent = 'view';
+  authMode = 'login';
+  authRevealed = true;
+  renderAccount();
+  $('authEmail').focus();
+};
+$('customerLogout').onclick = () => {
+  logout(db, customerToken);
+  saveDb(db);
+  customer = null;
+  customerToken = null;
+  localStorage.removeItem(CUSTOMER_TOKEN_KEY);
+  authRevealed = false;
+  authIntent = 'booking';
+  $('whatsArea').innerHTML = '';
+  renderAccount();
+  renderMyAppointments();
+  show('Você saiu da sua conta de cliente.', 'ok');
+};
+['regName', 'regPhone', 'authEmail', 'authPassword'].forEach(id => {
+  $(id).addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); $('book').click(); }
+  });
+});
+
 function renderSteps() {
   const steps = [
     ['Serviço', 'Escolha o serviço', Boolean(selectedServiceId)],
@@ -360,10 +522,10 @@ function renderPicks() {
     </button>`).join('')
     : '<div class="empty"><strong>Equipe em breve</strong></div>';
   $('serviceList').querySelectorAll('[data-service]').forEach(el => el.onclick = () => {
-    selectedServiceId = el.dataset.service; selectedTime = null; renderBooking();
+    selectedServiceId = el.dataset.service; selectedTime = null; resetGate(); renderBooking();
   });
   $('barberList').querySelectorAll('[data-barber]').forEach(el => el.onclick = () => {
-    selectedBarberId = el.dataset.barber; selectedTime = null; renderBooking();
+    selectedBarberId = el.dataset.barber; selectedTime = null; resetGate(); renderBooking();
   });
 }
 
@@ -393,7 +555,7 @@ function renderCalendar() {
   $('calPrev').onclick = () => { cursor = new Date(year, month - 1, 1); renderCalendar(); };
   $('calNext').onclick = () => { cursor = new Date(year, month + 1, 1); renderCalendar(); };
   $('calendarArea').querySelectorAll('[data-day]').forEach(el => el.onclick = () => {
-    selectedDate = el.dataset.day; selectedTime = null; renderBooking();
+    selectedDate = el.dataset.day; selectedTime = null; resetGate(); renderBooking();
   });
 }
 
@@ -407,7 +569,7 @@ function renderSlots() {
     ? slots.map(t => `<button type="button" class="slot${t === selectedTime ? ' sel' : ''}" data-t="${t}">${t}</button>`).join('')
     : '<small>Nenhum horário livre nesse dia. Tente outra data.</small>';
   $('slots').querySelectorAll('[data-t]').forEach(el => el.onclick = () => {
-    selectedTime = el.dataset.t; renderBooking();
+    selectedTime = el.dataset.t; resetGate(); renderBooking();
   });
 }
 
@@ -430,27 +592,72 @@ function renderBooking() {
   renderCalendar();
   renderSlots();
   renderSummary();
+  updateBookButton();
 }
 
 // Atalhos das secoes: selecionar e subir para o agendamento.
 document.querySelectorAll('[data-pick-service]').forEach(el => el.addEventListener('click', () => {
-  selectedServiceId = el.dataset.pickService; selectedTime = null; renderBooking();
+  selectedServiceId = el.dataset.pickService; selectedTime = null; resetGate(); renderBooking();
 }));
 document.querySelectorAll('[data-pick-barber]').forEach(el => el.addEventListener('click', () => {
-  selectedBarberId = el.dataset.pickBarber; selectedTime = null; renderBooking();
+  selectedBarberId = el.dataset.pickBarber; selectedTime = null; resetGate(); renderBooking();
   document.getElementById('agendar').scrollIntoView({ behavior: 'smooth' });
 }));
 
-$('book').onclick = () => {
+$('book').onclick = async () => {
+  // Entrar so para ver os proprios agendamentos (sem agendar agora).
+  if (!customer && authRevealed && authIntent === 'view') {
+    const res = authMode === 'register'
+      ? await registerCustomer(db, {
+          name: $('regName').value, phone: $('regPhone').value,
+          email: $('authEmail').value, password: $('authPassword').value,
+        })
+      : await loginCustomer(db, $('authEmail').value, $('authPassword').value);
+    if (!res.ok) return show(res.error, 'err');
+    customerToken = res.token;
+    customer = res.customer;
+    localStorage.setItem(CUSTOMER_TOKEN_KEY, customerToken);
+    saveDb(db);
+    authRevealed = false;
+    renderAccount();
+    renderMyAppointments();
+    return show(`Olá, ${customer.name.split(' ')[0]}! Você entrou na sua conta.`, 'ok');
+  }
+
   if (!selectedServiceId || !selectedBarberId) return show('Escolha o serviço e o profissional.', 'err');
   if (!selectedTime) return show('Escolha um horário livre.', 'err');
+
+  // Dia/horario confirmados: agora sim aparece o login do cliente.
+  if (!customer && !authRevealed) {
+    authIntent = 'booking';
+    authRevealed = true;
+    renderAccount();
+    show('Horário escolhido! Entre ou crie sua conta para confirmar o agendamento.', 'ok');
+    $(authMode === 'register' ? 'regName' : 'authEmail').focus();
+    return;
+  }
+
+  if (!customer) {
+    const res = authMode === 'register'
+      ? await registerCustomer(db, {
+          name: $('regName').value, phone: $('regPhone').value,
+          email: $('authEmail').value, password: $('authPassword').value,
+        })
+      : await loginCustomer(db, $('authEmail').value, $('authPassword').value);
+    if (!res.ok) return show(res.error, 'err');
+    customerToken = res.token;
+    customer = res.customer;
+    localStorage.setItem(CUSTOMER_TOKEN_KEY, customerToken);
+    authRevealed = false;
+    renderAccount();
+  }
+
   const res = publicBook(db, {
     shopId: pub.id, barberId: selectedBarberId, serviceId: selectedServiceId,
-    date: selectedDate, time: selectedTime,
-    clientName: $('clientName').value, clientPhone: $('clientPhone').value,
+    date: selectedDate, time: selectedTime, customerToken,
   });
-  if (!res.ok) { renderSlots(); return show(res.error, 'err'); }
   saveDb(db);
+  if (!res.ok) { renderSlots(); updateBookButton(); return show(res.error, 'err'); }
   const s = res.summary;
   show(`Agendado! ${s.serviceName.replace(/\s*\(demonstração\)\s*/gi, '')} com ${s.barberName}, `
     + `${s.date.split('-').reverse().join('/')} às ${s.time}. Te esperamos!`, 'ok');
@@ -460,9 +667,12 @@ $('book').onclick = () => {
     : '';
   selectedTime = null;
   renderBooking();
+  renderMyAppointments();
 };
 
+renderAccount();
 renderBooking();
+renderMyAppointments();
 </script>
 </body>
 </html>

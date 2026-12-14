@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora — Entrar</title>
 <meta name="description" content="Kora: agenda, vitrine e painel da sua empresa num lugar só. Entre com o e-mail e a senha da sua empresa.">
-<link rel="stylesheet" href="css/style.css?v=20261214f">
+<link rel="stylesheet" href="css/style.css?v=20261214g">
 </head>
 <body>
 <main class="split">
@@ -49,22 +49,14 @@
       <p class="split-hint">Demonstração: dono@demo-a.local / demo-a-123
         ou dono@demo-b.local / demo-b-123. Cada empresa só vê os próprios dados.</p>
 
-      <div class="split-divider"><span>Sou cliente</span></div>
-      <p class="sub">Cliente entra pelo link próprio da empresa, a vitrine dela.
-        Na demonstração:</p>
-      <div class="split-vitrines">
-        <a href="cliente.html?loja=demo-a"><strong>Barbearia Demonstração A</strong><span>Abrir vitrine</span></a>
-        <a href="cliente.html?loja=demo-b"><strong>Salão de Beleza Demonstração B</strong><span>Abrir vitrine</span></a>
-        <a href="cliente.html?loja=barbearia-ra"><strong>Barbearia RA (demonstração)</strong><span>Abrir vitrine</span></a>
-      </div>
       <p class="split-master"><a href="master.html">Acesso Kora Master</a></p>
     </div>
   </section>
 </main>
 
 <script type="module">
-import { login } from './js/core.js?v=20261214f';
-import { loadDb, saveDb } from './js/store.js?v=20261214f';
+import { login } from './js/core.js?v=20261214g';
+import { loadDb, saveDb } from './js/store.js?v=20261214g';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();

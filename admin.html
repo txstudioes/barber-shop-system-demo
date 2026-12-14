@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261214h">
+<link rel="stylesheet" href="css/style.css?v=20261214i">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -41,6 +41,7 @@
       <button data-tab="overview" class="sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>Visão geral</button>
       <button data-tab="vitrine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>Vitrine</button>
       <button data-tab="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Agenda</button>
+      <button data-tab="products" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Produtos</button>
       <button data-tab="services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>Serviços</button>
       <button data-tab="barbers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Profissionais</button>
       <button data-tab="club"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Clube</button>
@@ -75,9 +76,9 @@
 <script type="module">
 import {
   login, logout, adminList, adminUpsert, adminDelete, adminSetHours,
-  adminSetAppointmentStatus, adminBarberAgenda, adminShop, adminUpdateShop, escapeHtml,
-} from './js/core.js?v=20261214h';
-import { loadDb, saveDb } from './js/store.js?v=20261214h';
+  adminSetAppointmentStatus, adminBarberAgenda, adminShop, adminUpdateShop, escapeHtml, formatBRL,
+} from './js/core.js?v=20261214i';
+import { loadDb, saveDb } from './js/store.js?v=20261214i';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
@@ -90,6 +91,7 @@ const AREAS = {
   vitrine: ['Vitrine', 'Editar tudo que o cliente vê'],
   agenda: ['Agenda', 'Agendamentos por profissional'],
   services: ['Serviços', 'O que a sua empresa oferece'],
+  products: ['Produtos', 'Catálogo da sua loja: foto, preço e disponibilidade'],
   barbers: ['Profissionais', 'Quem atende na sua empresa'],
   club: ['Clube/Assinatura', 'Planos e assinantes'],
   clients: ['Clientes', 'Nome e telefone de quem agenda'],
@@ -107,6 +109,17 @@ function enterPanel() {
   $('shopName').textContent = shop.name;
   $('shopAvatar').textContent = (shop.name || 'K').trim().charAt(0).toUpperCase();
   $('openVitrine').href = shop.clientPath;
+  // Loja (catalogo) nao agenda: menu troca Agenda/Servicos/Profissionais/
+  // Clube/Horarios por Produtos. Empresa de servico nao ve Produtos.
+  const catalog = shop.mode === 'catalogo';
+  document.querySelectorAll('#sideNav button').forEach(btn => {
+    const tab = btn.dataset.tab;
+    btn.classList.toggle('hidden', catalog
+      ? ['agenda', 'services', 'barbers', 'club', 'hours'].includes(tab)
+      : tab === 'products');
+  });
+  if (catalog && ['agenda', 'services', 'barbers', 'club', 'hours'].includes(currentTab)) currentTab = 'overview';
+  if (!catalog && currentTab === 'products') currentTab = 'overview';
   const warning = shop.subscription?.warning || '';
   $('subscriptionBanner').textContent = warning;
   $('subscriptionBanner').classList.toggle('hidden', !warning);
@@ -248,6 +261,7 @@ function isoLocal(d) {
 
 function renderOverview(body) {
   const shop = adminShop(db, token);
+  if (shop.mode === 'catalogo') return renderOverviewCatalog(body, shop);
   const appts = adminList(db, token, 'appointments');
   const clients = adminList(db, token, 'clients');
   const barbers = adminList(db, token, 'barbers').filter(b => b.active);
@@ -331,6 +345,155 @@ function renderOverview(body) {
   body.querySelectorAll('[data-goto]').forEach(el => el.onclick = () => goTab(el.dataset.goto));
 }
 
+// Visao geral da loja (catalogo): produtos, disponiveis e esgotados,
+// calculados do catalogo real da empresa logada.
+function renderOverviewCatalog(body, shop) {
+  const products = adminList(db, token, 'products');
+  const available = products.filter(p => p.available !== false);
+  const soldOut = products.filter(p => p.available === false);
+  const clients = adminList(db, token, 'clients');
+  const stat = (label, value, note, highlight = false) => `
+    <article class="stat-card${highlight ? ' highlight' : ''}">
+      <span class="stat-label">${label}</span>
+      <span class="stat-value">${value}</span>
+      <span class="stat-note">${note}</span>
+    </article>`;
+  body.innerHTML = `
+    <div class="stat-grid">
+      ${stat('Produtos no catálogo', products.length, 'na vitrine da loja', true)}
+      ${stat('Disponíveis', available.length, 'prontos para pedir')}
+      ${stat('Esgotados', soldOut.length, 'marcados na vitrine')}
+      ${stat('Clientes', clients.length, 'cadastrados na sua empresa')}
+    </div>
+    <div class="overview-grid">
+      <div class="overview-col">
+        <section class="card">
+          <div class="section-head"><h2>Produtos em destaque</h2>
+            <button class="ghost" data-goto="products">Ver catálogo</button></div>
+          ${products.length ? products.slice(0, 6).map(p => `
+            <div class="row"><div class="person-row">
+              ${p.photoUrl ? `<img class="thumb thumb-logo" src="${escapeHtml(p.photoUrl)}" alt="">`
+                : `<span class="avatar">${escapeHtml(initials(p.name))}</span>`}
+              <span class="who"><strong>${escapeHtml(p.name)}</strong>
+              <small>${formatBRL(p.priceCents)} · ${p.available === false ? 'Esgotado' : 'Disponível'}</small></span></div></div>`).join('')
+            : '<div class="empty"><strong>Nenhum produto ainda</strong>Cadastre o primeiro na aba Produtos.</div>'}
+        </section>
+      </div>
+      <div class="overview-col">
+        <section class="vitrine-cta">
+          <h2>Sua vitrine está no ar</h2>
+          <p>É o link do catálogo que a cliente usa para ver os produtos e
+            pedir pelo WhatsApp. Coloque na bio do Instagram.</p>
+          <a class="btnlink" href="${escapeHtml(shop.clientPath)}" target="_blank" rel="noopener">Abrir minha vitrine</a>
+        </section>
+        <section class="card">
+          <h2>Como funciona</h2>
+          <p class="sub">A cliente monta o carrinho na vitrine e o pedido chega
+            pronto no WhatsApp da loja, com itens e total. Você edita foto,
+            preço e disponibilidade na aba Produtos.</p>
+        </section>
+      </div>
+    </div>`;
+  body.querySelectorAll('[data-goto]').forEach(el => el.onclick = () => goTab(el.dataset.goto));
+}
+
+// Aba Produtos (loja): dono edita nome, preco, foto e disponibilidade,
+// igual edita servicos. Preco digitado em reais, guardado em centavos.
+function renderProducts(body) {
+  const products = adminList(db, token, 'products');
+  const editing = editingId ? products.find(i => i.id === editingId) : null;
+  let photo = editing?.photoUrl || '';
+  body.innerHTML = `<div class="crud-grid">
+    <section class="card">
+      <div class="section-head"><h2>Produtos</h2>
+        <small>${products.length} cadastrado(s) · ${products.filter(p => p.available !== false).length} disponível(is)</small></div>
+      ${products.length ? `<div class="item-grid">${products.map(p => `
+        <article class="item-card">
+          ${p.photoUrl ? `<img class="product-thumb" src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.name)}">` : ''}
+          <div class="person-row"><span class="who"><strong>${escapeHtml(p.name)}</strong>
+            <small>${formatBRL(p.priceCents)}${p.category ? ` · ${escapeHtml(p.category)}` : ''}
+            · ${p.available === false ? 'Esgotado' : 'Disponível'}</small></span></div>
+          <div class="item-actions">
+            <button class="ghost" data-edit="${p.id}">Editar</button>
+            <button class="danger" data-del="${p.id}">Excluir</button>
+          </div>
+        </article>`).join('')}</div>`
+      : '<div class="empty"><strong>Nenhum produto ainda</strong>Cadastre o primeiro no formulário ao lado.</div>'}
+    </section>
+    <section class="card form-card">
+      <h2>${editing ? 'Editar produto' : 'Adicionar produto'}</h2>
+      <label>Nome do produto</label>
+      <input id="pName" value="${escapeHtml(editing?.name ?? '')}">
+      <label>Preço (R$)</label>
+      <input id="pPrice" inputmode="decimal" placeholder="Ex.: 79,90"
+        value="${editing ? (editing.priceCents / 100).toFixed(2).replace('.', ',') : ''}">
+      <label>Categoria</label>
+      <input id="pCategory" value="${escapeHtml(editing?.category ?? '')}" placeholder="Ex.: Vestidos">
+      <label>Tamanhos (separados por vírgula, opcional)</label>
+      <input id="pSizes" value="${escapeHtml((editing?.sizes || []).join(', '))}" placeholder="Ex.: P, M, G">
+      <label>Descrição</label>
+      <textarea id="pDescription" rows="3">${escapeHtml(editing?.description ?? '')}</textarea>
+      <label>Foto do produto</label>
+      <input type="file" id="pPhotoFile" accept="image/*">
+      <div id="pPhotoPreview"></div>
+      <label class="check-row"><input type="checkbox" id="pAvailable"
+        ${!editing || editing.available !== false ? 'checked' : ''}> Disponível para pedir
+        (desmarque para mostrar como esgotado)</label>
+      <button id="saveProduct">${editing ? 'Salvar alterações' : 'Adicionar produto'}</button>
+      ${editing ? '<button class="ghost" id="cancelEdit" style="margin-top:10px">Cancelar edição</button>' : ''}
+      <div class="msg" id="productMsg"></div>
+    </section>
+  </div>`;
+  const drawPhoto = () => {
+    $('pPhotoPreview').innerHTML = photo
+      ? `<img class="thumb" src="${escapeHtml(photo)}" alt="Foto do produto">
+         <button class="ghost" id="removePhoto">Remover foto</button>` : '';
+    const rm = $('removePhoto');
+    if (rm) rm.onclick = () => { photo = ''; drawPhoto(); };
+  };
+  drawPhoto();
+  $('pPhotoFile').onchange = async () => {
+    const file = $('pPhotoFile').files[0];
+    if (file) { photo = await readImage(file, 1200); drawPhoto(); }
+  };
+  body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
+    adminDelete(db, token, 'products', el.dataset.del);
+    if (editingId === el.dataset.del) editingId = null;
+    persist(); render();
+  });
+  body.querySelectorAll('[data-edit]').forEach(el => el.onclick = () => {
+    editingId = el.dataset.edit; render();
+  });
+  if (editing) $('cancelEdit').onclick = () => { editingId = null; render(); };
+  $('saveProduct').onclick = () => {
+    const m = $('productMsg');
+    const priceText = $('pPrice').value.replace(/[^\d,.-]/g, '').replace('.', '').replace(',', '.');
+    const priceCents = Math.round(parseFloat(priceText) * 100);
+    try {
+      adminUpsert(db, token, 'products', {
+        ...(editing ? { id: editing.id, photos: editing.photos, colors: editing.colors, featured: editing.featured } : {}),
+        name: $('pName').value.trim(),
+        priceCents,
+        category: $('pCategory').value.trim(),
+        sizes: $('pSizes').value.split(',').map(x => x.trim()).filter(Boolean),
+        description: $('pDescription').value.trim(),
+        photoUrl: photo,
+        photos: photo ? [photo, ...((editing?.photos || []).slice(1))] : [],
+        available: $('pAvailable').checked,
+      });
+      editingId = null;
+      persist(); render();
+    } catch (e) {
+      m.textContent = {
+        NOME_INVALIDO: 'Informe o nome do produto.',
+        PRECO_INVALIDO: 'Confira o preço: use só números, ex.: 79,90.',
+        IMAGEM_INVALIDA: 'Essa foto não foi aceita. Tente JPG ou PNG.',
+      }[e.message] || 'Não consegui salvar. Confira os dados.';
+      m.className = 'msg err';
+    }
+  };
+}
+
 // Foto da vitrine: reduz no proprio aparelho antes de guardar (demonstracao
 // local). Na versao com banco, a foto vai para o armazenamento de arquivos.
 function readImage(file, maxSide) {
@@ -379,6 +542,11 @@ function renderVitrine(body) {
         <label>Chamada grande (título do topo)</label>
         <input id="vHeroTitle" value="${escapeHtml(shop.heroTitle)}"
           placeholder="Ex.: Seu estilo, nossa paixão. (vazio usa o nome da empresa)">
+        <label>Tipo da empresa</label>
+        <select id="vMode">
+          <option value="agenda"${shop.mode !== 'catalogo' ? ' selected' : ''}>Agenda de serviços (agendamento em 4 passos)</option>
+          <option value="catalogo"${shop.mode === 'catalogo' ? ' selected' : ''}>Loja / catálogo (produtos, carrinho e pedido no WhatsApp)</option>
+        </select>
         <div class="two-col">
           <div><label>Nome da empresa</label>
             <input id="vName" value="${escapeHtml(shop.name)}"></div>
@@ -507,6 +675,7 @@ function renderVitrine(body) {
     const m = $('vitrineMsg');
     try {
       adminUpdateShop(db, token, {
+        mode: $('vMode').value,
         name: $('vName').value,
         segment: $('vSegment').value,
         city: $('vCity').value,
@@ -526,8 +695,9 @@ function renderVitrine(body) {
       $('shopName').textContent = updated.name;
       $('shopAvatar').textContent = (updated.name || 'K').trim().charAt(0).toUpperCase();
       $('openVitrine').href = updated.clientPath;
-      m.textContent = 'Vitrine salva! Abra a vitrine do cliente para ver como ficou.';
-      m.className = 'msg ok';
+      enterPanel();
+      const m2 = $('vitrineMsg');
+      if (m2) { m2.textContent = 'Vitrine salva! Abra a vitrine do cliente para ver como ficou.'; m2.className = 'msg ok'; }
     } catch (e) {
       m.textContent = {
         NOME_INVALIDO: 'Informe o nome da empresa.',
@@ -578,6 +748,8 @@ function render() {
         bindCancels(body);
       };
     }
+
+    if (currentTab === 'products') renderProducts(body);
 
     if (currentTab === 'services') {
       renderCrud(body, 'services', 'Serviços',

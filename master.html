@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora Master</title>
-<link rel="stylesheet" href="css/style.css?v=20261214h">
+<link rel="stylesheet" href="css/style.css?v=20261214i">
 </head>
 <body>
 <div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
@@ -70,11 +70,17 @@
             <option value="atrasada">Atrasada</option>
             <option value="bloqueada">Bloqueada</option>
             <option value="cancelada">Cancelada</option>
+            <option value="permanente">Permanente (presente)</option>
           </select></div>
         <div><label>Fim do teste (se for teste)</label>
           <input id="newTrialEnds" type="date"></div>
         <div><label>Vencimento da assinatura</label>
           <input id="newDue" type="date"></div>
+        <div><label>Tipo da empresa</label>
+          <select id="newMode">
+            <option value="agenda">Agenda de serviços</option>
+            <option value="catalogo">Loja / catálogo</option>
+          </select></div>
       </div>
       <button id="createBtn" style="max-width:340px">Criar empresa</button>
       <div class="msg" id="createMsg"></div>
@@ -93,8 +99,8 @@ import {
   login, logout, masterTotals, masterListShops, masterCreateShop,
   masterSetShopActive, masterSetSubscription, masterResetOwnerPassword,
   masterAuditLog, escapeHtml,
-} from './js/core.js?v=20261214h';
-import { loadDb, saveDb } from './js/store.js?v=20261214h';
+} from './js/core.js?v=20261214i';
+import { loadDb, saveDb } from './js/store.js?v=20261214i';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
@@ -113,6 +119,7 @@ const ERRORS = {
   WHATSAPP_INVALIDO: 'WhatsApp inválido: confira com DDD ou deixe vazio.',
   NAO_ENCONTRADO: 'Empresa não encontrada.',
   STATUS_ASSINATURA_INVALIDO: 'Status de assinatura inválido.',
+  MODO_INVALIDO: 'Tipo de empresa inválido.',
   DATA_INVALIDA: 'Data inválida.',
   FIM_TESTE_OBRIGATORIO: 'Empresa em teste precisa da data de fim do teste.',
 };
@@ -123,7 +130,7 @@ function render() {
     <span class="stat-label">${label}</span><span class="stat-value">${value}</span>
     <span class="stat-note">${note}</span></article>`;
   $('totals').innerHTML = stat('Empresas', t.shops,
-      `${t.activeShops} com acesso · ${t.trialShops} em teste · ${t.overdueShops} atrasadas · ${t.blockedShops} bloqueadas`)
+      `${t.activeShops} com acesso · ${t.trialShops} em teste · ${t.overdueShops} atrasadas · ${t.blockedShops} bloqueadas · ${t.permanentShops || 0} permanentes`)
     + stat('Profissionais', t.professionals, 'em todas as empresas')
     + stat('Clientes', t.clients, 'cadastrados')
     + stat('Agendamentos', t.appointments, 'registrados')
@@ -132,6 +139,7 @@ function render() {
   const STATUS_LABEL = {
     ativa: 'Assinatura ativa', teste: 'Em teste', atrasada: 'Assinatura atrasada',
     bloqueada: 'Bloqueada', cancelada: 'Cancelada', teste_vencido: 'Teste vencido',
+    permanente: 'Permanente (presente)',
   };
   const fmtDate = d => d ? d.split('-').reverse().join('/') : '';
   $('shops').innerHTML = masterListShops(db, token).map(s => {
@@ -145,11 +153,11 @@ function render() {
       ${s.segment ? `${escapeHtml(s.segment)}${s.city ? ` · ${escapeHtml(s.city)}` : ''} · ` : ''}plano: ${escapeHtml(sub.plan || 'sem plano')}
       ${sub.trialEndsAt ? ` · fim do teste: ${fmtDate(sub.trialEndsAt)}` : ''}
       ${sub.dueAt ? ` · vencimento: ${fmtDate(sub.dueAt)}` : ''}<br>
-      ${s.professionals} profissionais · ${s.clients} clientes · ${s.appointments} agendamentos · ${s.subscriptions} assinaturas no clube</small>
+      ${s.mode === 'catalogo' ? `loja/catálogo · ${s.products || 0} produtos` : `${s.professionals} profissionais`} · ${s.clients} clientes · ${s.appointments} agendamentos · ${s.subscriptions} assinaturas no clube</small>
       <div class="form-grid">
         <div><label>Status da assinatura</label>
           <select id="sub-status-${s.id}">
-            ${['ativa', 'teste', 'atrasada', 'bloqueada', 'cancelada'].map(st =>
+            ${['ativa', 'teste', 'atrasada', 'bloqueada', 'cancelada', 'permanente'].map(st =>
               `<option value="${st}"${sub.status === st ? ' selected' : ''}>${STATUS_LABEL[st]}</option>`).join('')}
           </select></div>
         <div><label>Plano</label>
@@ -241,7 +249,7 @@ $('createBtn').onclick = async () => {
       segment: $('newSegment').value, city: $('newCity').value,
       plan: $('newPlan').value, status: $('newStatus').value,
       trialEndsAt: $('newTrialEnds').value || null,
-      dueAt: $('newDue').value || null,
+      dueAt: $('newDue').value || null, mode: $('newMode').value,
     });
     persist(); render();
     show('createMsg', `Empresa criada. Link do cliente: ${shop.clientPath}`, 'ok');

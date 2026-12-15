@@ -11,7 +11,7 @@ import {
   COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, ensureSession, signIn,
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
   deleteRows, rpc, uploadMedia, isUuid, friendlyError, updatePassword,
-} from './supabase.js?v=20261215f';
+} from './supabase.js?v=20261215m';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -672,29 +672,49 @@ export async function realPreviewPromo(shopId, code, baseCents) {
   return row ? { code: row.code, discountCents: row.discount_cents } : null;
 }
 
+// Quantidade validada aqui, antes do RPC: inteiro de 1 a 10 por item
+// (ausente vale 1). Texto/fracionario/zero/negativo/acima de 10 barra
+// com mensagem em portugues, sem chegar ao banco e vazar o erro
+// tecnico em ingles do cast (bateria 15/12/2026: qty "abc"/1.5).
+export const INVALID_QTY_MESSAGE =
+  'Quantidade inválida: escolha de 1 a 10 por item e tente de novo.';
+export function validatedProductItems(items) {
+  return arr(items).map(item => {
+    const raw = item?.qty;
+    const qty = raw === undefined || raw === null ? 1
+      : typeof raw === 'string' && /^\d+$/.test(raw.trim())
+        ? Number(raw.trim()) : raw;
+    if (!Number.isInteger(qty) || qty < 1 || qty > 10) {
+      throw new Error(INVALID_QTY_MESSAGE);
+    }
+    return {
+      product_id: item?.productId || item?.id,
+      size: item?.size || '', qty,
+    };
+  });
+}
+
 export async function realBook({ shopId, barberId, serviceId, date, time, products, promoCode }) {
+  const validatedProducts = validatedProductItems(products);
   const me = await realCustomer();
   if (!me) throw new Error('Entre ou crie sua conta para finalizar.');
   const id = await rpc('book_appointment', {
     p_shop: shopId, p_barber: barberId, p_service: serviceId,
     p_date: date, p_time: time,
-    p_products: arr(products).map(p => ({
-      product_id: p.productId || p.id, size: p.size || '', qty: p.qty || 1,
-    })),
+    p_products: validatedProducts,
     p_promo_code: promoCode || null,
   }, me.session);
   return id;
 }
 
 export async function realCreateOrder({ shopId, items, promoCode, customerName, customerPhone }) {
+  const validatedItems = validatedProductItems(items);
   const me = await realCustomer();
   if (!me) throw new Error('Entre ou crie sua conta para finalizar.');
   const key = `kora-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
   const id = await rpc('create_catalog_order', {
     p_shop: shopId,
-    p_items: arr(items).map(i => ({
-      product_id: i.productId || i.id, size: i.size || '', qty: i.qty || 1,
-    })),
+    p_items: validatedItems,
     p_promo_code: promoCode || null,
     p_customer_name: customerName || me.profile.name || '',
     p_customer_phone: customerPhone || me.profile.phone || '',

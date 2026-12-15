@@ -13,7 +13,7 @@ import {
   MARCOS_DEMO_EMAIL, MARCOS_DEMO_PASSWORD, marcosBarbeariaShop,
   MARCOS_SERVICES, MARCOS_HOURS, MARCOS_BRAND_COLOR,
   VISIBILITY_KEYS, defaultVisibility, visibilityOf,
-} from './core.js?v=20261215k';
+} from './core.js?v=20261215m';
 
 const KEY = 'kora-demo-v2';
 
@@ -352,7 +352,7 @@ export async function migrateDb(db) {
   }
 
   // BHRISA (presente permanente, 14/12/2026): garante a empresa de
-  // catalogo com os 19 produtos reais dela em navegadores que ja tem
+  // catalogo com os 31 produtos reais dela em navegadores que ja tem
   // dados salvos, sem apagar nada e sem tocar na vitrine atual dela.
   // Produto ja editado pela dona nao e sobrescrito (so entra o que falta).
   let ownerBhrisa = db.users.find(u => u.email === BHRISA_DEMO_EMAIL);

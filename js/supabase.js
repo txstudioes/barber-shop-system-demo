@@ -69,6 +69,9 @@ export function friendlyError(err) {
   if (/permission denied|row-level security/i.test(raw)) {
     return 'Você não tem permissão para isso nesta empresa.';
   }
+  if (/invalid input syntax for type integer/i.test(raw)) {
+    return 'Quantidade inválida: escolha de 1 a 10 por item e tente de novo.';
+  }
   return raw || 'Algo deu errado. Tente de novo.';
 }
 

@@ -345,7 +345,9 @@ export function sanitizeVisibility(value, { current = null, carouselEnabled = fa
 // Loja de moda feminina da Layla, Natal/RN. A vitrine atual dela
 // (bhrisa.github.io/BHRISA-VITRINE-ONLINE) continua intacta e no ar; a
 // Kora entra em paralelo, sem tocar nela. Produtos, precos, fotos e
-// esgotados importados do catalogo atual dela, sem inventar nada
+// esgotados importados do catalogo da Nuvemshop dela (31 produtos,
+// conferido em 15/12/2026: bhrisa-catalogo-nuvemshop-15-12-2026.json),
+// sem inventar nada
 // (Camisa Summer Rosa segue R$ 109,90 como esta no site dela).
 // Login abaixo e FICTICIO de demonstracao para o Lucas testar; na versao
 // com banco, a conta real sera no e-mail real da Layla, com senha
@@ -358,7 +360,7 @@ export const BHRISA_PRODUCTS = [
   { id: "prod_bhrisa_short-summer-rosa", shopId: 'shop_bhrisa', name: "Short Summer Rosa", category: "Shorts", priceCents: 7990, colors: ["Rosa"], sizes: [], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/short-summer-rosa-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/short-summer-rosa-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/short-summer-rosa-2.webp"], description: "Short listrado em rosa, da linha Summer da BHRISA. Combina com a Camisa Summer Rosa para um conjunto leve e moderno, perfeito para os dias quentes." },
   { id: "prod_bhrisa_cropped-gabi-branco", shopId: 'shop_bhrisa', name: "Cropped Gabi Branco", category: "Croppeds", priceCents: 6990, colors: ["Branco"], sizes: [], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-gabi-branco-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-gabi-branco-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-gabi-branco-2.webp"], description: "Cropped Gabi na cor branca, peça curinga da BHRISA para montar looks do dia a dia à produção da noite." },
   { id: "prod_bhrisa_cropped-leo-branco", shopId: 'shop_bhrisa', name: "Cropped Leó Branco", category: "Croppeds", priceCents: 7990, colors: ["Branco"], sizes: [], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-leo-branco-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-leo-branco-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-leo-branco-2.webp"], description: "Cropped Leó na cor branca, básico e versátil para combinar com tudo." },
-  { id: "prod_bhrisa_top-tube-azul-bebe", shopId: 'shop_bhrisa', name: "Top Tube Azul Bebê", category: "Croppeds", priceCents: 5990, colors: ["Azul bebê"], sizes: [], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-azul-bebe-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-azul-bebe-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-azul-bebe-2.webp"], description: "Top tube (tomara que caia) em azul bebê, justo e moderno, para looks fresquinhos de verão." },
+  { id: "prod_bhrisa_top-tube-azul-bebe", shopId: 'shop_bhrisa', name: "Top Tube Azul Bebê", category: "Croppeds", priceCents: 5990, colors: ["Azul bebê"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-azul-bebe-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-azul-bebe-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-azul-bebe-2.webp"], description: "Top tube (tomara que caia) em azul bebê, justo e moderno, para looks fresquinhos de verão." },
   { id: "prod_bhrisa_saia-longa-beatriz-preta", shopId: 'shop_bhrisa', name: "Saia Longa Beatriz Preta", category: "Saias", priceCents: 7990, colors: ["Preto"], sizes: [], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/saia-longa-beatriz-preta-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/saia-longa-beatriz-preta-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/saia-longa-beatriz-preta-2.webp"], description: "Saia longa Beatriz na cor preta, elegante e fluida para produções do dia à noite." },
   { id: "prod_bhrisa_vestido-bianca-vermelho", shopId: 'shop_bhrisa', name: "Vestido Bianca Vermelho", category: "Vestidos", priceCents: 11990, colors: ["Vermelho"], sizes: [], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-bianca-vermelho-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-bianca-vermelho-1.webp"], description: "Vestido Bianca em vermelho, a peça de impacto da coleção para ocasiões especiais." },
   { id: "prod_bhrisa_conjunto-duda-branco", shopId: 'shop_bhrisa', name: "Conjunto Duda Branco", category: "Conjuntos", priceCents: 14990, colors: ["Branco"], sizes: ["PP", "P"], available: true, featured: true, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/conjunto-duda-branco-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/conjunto-duda-branco-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/conjunto-duda-branco-2.webp"], description: "O Conjunto Duda é a escolha perfeita pra quem ama um visual moderno, ousado e cheio de atitude. Composto por cropped de modelagem justa e saia curta, ele valoriza a silhueta de forma marcante e atual. A sobreposição em tule leve cria um efeito de transparência sofisticado, trazendo informação de moda e elevando a produção. Por ter forma pequena e comprimento curto, é ideal pra quem busca um look fashionista, perfeito para ocasiões noturnas, festas ou produções mais ousadas. Tamanho: PP/P – veste 34 ao 36. Atenção: forma pequena." },
@@ -367,12 +369,24 @@ export const BHRISA_PRODUCTS = [
   { id: "prod_bhrisa_vestido-natalia-branco", shopId: 'shop_bhrisa', name: "Vestido Natália Branco", category: "Vestidos", priceCents: 14990, colors: ["Branco"], sizes: [], available: true, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-natalia-branco-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-natalia-branco-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-natalia-branco-2.webp"], description: "Vestido Natália na cor branca, leve e elegante para dias de sol e ocasiões especiais." },
   { id: "prod_bhrisa_vestido-natalia-preto", shopId: 'shop_bhrisa', name: "Vestido Natália Preto", category: "Vestidos", priceCents: 14990, colors: ["Preto"], sizes: [], available: true, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-natalia-preto-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-natalia-preto-1.webp"], description: "Vestido Natália na cor preta, clássico e sofisticado para qualquer ocasião." },
   { id: "prod_bhrisa_vestido-ludmila-off-white", shopId: 'shop_bhrisa', name: "Vestido Ludmila Off White", category: "Vestidos", priceCents: 11990, colors: ["Off white"], sizes: [], available: true, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-ludmila-off-white-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-ludmila-off-white-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-ludmila-off-white-2.webp"], description: "Vestido Ludmila em off white, delicado e versátil para montar produções leves." },
+  { id: "prod_bhrisa_vestido-paete-branco", shopId: 'shop_bhrisa', name: "Vestido Paetê Branco", category: "Vestidos", priceCents: 19800, colors: ["Branco"], sizes: ["Único (36 ao 40)"], available: true, featured: true, photoUrl: "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-c75a61a674985fdc5f17972113845554-1024-1024.webp", photos: ["https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-c75a61a674985fdc5f17972113845554-1024-1024.webp", "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-2-0841d3023e7e7801c617972113845630-1024-1024.webp"], description: "Vestido Paetê é aquele tipo de peça que resolve sua vida. Composto por paetê escama, ele tem forro que traz um toque macio por dentro. O look perfeito para o seu fim de ano! Alça regulável e zíper na parte de trás. Estiloso e perfeito para ocasiões especiais. Tamanho único: veste 36 ao 40." },
+  { id: "prod_bhrisa_blusa-vic-tule-preta", shopId: 'shop_bhrisa', name: "Blusa Vic Tule Preta", category: "Croppeds", priceCents: 7900, colors: ["Preto"], sizes: ["Único (36 ao 40)"], available: true, featured: false, photoUrl: "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-3-4d6824449fd130170417972131273451-1024-1024.webp", photos: ["https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-3-4d6824449fd130170417972131273451-1024-1024.webp", "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-903a96872774244c0817972131272053-1024-1024.webp"], description: "Blusa Vic em tule e microfibra poliamida, com amarração. Modelo clássico e versátil, perfeito para looks casuais e diversas ocasiões. Fácil lavagem e secagem rápida. Tamanho único: veste 36 ao 40." },
+  { id: "prod_bhrisa_saia-vic-tule-branca", shopId: 'shop_bhrisa', name: "Saia Vic Tule Branca", category: "Saias", priceCents: 8900, colors: ["Branco"], sizes: ["Único (36 ao 40)"], available: true, featured: false, photoUrl: "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-0a0693ab413609b4cc17972136547501-1024-1024.webp", photos: ["https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-0a0693ab413609b4cc17972136547501-1024-1024.webp", "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-7-fba8d9f3cd01ca971717972136546410-1024-1024.webp"], description: "Saia Vic em tule e microfibra poliamida, com amarração. Modelo clássico e versátil, perfeito para looks casuais e diversas ocasiões. Fácil lavagem e secagem rápida. Tamanho único: veste 36 ao 40." },
+  { id: "prod_bhrisa_vestido-carol-assimetrico-tule-vermelho", shopId: 'shop_bhrisa', name: "Vestido Carol Assimétrico Tule Vermelho", category: "Vestidos", priceCents: 10900, colors: ["Vermelho"], sizes: ["Único (36 ao 40)"], available: true, featured: true, photoUrl: "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-8674af12f0f60bd4c817972139848196-1024-1024.webp", photos: ["https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-8674af12f0f60bd4c817972139848196-1024-1024.webp", "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-3-da8c868a62e226d4c817972139848546-1024-1024.webp"], description: "Vestido Carol assimétrico em tule e microfibra poliamida, com amarração. Modelo clássico e versátil, perfeito para diversas ocasiões. Fácil lavagem e secagem rápida. Tamanho único: veste 36 ao 40." },
+  { id: "prod_bhrisa_vestido-lavinia-tule-branco", shopId: 'shop_bhrisa', name: "Vestido Lavínia Tule Branco", category: "Vestidos", priceCents: 14900, colors: ["Branco"], sizes: ["Único (36 ao 40)"], available: true, featured: true, photoUrl: "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-2-8c53df860aaf5ec1f317972143264478-1024-1024.webp", photos: ["https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-2-8c53df860aaf5ec1f317972143264478-1024-1024.webp", "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-3-f20a02b79f1808aa9d17972143265080-1024-1024.webp"], description: "Vestido Lavínia em tule e microfibra poliamida, com amarração. Modelo clássico e versátil, perfeito para diversas ocasiões. Fácil lavagem e secagem rápida. Tamanho único: veste 36 ao 40." },
+  { id: "prod_bhrisa_vestido-ayla-longo-vermelho", shopId: 'shop_bhrisa', name: "Vestido Ayla Longo Vermelho", category: "Vestidos", priceCents: 17900, colors: ["Vermelho"], sizes: ["Único (36 ao 42)"], available: true, featured: true, photoUrl: "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-1-1532276adde7226c0817972148299146-1024-1024.webp", photos: ["https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-1-1532276adde7226c0817972148299146-1024-1024.webp", "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-6-824ac2cbab5924f64617972148301166-1024-1024.webp"], description: "O Vestido Ayla é a definição de elegância atemporal com um toque de sensualidade na medida certa. Modelagem justa que acompanha o corpo e valoriza a silhueta, decote delicado e fenda frontal que alonga a silhueta e adiciona movimento ao look. Microfibra poliamida de alta qualidade, conforto e acabamento impecável, ideal para ocasiões especiais ou produções noturnas mais elegantes. Tamanho único: veste do 36 ao 42." },
+  { id: "prod_bhrisa_cropped-moletom-sofia-preto", shopId: 'shop_bhrisa', name: "Cropped Moletom Sofia Preto", category: "Croppeds", priceCents: 14990, colors: ["Preto"], sizes: ["Único (36 ao 40)"], available: true, featured: false, photoUrl: "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-7-3e33dfb2f067fcf56317596705144651-1024-1024.webp", photos: ["https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-7-3e33dfb2f067fcf56317596705144651-1024-1024.webp", "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-8-36675a9f487dbd7f0717596705293126-1024-1024.webp"], description: "Conforto, estilo e atitude em uma peça só. O Cropped Moletom Sofia traz modelagem curta e moderna, com touca e zíper frontal. Tecido macio e quentinho, ideal para dias mais frescos. Composição: 100% algodão (moletom leve). Tamanho único: veste do 36 ao 40." },
+  { id: "prod_bhrisa_body-amanda-preto", shopId: 'shop_bhrisa', name: "Body Amanda Preto", category: "Bodys", priceCents: 8990, colors: ["Preto"], sizes: ["Único (36 ao 40)"], available: true, featured: false, photoUrl: "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-6-a0886dd1dabdbf2b2417595871276215-480-0.webp", photos: ["https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-6-a0886dd1dabdbf2b2417595871276215-480-0.webp", "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/fotos-site-7-248653738a0722814917595871345734-1024-1024.webp"], description: "O Body Amanda une minimalismo e impacto em uma só peça. Recorte lateral e costas abertas que valorizam a silhueta de forma moderna e sofisticada. Poliamida com elastano de toque geladinho, que se ajusta ao corpo com conforto. Composição: 90% poliamida e 10% elastano. Tamanho único: veste do 36 ao 40." },
   { id: "prod_bhrisa_cropped-ludmila-azul-marinho", shopId: 'shop_bhrisa', name: "Cropped Ludmila Azul Marinho", category: "Croppeds", priceCents: 7990, colors: ["Azul marinho"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-ludmila-azul-marinho-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-ludmila-azul-marinho-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-ludmila-azul-marinho-2.webp"], description: "Cropped Ludmila de alcinha em azul marinho." },
   { id: "prod_bhrisa_cropped-ludmila-marrom", shopId: 'shop_bhrisa', name: "Cropped Ludmila Marrom", category: "Croppeds", priceCents: 7990, colors: ["Marrom"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-ludmila-marrom-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-ludmila-marrom-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-ludmila-marrom-2.webp"], description: "Cropped Ludmila de alcinha em marrom." },
   { id: "prod_bhrisa_cropped-gabi-preto", shopId: 'shop_bhrisa', name: "Cropped Gabi Preto", category: "Croppeds", priceCents: 6990, colors: ["Preto"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-gabi-preto-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-gabi-preto-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/cropped-gabi-preto-2.webp"], description: "Cropped Gabi na cor preta, peça curinga para montar looks do dia a dia à noite." },
   { id: "prod_bhrisa_top-tube-rosa-bebe", shopId: 'shop_bhrisa', name: "Top Tube Rosa Bebê", category: "Croppeds", priceCents: 5990, colors: ["Rosa bebê"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-rosa-bebe-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-rosa-bebe-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-rosa-bebe-2.webp"], description: "Top tube (tomara que caia) em rosa bebê, justo e moderno." },
   { id: "prod_bhrisa_top-tube-branco", shopId: 'shop_bhrisa', name: "Top Tube Branco", category: "Croppeds", priceCents: 5990, colors: ["Branco"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-branco-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-branco-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-branco-2.webp"], description: "Top tube (tomara que caia) em branco, básico que combina com tudo." },
   { id: "prod_bhrisa_top-tube-preto", shopId: 'shop_bhrisa', name: "Top Tube Preto", category: "Croppeds", priceCents: 5990, colors: ["Preto"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-preto-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-preto-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-preto-2.webp"], description: "Top tube (tomara que caia) em preto, justo e versátil." },
+  { id: "prod_bhrisa_vestido-sara-longo-fenda-branco", shopId: 'shop_bhrisa', name: "Vestido Sara Longo com Fenda Branco", category: "Vestidos", priceCents: 17990, colors: ["Branco"], sizes: ["Único (36 ao 42)"], available: false, featured: false, photoUrl: "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/top-tube-clothing-2-ebe0f7b64dd666551017668674236695-1024-1024.webp", photos: ["https://dcdn-us.mitiendanube.com/stores/006/793/106/products/top-tube-clothing-2-ebe0f7b64dd666551017668674236695-1024-1024.webp", "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/top-tube-clothing-3-ff466f153305a3abdd17668674304430-1024-1024.webp"], description: "O Vestido Sara é a definição de elegância atemporal com um toque de sensualidade na medida certa. Modelagem justa que acompanha o corpo e valoriza a silhueta, decote delicado e fenda frontal que alonga a silhueta e adiciona movimento ao look. Poliamida de alta qualidade, conforto, ótimo ajuste ao corpo e acabamento impecável, ideal para ocasiões especiais ou produções noturnas mais elegantes. Tamanho único: veste do 36 ao 42." },
+  { id: "prod_bhrisa_vestido-camila-longo-fenda-off-white", shopId: 'shop_bhrisa', name: "Vestido Camila Longo com Fenda Off White", category: "Vestidos", priceCents: 17990, colors: ["Off white"], sizes: ["Único (36 ao 42)"], available: false, featured: false, photoUrl: "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/top-tube-clothing-9-8d448ac5cd6d88a33d17668685935550-1024-1024.webp", photos: ["https://dcdn-us.mitiendanube.com/stores/006/793/106/products/top-tube-clothing-9-8d448ac5cd6d88a33d17668685935550-1024-1024.webp", "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/top-tube-clothing-10-acda3885edbb15518c17668686021660-1024-1024.webp"], description: "O Vestido Camila é a definição de elegância atemporal com um toque de sensualidade na medida certa. Modelagem justa que acompanha o corpo e valoriza a silhueta, decote delicado e fenda frontal que alonga a silhueta e adiciona movimento ao look. Poliamida de alta qualidade, conforto, ótimo ajuste ao corpo e acabamento impecável, ideal para ocasiões especiais ou produções noturnas mais elegantes. Tamanho único: veste do 36 ao 42." },
+  { id: "prod_bhrisa_vestido-sara-longo-fenda-vermelho", shopId: 'shop_bhrisa', name: "Vestido Sara Longo com Fenda Vermelho", category: "Vestidos", priceCents: 17990, colors: ["Vermelho"], sizes: ["Único (36 ao 42)"], available: false, featured: false, photoUrl: "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/top-tube-clothing-5-2bad808af56a2095d917668680609633-1024-1024.webp", photos: ["https://dcdn-us.mitiendanube.com/stores/006/793/106/products/top-tube-clothing-5-2bad808af56a2095d917668680609633-1024-1024.webp", "https://dcdn-us.mitiendanube.com/stores/006/793/106/products/top-tube-clothing-6-992f4273079dab2ee617668680665233-1024-1024.webp"], description: "O Vestido Sara é a definição de elegância atemporal com um toque de sensualidade na medida certa. Modelagem justa que acompanha o corpo e valoriza a silhueta, decote delicado e fenda frontal que alonga a silhueta e adiciona movimento ao look. Poliamida de alta qualidade, conforto, ótimo ajuste ao corpo e acabamento impecável, ideal para ocasiões especiais ou produções noturnas mais elegantes. Tamanho único: veste do 36 ao 42." },
+  { id: "prod_bhrisa_calca-alfaiataria-leandra-marrom", shopId: 'shop_bhrisa', name: "Calça Alfaiataria Leandra Marrom", category: "Calças", priceCents: 13990, colors: ["Marrom"], sizes: ["P", "M", "G"], available: false, featured: false, photoUrl: "", photos: [], description: "A calça que entrega elegância sem esforço. A Calça Alfaiataria Leandra tem modelagem reta, cintura alta e caimento impecável. Tecido de crepe de alfaiataria com conforto e estrutura, toque leve e acabamento sofisticado. Bolsos frontais funcionais. Composição: 96% poliéster e 4% elastano. Tamanhos P, M e G." },
 ];
 // Banners sugeridos para o carrossel da BHRISA: fotos reais ja usadas na
 // vitrine/catalogo dela, sem texto promocional inventado (so o nome da
@@ -414,13 +428,13 @@ export function bhrisaShop(ownerId) {
 // ver o visual; o site oficial da TX Studio continua normal vendendo e
 // a migracao completa fica para sexta 18/12/2026, com o servidor real.
 // Empresa da casa: assinatura permanente R$ 0, modo agenda (reuniao de
-// briefing), cor laranja do site oficial e WhatsApp publico ja usado la.
+// briefing), cor verde do site oficial e WhatsApp publico ja usado la.
 // Login abaixo e FICTICIO de demonstracao; na versao com banco, conta
 // real do Lucas com senha definida por ele.
 export const TX_SHOP_ID = 'shop_tx_studio';
 export const TX_DEMO_EMAIL = 'lucas@txstudio.demo';
 export const TX_DEMO_PASSWORD = 'tx-kora-742';
-export const TX_BRAND_COLOR = '#FF5A0A';
+export const TX_BRAND_COLOR = '#047857';
 export const TX_SERVICES = [
   { id: 'serv_tx_site', shopId: TX_SHOP_ID, name: 'Reunião de briefing · Site Completo', durationMin: 30, priceLabel: 'A partir de R$ 349, domínio incluído', active: true, description: 'Reunião online para entender o seu negócio e montar o seu site completo: vitrine, agendamento ou pedido e painel do dono, com domínio próprio incluído.' },
   { id: 'serv_tx_kora', shopId: TX_SHOP_ID, name: 'Reunião de apresentação da Kora', durationMin: 30, priceLabel: 'Consultar valor', active: true, description: 'Reunião online para conhecer a Kora, o sistema de agenda e catálogo afiliado à TX Studio: vitrine própria, agendamento e pedido online e painel do dono.' },
@@ -943,6 +957,41 @@ export function formatBRL(cents) {
   return `R$ ${Math.floor(v / 100).toLocaleString('pt-BR')},${String(v % 100).padStart(2, '0')}`;
 }
 
+// Preco digitado em reais -> centavos, mesma regra do Master
+// (parseMonthlyToCents): "79,90" e "79.90" valem o mesmo, e o milhar
+// brasileiro "1.299,90" tambem. Vazio/invalido/negativo -> null, para a
+// tela barrar com mensagem em vez de salvar preco errado (bateria
+// 15/12/2026: "79.90" virava R$ 7.990,00 no painel do dono).
+export function parsePriceInputCents(value) {
+  const raw = String(value ?? '').trim().replace(/\s/g, '')
+    .replace(/^R\$/i, '');
+  if (!raw) return null;
+  const normalized = raw.includes(',')
+    ? raw.replace(/\./g, '').replace(',', '.') : raw;
+  const n = Number(normalized);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
+}
+
+// Quantidade de item de produto: inteiro de 1 a 10 (mesmo teto da tela
+// e do banco). Ausente vale 1, como sempre; texto/fracionario/zero/
+// negativo/acima de 10 e invalido e barra com mensagem em portugues,
+// em vez de virar 1 em silencio ou vazar erro tecnico do banco
+// (bateria 15/12/2026: qty "abc"/1.5 no pedido real).
+export const PRODUCT_QTY_ERROR =
+  'Quantidade inválida: escolha de 1 a 10 por item e tente de novo.';
+export function validProductQty(value) {
+  if (value === undefined || value === null) return 1;
+  const qty = typeof value === 'string' && /^\d+$/.test(value.trim())
+    ? Number(value.trim()) : value;
+  return Number.isInteger(qty) && qty >= 1 && qty <= 10 ? qty : null;
+}
+export function productQtyError(rawItems) {
+  return (Array.isArray(rawItems) ? rawItems : [])
+    .some(raw => validProductQty(raw?.qty) === null)
+    ? PRODUCT_QTY_ERROR : '';
+}
+
 // Limite de midia por produto (pedido do Lucas, 14/12/2026): ate 5 fotos
 // e 1 video. A primeira foto e a capa do catalogo. Passar do limite e
 // barrado aqui no nucleo, nao so na tela.
@@ -1097,6 +1146,13 @@ export function buildBookingExtras(pub, rawItems) {
 // publicos daquela empresa (esgotado nao entra, preco vem do cadastro,
 // nunca da tela) e monta o texto/link do WhatsApp da loja.
 export function buildCatalogOrder(pub, cartItems, promo = null) {
+  const qtyError = productQtyError(cartItems);
+  if (qtyError) {
+    return {
+      ok: false, reason: 'quantidade_invalida', error: qtyError, items: [],
+      subtotalCents: 0, discountCents: 0, totalCents: 0, promo: null,
+    };
+  }
   const { items, totalCents: subtotalCents } = validateProductItems(pub, cartItems);
   if (!items.length) {
     return {
@@ -1367,6 +1423,10 @@ function orderIdempotencyKey(shopId, cartItems, promoCode, identity) {
 export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
   customerName = '', customerPhone = '', customerToken = null,
 } = {}, now = new Date()) {
+  const qtyError = productQtyError(cartItems);
+  if (qtyError) {
+    return { ok: false, reason: 'quantidade_invalida', error: qtyError, items: [] };
+  }
   promoCollections(db);
   // Logado, o pedido fica vinculado a conta (perfil "Meus pedidos" e
   // painel do dono com nome/telefone da conta, nunca de campo da tela).
@@ -1448,6 +1508,8 @@ export function previewBookingPromo(db, { shopId, serviceId, products, promoCode
   if (!(pub.services || []).some(x => x.id === serviceId)) {
     return { ok: false, reason: 'servico_nao_encontrado', error: 'Serviço não encontrado nesta empresa.' };
   }
+  const qtyError = productQtyError(products);
+  if (qtyError) return { ok: false, reason: 'quantidade_invalida', error: qtyError };
   const { extras, servicePriceCents, baseCents } = bookingPromoBase(pub, serviceId, products);
   const applied = applyPromo(db, shopId, promoCode, baseCents, now, { customerToken });
   if (!applied.ok) return { ...applied, extras, servicePriceCents, baseCents };
@@ -2684,6 +2746,8 @@ export function publicBook(db, { shopId, barberId, serviceId, date, time, custom
   catch {
     return { ok: false, error: 'Entre ou crie sua conta de cliente para confirmar o agendamento.' };
   }
+  const qtyError = productQtyError(products);
+  if (qtyError) return { ok: false, reason: 'quantidade_invalida', error: qtyError };
   const name = account.name;
   // Horizonte de 92 dias tambem na confirmacao, com mensagem clara
   // (a disponibilidade ja nao oferece, mas chamada direta nao passa).

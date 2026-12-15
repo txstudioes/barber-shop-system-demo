@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora Master · Painel do CEO</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261215c">
+<link rel="stylesheet" href="css/style.css?v=20261215d">
 </head>
 <body>
-<div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
+<div class="demo-tag" id="modeTag">KORA REAL · banco ligado</div>
 
 <div id="loginView">
   <div class="center-wrap">
@@ -16,7 +16,8 @@
       <div class="brand">Kora</div>
       <h1 style="margin-top:14px">Kora Master</h1>
       <p class="sub">Painel do CEO da Kora. Acesso interno, só do dono da Kora.
-        Na demonstração: master@kora.demo / demo-master-123 (conta fictícia).</p>
+        Entre com sua conta real de dono da Kora. Demonstração separada:
+        master@kora.demo / demo-master-123 (conta fictícia).</p>
       <label>E-mail</label>
       <input id="email" type="email" autocomplete="username" placeholder="master@kora.demo">
       <label>Senha</label>
@@ -44,7 +45,7 @@
       <button data-tab="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>Auditoria</button>
     </nav>
     <div class="sidebar-foot">
-      <span class="demo-pill">DEMONSTRAÇÃO</span>
+      <span class="demo-pill" id="modePillSide">KORA REAL</span>
       <button class="logout-btn" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sair</button>
     </div>
   </aside>
@@ -55,7 +56,7 @@
         <h1 id="areaTitle">Visão do CEO</h1>
         <small id="areaSub">Faturamento, empresas e alertas da Kora</small>
       </div>
-      <span class="demo-pill topbar-pill">DEMONSTRAÇÃO</span>
+      <span class="demo-pill topbar-pill" id="modePillTop">KORA REAL</span>
     </header>
     <main class="content">
       <section id="tab-ceo">
@@ -211,14 +212,44 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261215c';
-import { loadDb, saveDb } from './js/store.js?v=20261215c';
+} from './js/core.js?v=20261215d';
+import { loadDb, saveDb } from './js/store.js?v=20261215d';
+import {
+  loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
+  REAL_MASTER_TOKEN, friendlyError,
+} from './js/real.js?v=20261215d';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215d';
 
 const $ = id => document.getElementById(id);
-let db = await loadDb();
+// Modo real quando ha sessao Master no banco; senao, demonstracao
+// etiquetada. Empresas reais nesta etapa: somente TX Studio e BHRISA.
+let realMode = false;
+let realSnap = null;
+let db;
 let token = sessionStorage.getItem('bss-token');
+try {
+  const master = await loadRealMaster();
+  if (master?.db) {
+    db = master.db;
+    realMode = true;
+    token = REAL_MASTER_TOKEN;
+    realSnap = snapshotDb(db);
+  }
+} catch { /* sem sessao real valida: demonstracao abaixo */ }
+if (!realMode) db = await loadDb();
 
-function persist() { saveDb(db); }
+let syncTimer = null;
+function persist() {
+  if (!realMode) { saveDb(db); return; }
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    try {
+      realSnap = await syncRealMaster(db, realSnap);
+    } catch (err) {
+      show('createMsg', `Não consegui salvar no banco: ${friendlyError(err)}`, 'err');
+    }
+  }, 400);
+}
 function show(id, text, kind) { const m = $(id); m.textContent = text; m.className = `msg ${kind}`; }
 const ERRORS = {
   NAO_AUTORIZADO: 'Acesso não autorizado.',
@@ -424,6 +455,10 @@ function renderShops() {
     show('shopsMsg', 'Empresa atualizada.', 'ok');
   });
   document.querySelectorAll('[data-reset]').forEach(el => el.onclick = async () => {
+    if (realMode) {
+      show('createMsg', 'Senha de dono real é redefinida pelo próprio dono em “Esqueci a senha” ou pelo suporte da Kora, nunca por esta tela.', 'err');
+      return;
+    }
     try {
       await masterResetOwnerPassword(db, token, el.dataset.reset, $(`reset-${el.dataset.reset}`).value);
       persist(); render();
@@ -446,33 +481,62 @@ $('shopSearch').addEventListener('input', renderShops);
 $('shopStatusFilter').addEventListener('change', renderShops);
 
 function enterPanel() {
+  const label = realMode ? 'KORA REAL' : 'DEMONSTRAÇÃO';
+  $('modePillSide').textContent = label;
+  $('modePillTop').textContent = label;
   $('loginView').classList.add('hidden');
   $('panel').classList.remove('hidden');
   render();
 }
 
 $('loginBtn').onclick = async () => {
-  const res = await login(db, $('email').value, $('password').value);
-  if (!res.ok) return show('loginMsg', res.error, 'err');
-  if (res.role !== 'master') {
-    logout(db, res.token); persist();
-    return show('loginMsg', 'Esta conta não é master.', 'err');
+  const email = $('email').value;
+  try {
+    if (isDemoEmail(email)) {
+      const res = await login(db, email, $('password').value);
+      if (!res.ok) return show('loginMsg', res.error, 'err');
+      if (res.role !== 'master') {
+        logout(db, res.token); persist();
+        return show('loginMsg', 'Esta conta não é master.', 'err');
+      }
+      token = res.token;
+      sessionStorage.setItem('bss-token', token);
+      persist();
+      enterPanel();
+      return;
+    }
+    const { role } = await realCompanyLogin(email, $('password').value);
+    if (role !== 'master') {
+      await signOut(COMPANY_SESSION_KEY);
+      return show('loginMsg', 'Esta conta não é master.', 'err');
+    }
+    location.reload();
+  } catch (err) {
+    show('loginMsg', friendlyError(err), 'err');
   }
-  token = res.token;
-  sessionStorage.setItem('bss-token', token);
-  persist();
-  enterPanel();
 };
 
-$('logoutBtn').onclick = () => {
-  logout(db, token);
+$('logoutBtn').onclick = async () => {
+  if (realMode) {
+    await signOut(COMPANY_SESSION_KEY);
+  } else {
+    logout(db, token);
+    persist();
+  }
   token = null;
   sessionStorage.removeItem('bss-token');
-  persist();
   location.href = 'index.html';
 };
 
 $('createBtn').onclick = async () => {
+  if (realMode) {
+    // Empresa real nasce com conta do dono criada no Auth e promocao no
+    // banco (guia de implantacao); o site nao tem chave secreta para
+    // criar login de outra pessoa, e nao vai ter.
+    return show('createMsg',
+      'Empresa real é criada pelo processo de implantação da Kora (conta do dono + banco), não por esta tela. Nesta etapa as reais são TX Studio e BHRISA.',
+      'err');
+  }
   const status = $('newStatus').value;
   const monthlyCents = status === 'permanente'
     ? 0 : parseMonthlyToCents($('newMonthly').value);
@@ -498,6 +562,7 @@ $('createBtn').onclick = async () => {
 };
 
 // Sessao master valida abre o painel; qualquer outra fica no login.
+if (!realMode) $('modeTag').textContent = 'DEMONSTRAÇÃO - dados fictícios';
 if (token) {
   try { masterTotals(db, token); enterPanel(); }
   catch { sessionStorage.removeItem('bss-token'); token = null; }

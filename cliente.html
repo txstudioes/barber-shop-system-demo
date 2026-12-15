@@ -15,7 +15,7 @@
 <meta property="og:locale" content="pt_BR">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="css/style.css?v=20261215c">
+<link rel="stylesheet" href="css/style.css?v=20261215d">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -80,13 +80,28 @@ import {
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
-  fontById, googleFontsUrl,
-} from './js/core.js?v=20261215c';
-import { loadDb, saveDb } from './js/store.js?v=20261215c';
+  fontById, googleFontsUrl, buildWhatsAppLink,
+} from './js/core.js?v=20261215d';
+import { loadDb, saveDb } from './js/store.js?v=20261215d';
+import {
+  loadRealPublicShop, realCustomer, realCustomerRegister,
+  realCustomerLogin, realCustomerLogout, realAvailability,
+  realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
+  realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
+} from './js/real.js?v=20261215d';
 
 const $ = id => document.getElementById(id);
-const db = await loadDb();
 const slug = new URLSearchParams(location.search).get('loja');
+// Empresa real no banco tem prioridade pelo slug; slug que so existe na
+// demonstracao cai para a demo etiquetada. Nunca mistura os dois.
+let realMode = false;
+let db = null;
+try {
+  const real = await loadRealPublicShop(slug);
+  if (real?.db) { db = real.db; realMode = true; }
+} catch { /* banco indisponivel: tenta a demonstracao abaixo */ }
+if (!db) db = await loadDb();
+const saveLocal = () => { if (!realMode) saveDb(db); };
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
@@ -98,13 +113,22 @@ try {
 } catch (e) {
   // Empresa pausada: pagina elegante de indisponivel, sem expor motivo.
   const unavailable = e.message === 'EMPRESA_INDISPONIVEL';
-  $('page').innerHTML = '<div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>'
+  $('page').innerHTML = `<div class="demo-tag">${realMode ? 'KORA · empresa real' : 'DEMONSTRAÇÃO - dados fictícios'}</div>`
     + '<div class="center-wrap"><section class="card login-card">'
     + `<div class="brand">Kora</div><h1 style="margin-top:14px">${unavailable ? 'Página temporariamente indisponível' : 'Empresa não encontrada'}</h1>`
     + `<p class="sub">${unavailable
       ? 'Esta empresa está com os agendamentos online pausados no momento. Tente de novo mais tarde ou fale direto com a empresa.'
       : 'Confira o link que a empresa te passou.'}</p></section></div>`;
-  window.__koraBooted = true; clearTimeout(window.__koraBootTimer);
+  if (realMode) {
+  const fixLabels = () => document.querySelectorAll('.demo-pill, .demo-tag')
+    .forEach(el => {
+      if (/DEMONSTRAÇÃO/.test(el.textContent)) el.textContent = 'KORA · empresa real';
+    });
+  fixLabels();
+  new MutationObserver(fixLabels).observe(document.body,
+    { childList: true, subtree: true });
+}
+window.__koraBooted = true; clearTimeout(window.__koraBootTimer);
   throw new Error('loja invalida');
 }
 
@@ -449,11 +473,74 @@ const BENEFIT_ICONS = [ICONS.calendar, ICONS.shield, ICONS.zap, ICONS.heart];
 const CUSTOMER_TOKEN_KEY = 'kora-customer-token';
 let customerToken = null;
 let customer = null;
-try { customerToken = localStorage.getItem(CUSTOMER_TOKEN_KEY); } catch {}
-try { customer = customerToken ? customerProfile(db, customerToken) : null; }
-catch {
-  customerToken = null;
-  try { localStorage.removeItem(CUSTOMER_TOKEN_KEY); } catch {}
+if (realMode) {
+  try {
+    const me = await realCustomer();
+    if (me) { customer = me.profile; customerToken = 'kora-real-customer'; }
+  } catch { customer = null; customerToken = null; }
+} else {
+  try { customerToken = localStorage.getItem(CUSTOMER_TOKEN_KEY); } catch {}
+  try { customer = customerToken ? customerProfile(db, customerToken) : null; }
+  catch {
+    customerToken = null;
+    try { localStorage.removeItem(CUSTOMER_TOKEN_KEY); } catch {}
+  }
+}
+// Cache do perfil real (pedidos/agendamentos/codigos vindos do banco).
+let realProfile = { orders: [], appts: [], uses: [] };
+const enrichOrder = o => {
+  const labels = { recebido: 'Recebido', preparando: 'Preparando', enviado: 'Enviado', entregue: 'Entregue' };
+  const base = o.shippedAt || o.createdAt;
+  const from = base ? new Date(new Date(base).getTime() + 10 * 86400000) : null;
+  const to = base ? new Date(new Date(base).getTime() + 25 * 86400000) : null;
+  return {
+    ...o, statusLabel: labels[o.status] || o.status,
+    delivery: {
+      label: o.status === 'entregue' ? 'Pedido entregue'
+        : o.status === 'enviado' ? 'Pedido enviado · prazo de 10 a 25 dias'
+        : 'Prazo de entrega: 10 a 25 dias',
+      from: from?.toISOString().slice(0, 10), to: to?.toISOString().slice(0, 10),
+    },
+  };
+};
+const enrichAppt = a => ({
+  ...a,
+  serviceName: pub.services.find(x => x.id === a.serviceId)?.name || 'Serviço',
+  barberName: pub.barbers.find(x => x.id === a.barberId)?.name || 'Profissional',
+});
+async function refreshRealProfile() {
+  if (!realMode || !customer) { realProfile = { orders: [], appts: [], uses: [] }; return; }
+  try {
+    const [orders, appts, uses] = await Promise.all([
+      realMyOrders(pub.id), realMyAppointments(pub.id), realMyPromoUses(pub.id),
+    ]);
+    realProfile = {
+      orders: orders.map(enrichOrder),
+      appts: appts.map(enrichAppt),
+      uses,
+    };
+  } catch { /* perfil fica com o ultimo cache */ }
+}
+await refreshRealProfile();
+async function authCustomer(mode, fields) {
+  if (!realMode) {
+    return mode === 'register'
+      ? registerCustomer(db, fields)
+      : loginCustomer(db, fields.email, fields.password);
+  }
+  try {
+    const res = mode === 'register'
+      ? await realCustomerRegister(fields)
+      : await realCustomerLogin(fields.email, fields.password);
+    if (res.ok) {
+      customer = res.customer;
+      customerToken = res.token;
+      await refreshRealProfile();
+    }
+    return res;
+  } catch (err) {
+    return { ok: false, error: friendlyError(err) };
+  }
 }
 // Cada modo registra o que atualizar quando a conta muda (carrinho ou
 // resumo do agendamento recalculam codigo restrito, por exemplo).
@@ -492,7 +579,8 @@ function accountModalHtml() {
     </div>
   </div>`;
 }
-function openAccount() {
+async function openAccount() {
+  await refreshRealProfile();
   renderAccountModal();
   $('accountModal').classList.remove('hidden');
   document.body.classList.add('modal-open');
@@ -505,14 +593,16 @@ function closeAccount() {
 function setCustomerSession(res) {
   customerToken = res.token;
   customer = res.customer;
-  try { localStorage.setItem(CUSTOMER_TOKEN_KEY, customerToken); } catch {}
-  saveDb(db);
+  if (!realMode) {
+    try { localStorage.setItem(CUSTOMER_TOKEN_KEY, customerToken); } catch {}
+    saveDb(db);
+  }
   updateAccountButton();
   onCustomerChanged();
 }
 function clearCustomerSession() {
-  if (customerToken) logout(db, customerToken);
-  saveDb(db);
+  if (realMode) { realCustomerLogout(); realProfile = { orders: [], appts: [], uses: [] }; }
+  else if (customerToken) { logout(db, customerToken); saveDb(db); }
   customer = null;
   customerToken = null;
   try { localStorage.removeItem(CUSTOMER_TOKEN_KEY); } catch {}
@@ -555,12 +645,10 @@ function renderAccountModal(welcome = '') {
       renderAccountModal();
     });
     const submit = async () => {
-      const res = accountAuthMode === 'register'
-        ? await registerCustomer(db, {
-            name: $('accName').value, phone: $('accPhone').value,
-            email: $('accEmail').value, password: $('accPassword').value,
-          })
-        : await loginCustomer(db, $('accEmail').value, $('accPassword').value);
+      const res = await authCustomer(accountAuthMode, {
+        name: $('accName')?.value, phone: $('accPhone')?.value,
+        email: $('accEmail').value, password: $('accPassword').value,
+      });
       if (!res.ok) {
         const m = $('accMsg');
         m.textContent = res.error; m.className = 'msg err';
@@ -578,10 +666,12 @@ function renderAccountModal(welcome = '') {
   // Perfil: dados, ultimas compras, agendamentos, codigos usados e
   // indicacoes. Universal: secao so aparece quando faz sentido naquela
   // empresa (pedido/entrega no catalogo, agendamento no servico).
-  const orders = customerOrders(db, customerToken, pub.id);
-  const appts = customerAppointments(db, customerToken, pub.id);
-  const uses = customerPromoUses(db, customerToken, pub.id);
-  const recs = customerRecommendations(db, customerToken, pub.id);
+  const orders = realMode ? realProfile.orders : customerOrders(db, customerToken, pub.id);
+  const appts = realMode ? realProfile.appts : customerAppointments(db, customerToken, pub.id);
+  const uses = realMode ? realProfile.uses : customerPromoUses(db, customerToken, pub.id);
+  const recs = realMode
+    ? pub.products.filter(x => x.available).slice(0, 6)
+    : customerRecommendations(db, customerToken, pub.id);
   const shipped = orders.find(o => o.status === 'enviado');
   const statusSteps = ['recebido', 'preparando', 'enviado', 'entregue'];
   const statusLabels = { recebido: 'Recebido', preparando: 'Preparando', enviado: 'Enviado', entregue: 'Entregue' };
@@ -664,10 +754,15 @@ function renderAccountModal(welcome = '') {
     clearCustomerSession();
     closeAccount();
   };
-  body.querySelectorAll('[data-acc-cancel]').forEach(el => el.onclick = () => {
+  body.querySelectorAll('[data-acc-cancel]').forEach(el => el.onclick = async () => {
     try {
-      cancelCustomerAppointment(db, customerToken, el.dataset.accCancel);
-      saveDb(db);
+      if (realMode) {
+        await realCancelAppointment(el.dataset.accCancel);
+        await refreshRealProfile();
+      } else {
+        cancelCustomerAppointment(db, customerToken, el.dataset.accCancel);
+        saveDb(db);
+      }
       onCustomerChanged();
       renderAccountModal('Agendamento cancelado. O horário foi liberado.');
     } catch {
@@ -719,6 +814,7 @@ if (pub.mode === 'catalogo') {
   let promoMsg = '';
   let promoMsgKind = '';
   let finalizedSignature = '';
+  let realPromoDiscount = null;
 
   function addToCart(productId, size, qty) {
     const found = cart.find(i => i.productId === productId && (i.size || '') === (size || ''));
@@ -944,9 +1040,19 @@ if (pub.mode === 'catalogo') {
       return;
     }
     if (!cart.length) { appliedPromo = ''; promoMsg = ''; }
-    const order = previewCatalogOrder(db, pub.id, cart, appliedPromo, new Date(), { customerToken });
+    const order = previewCatalogOrder(db, pub.id, cart,
+      realMode ? '' : appliedPromo, new Date(), { customerToken });
+    if (realMode && appliedPromo && realPromoDiscount !== null && order.items?.length) {
+      const discount = Math.min(order.subtotalCents, realPromoDiscount);
+      order.promo = { code: appliedPromo };
+      order.discountCents = discount;
+      order.discountLabel = formatBRL(discount);
+      order.subtotalLabel = formatBRL(order.subtotalCents);
+      order.totalCents = order.subtotalCents - discount;
+      order.totalLabel = formatBRL(order.totalCents);
+    }
     const items = order.items || [];
-    if (appliedPromo && order.promoError) {
+    if (!realMode && appliedPromo && order.promoError) {
       promoMsg = order.promoError; promoMsgKind = 'err'; appliedPromo = '';
     }
     $('cartArea').innerHTML = items.length ? `
@@ -995,11 +1101,13 @@ if (pub.mode === 'catalogo') {
         if (target.qty < 1) cart = cart.filter(i => i !== target);
         target.qty = Math.min(10, target.qty);
       }
+      if (realMode) { appliedPromo = ''; realPromoDiscount = null; promoMsg = ''; }
       saveCart(); renderCart();
     });
     $('cartArea').querySelectorAll('[data-remove]').forEach(el => el.onclick = () => {
       const item = items[Number(el.dataset.remove)];
       cart = cart.filter(i => !(i.productId === item.productId && (i.size || '') === (item.size || '')));
+      if (realMode) { appliedPromo = ''; realPromoDiscount = null; promoMsg = ''; }
       saveCart(); renderCart();
     });
     const clear = $('clearCart');
@@ -1015,17 +1123,36 @@ if (pub.mode === 'catalogo') {
       };
     }
     const applyBtn = $('applyPromo');
-    if (applyBtn) applyBtn.onclick = () => {
+    if (applyBtn) applyBtn.onclick = async () => {
       const typed = ($('promoInput')?.value || '').trim();
       promoInput = typed;
       if (!typed) {
         promoMsg = 'Digite o código para aplicar.'; promoMsgKind = 'err';
         renderCart(); return;
       }
+      if (realMode) {
+        try {
+          const base = previewCatalogOrder(db, pub.id, cart, '', new Date(), {})
+            .subtotalCents;
+          const preview = await realPreviewPromo(pub.id, typed, base);
+          appliedPromo = preview.code;
+          realPromoDiscount = preview.discountCents;
+          promoInput = '';
+          promoMsg = `Código ${preview.code} aplicado: desconto de ${formatBRL(preview.discountCents)}.`;
+          promoMsgKind = 'ok';
+        } catch (err) {
+          appliedPromo = ''; realPromoDiscount = null;
+          promoMsg = friendlyError(err); promoMsgKind = 'err';
+          if (/clientes cadastrados|entre ou crie/i.test(promoMsg)) {
+            setTimeout(openAccount, 350);
+          }
+        }
+        renderCart();
+        return;
+      }
       const check = previewCatalogOrder(db, pub.id, cart, typed, new Date(), { customerToken });
       if (check.promoError) {
         appliedPromo = ''; promoMsg = check.promoError; promoMsgKind = 'err';
-        // Codigo restrito deslogado: abre a conta na hora para cadastrar.
         if (check.promoReason === 'precisa_entrar') setTimeout(openAccount, 350);
       } else {
         appliedPromo = check.promo.code; promoInput = '';
@@ -1036,17 +1163,41 @@ if (pub.mode === 'catalogo') {
     };
     const removeBtn = $('removePromo');
     if (removeBtn) removeBtn.onclick = () => {
-      appliedPromo = ''; promoMsg = ''; renderCart();
+      appliedPromo = ''; realPromoDiscount = null; promoMsg = ''; renderCart();
     };
     // Finalizar registra o pedido e o uso do codigo no nucleo (uma vez
     // por carrinho igual, mesmo tocando de novo) e abre o WhatsApp com
     // codigo, desconto e total final na mensagem.
     const checkout = $('checkoutWhats');
-    if (checkout) checkout.onclick = e => {
+    if (checkout) checkout.onclick = async e => {
       e.preventDefault();
       const signature = JSON.stringify({ cart, appliedPromo });
       if (signature === finalizedSignature) {
         window.open(order.whatsappUrl, '_blank', 'noopener');
+        return;
+      }
+      if (realMode) {
+        if (!customer) {
+          promoMsg = 'Entre ou crie sua conta para finalizar o pedido.';
+          promoMsgKind = 'err';
+          renderCart();
+          setTimeout(openAccount, 350);
+          return;
+        }
+        try {
+          await realCreateOrder({
+            shopId: pub.id,
+            items: cart.map(i => ({ productId: i.productId, size: i.size, qty: i.qty })),
+            promoCode: appliedPromo || null,
+            customerName: customer.name, customerPhone: customer.phone,
+          });
+          finalizedSignature = signature;
+          await refreshRealProfile();
+          window.open(order.whatsappUrl, '_blank', 'noopener');
+        } catch (err) {
+          promoMsg = friendlyError(err); promoMsgKind = 'err';
+          renderCart();
+        }
         return;
       }
       const done = finalizeCatalogOrder(db, pub.id, cart, appliedPromo, { customerToken });
@@ -1557,7 +1708,8 @@ function updateBookButton() {
 function renderMyAppointments() {
   const area = $('myAppointments');
   if (!customer) { area.innerHTML = ''; return; }
-  const mine = customerAppointments(db, customerToken, pub.id)
+  const mine = (realMode ? realProfile.appts
+    : customerAppointments(db, customerToken, pub.id))
     .filter(a => a.date >= isoLocal(today));
   area.innerHTML = `<div class="my-appointments">
     <h4>Meus agendamentos</h4>
@@ -1577,10 +1729,16 @@ function renderMyAppointments() {
       </div>`).join('')
       : '<p class="sub">Você ainda não tem agendamento nesta empresa.</p>'}
   </div>`;
-  area.querySelectorAll('[data-cancel-appt]').forEach(el => el.onclick = () => {
+  area.querySelectorAll('[data-cancel-appt]').forEach(el => el.onclick = async () => {
     try {
-      cancelCustomerAppointment(db, customerToken, el.dataset.cancelAppt);
-      saveDb(db);
+      if (realMode) {
+        await realCancelAppointment(el.dataset.cancelAppt);
+        await refreshRealProfile();
+        slotsCache.clear();
+      } else {
+        cancelCustomerAppointment(db, customerToken, el.dataset.cancelAppt);
+        saveDb(db);
+      }
       show('Agendamento cancelado. O horário foi liberado.', 'ok');
       renderBooking();
       renderMyAppointments();
@@ -1602,12 +1760,7 @@ $('showAuth').onclick = () => {
   $('authEmail').focus();
 };
 $('customerLogout').onclick = () => {
-  logout(db, customerToken);
-  saveDb(db);
-  customer = null;
-  customerToken = null;
-  try { localStorage.removeItem(CUSTOMER_TOKEN_KEY); } catch {}
-  updateAccountButton();
+  clearCustomerSession();
   authRevealed = false;
   authIntent = 'booking';
   $('whatsArea').innerHTML = '';
@@ -1703,12 +1856,26 @@ function renderCalendar() {
   });
 }
 
+const slotsCache = new Map();
 function renderSlots() {
   if (!selectedServiceId || !selectedBarberId) {
     $('slots').innerHTML = '<small>Escolha o serviço e o profissional.</small>';
     return;
   }
-  const slots = publicAvailability(db, pub.id, selectedBarberId, selectedServiceId, selectedDate);
+  let slots;
+  if (realMode) {
+    const key = `${selectedBarberId}|${selectedServiceId}|${selectedDate}`;
+    if (!slotsCache.has(key)) {
+      $('slots').innerHTML = '<small>Buscando horários livres...</small>';
+      realAvailability(pub.id, selectedBarberId, selectedServiceId, selectedDate)
+        .then(list => { slotsCache.set(key, list); renderSlots(); })
+        .catch(() => { slotsCache.set(key, []); renderSlots(); });
+      return;
+    }
+    slots = slotsCache.get(key);
+  } else {
+    slots = publicAvailability(db, pub.id, selectedBarberId, selectedServiceId, selectedDate);
+  }
   $('slots').innerHTML = slots.length
     ? slots.map(t => `<button type="button" class="slot${t === selectedTime ? ' sel' : ''}" data-t="${t}">${t}</button>`).join('')
     : '<small>Nenhum horário livre nesse dia. Tente outra data.</small>';
@@ -1731,6 +1898,7 @@ let bookingPromoInput = '';
 let appliedBookingPromo = '';
 let bookingPromoMsg = '';
 let bookingPromoMsgKind = '';
+let realBookingPromoDiscount = null;
 function bookingProductItems() {
   return [...bookingProductQty.entries()]
     .filter(([, v]) => v.qty > 0)
@@ -1917,12 +2085,20 @@ function renderSummary() {
   // desconto vale so sobre os produtos com preco, com aviso na tela.
   let promoPreview = null;
   if (appliedBookingPromo && s) {
-    promoPreview = previewBookingPromo(db, {
-      shopId: pub.id, serviceId: s.id,
-      products: bookingProductItems(), promoCode: appliedBookingPromo,
-      customerToken,
-    });
-    if (!promoPreview.ok) promoPreview = null;
+    if (realMode && realBookingPromoDiscount !== null) {
+      promoPreview = {
+        ok: true,
+        promo: { code: appliedBookingPromo, applied: realBookingPromoDiscount > 0 },
+        discountCents: realBookingPromoDiscount,
+      };
+    } else if (!realMode) {
+      promoPreview = previewBookingPromo(db, {
+        shopId: pub.id, serviceId: s.id,
+        products: bookingProductItems(), promoCode: appliedBookingPromo,
+        customerToken,
+      });
+      if (!promoPreview.ok) promoPreview = null;
+    }
   }
   const promo = promoPreview?.promo || null;
   const discountCents = promo?.applied ? promoPreview.discountCents : 0;
@@ -1988,12 +2164,36 @@ function renderBookingPromo() {
     };
   }
   const applyBtn = $('applyBookingPromo');
-  if (applyBtn) applyBtn.onclick = () => {
+  if (applyBtn) applyBtn.onclick = async () => {
     const typed = ($('bookingPromoInput')?.value || '').trim();
     bookingPromoInput = typed;
     if (!typed) {
       bookingPromoMsg = 'Digite o código para aplicar.';
       bookingPromoMsgKind = 'err'; renderBookingPromo(); return;
+    }
+    if (realMode) {
+      try {
+        const extras = buildBookingExtras(pub, bookingProductItems());
+        const svc = service();
+        const svcCents = svc ? parsePriceLabelCents(svc.priceLabel) : null;
+        const base = (svcCents || 0) + extras.totalCents;
+        const preview = await realPreviewPromo(pub.id, typed, base);
+        appliedBookingPromo = preview.code;
+        realBookingPromoDiscount = preview.discountCents;
+        bookingPromoInput = '';
+        bookingPromoMsg = preview.discountCents > 0
+          ? `Código ${preview.code} aplicado: desconto de ${formatBRL(preview.discountCents)}.`
+          : `Código ${preview.code} válido. O desconto vale sobre itens com preço.`;
+        bookingPromoMsgKind = 'ok';
+      } catch (err) {
+        appliedBookingPromo = ''; realBookingPromoDiscount = null;
+        bookingPromoMsg = friendlyError(err); bookingPromoMsgKind = 'err';
+        if (/clientes cadastrados|entre ou crie/i.test(bookingPromoMsg)) {
+          setTimeout(openAccount, 350);
+        }
+      }
+      renderBookingPromo(); renderSummary();
+      return;
     }
     const check = previewBookingPromo(db, {
       shopId: pub.id, serviceId: selectedServiceId,
@@ -2014,7 +2214,7 @@ function renderBookingPromo() {
   };
   const removeBtn = $('removeBookingPromo');
   if (removeBtn) removeBtn.onclick = () => {
-    appliedBookingPromo = ''; bookingPromoMsg = '';
+    appliedBookingPromo = ''; realBookingPromoDiscount = null; bookingPromoMsg = '';
     renderBookingPromo(); renderSummary();
   };
 }
@@ -2051,18 +2251,13 @@ document.querySelectorAll('[data-pick-barber]').forEach(el => el.addEventListene
 $('book').onclick = async () => {
   // Entrar so para ver os proprios agendamentos (sem agendar agora).
   if (!customer && authRevealed && authIntent === 'view') {
-    const res = authMode === 'register'
-      ? await registerCustomer(db, {
-          name: $('regName').value, phone: $('regPhone').value,
-          email: $('authEmail').value, password: $('authPassword').value,
-        })
-      : await loginCustomer(db, $('authEmail').value, $('authPassword').value);
+    const res = await authCustomer(authMode, {
+      name: $('regName').value, phone: $('regPhone').value,
+      email: $('authEmail').value, password: $('authPassword').value,
+    });
     if (!res.ok) return show(res.error, 'err');
-    customerToken = res.token;
-    customer = res.customer;
-    try { localStorage.setItem(CUSTOMER_TOKEN_KEY, customerToken); } catch {}
+    setCustomerSession(res);
     updateAccountButton();
-    saveDb(db);
     authRevealed = false;
     renderAccount();
     renderMyAppointments();
@@ -2083,29 +2278,63 @@ $('book').onclick = async () => {
   }
 
   if (!customer) {
-    const res = authMode === 'register'
-      ? await registerCustomer(db, {
-          name: $('regName').value, phone: $('regPhone').value,
-          email: $('authEmail').value, password: $('authPassword').value,
-        })
-      : await loginCustomer(db, $('authEmail').value, $('authPassword').value);
+    const res = await authCustomer(authMode, {
+      name: $('regName').value, phone: $('regPhone').value,
+      email: $('authEmail').value, password: $('authPassword').value,
+    });
     if (!res.ok) return show(res.error, 'err');
-    customerToken = res.token;
-    customer = res.customer;
-    try { localStorage.setItem(CUSTOMER_TOKEN_KEY, customerToken); } catch {}
+    setCustomerSession(res);
     updateAccountButton();
     authRevealed = false;
     renderAccount();
   }
 
-  const res = publicBook(db, {
-    shopId: pub.id, barberId: selectedBarberId, serviceId: selectedServiceId,
-    date: selectedDate, time: selectedTime, customerToken,
-    products: bookingProductItems(),
-    promoCode: appliedBookingPromo || undefined,
-  });
-  saveDb(db);
-  if (!res.ok) { renderSlots(); updateBookButton(); return show(res.error, 'err'); }
+  let res;
+  if (realMode) {
+    try {
+      await realBook({
+        shopId: pub.id, barberId: selectedBarberId,
+        serviceId: selectedServiceId, date: selectedDate, time: selectedTime,
+        products: bookingProductItems(),
+        promoCode: appliedBookingPromo || null,
+      });
+    } catch (err) {
+      slotsCache.clear();
+      renderSlots(); updateBookButton();
+      return show(friendlyError(err), 'err');
+    }
+    const svc = service(), barb = barber();
+    const extras = buildBookingExtras(pub, bookingProductItems());
+    res = {
+      ok: true,
+      summary: {
+        serviceName: svc?.name || 'Serviço', barberName: barb?.name || 'Profissional',
+        date: selectedDate, time: selectedTime,
+        products: extras.items, productsTotalLabel: extras.totalLabel,
+        promo: appliedBookingPromo && realBookingPromoDiscount > 0
+          ? { code: appliedBookingPromo, applied: true } : null,
+        discountCents: realBookingPromoDiscount || 0,
+        discountLabel: formatBRL(realBookingPromoDiscount || 0),
+        totalCents: null,
+      },
+      whatsappUrl: pub.whatsapp ? buildWhatsAppLink(pub.whatsapp, {
+        shopName: pub.name, clientName: customer.name,
+        serviceName: svc?.name || '', barberName: barb?.name || '',
+        date: selectedDate, time: selectedTime,
+      }) : '',
+    };
+    slotsCache.clear();
+    await refreshRealProfile();
+  } else {
+    res = publicBook(db, {
+      shopId: pub.id, barberId: selectedBarberId, serviceId: selectedServiceId,
+      date: selectedDate, time: selectedTime, customerToken,
+      products: bookingProductItems(),
+      promoCode: appliedBookingPromo || undefined,
+    });
+    saveDb(db);
+    if (!res.ok) { renderSlots(); updateBookButton(); return show(res.error, 'err'); }
+  }
   const s = res.summary;
   show(`Agendado! ${s.serviceName.replace(/\s*\(demonstração\)\s*/gi, '')} com ${s.barberName}, `
     + `${s.date.split('-').reverse().join('/')} às ${s.time}.`
@@ -2118,7 +2347,7 @@ $('book').onclick = async () => {
       : '')
     + ' Te esperamos!', 'ok');
   bookingProductQty.clear();
-  appliedBookingPromo = ''; bookingPromoMsg = '';
+  appliedBookingPromo = ''; realBookingPromoDiscount = null; bookingPromoMsg = '';
   // Se a loja tiver WhatsApp cadastrado, oferece enviar o resumo para ela.
   $('whatsArea').innerHTML = res.whatsappUrl
     ? `<a class="btnlink" target="_blank" rel="noopener" href="${escapeHtml(res.whatsappUrl)}">Enviar resumo para o WhatsApp da loja</a>`

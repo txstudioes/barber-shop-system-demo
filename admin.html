@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261215c">
+<link rel="stylesheet" href="css/style.css?v=20261215d">
 </head>
 <body>
 <div id="loginView" class="login-page">
-  <div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
+  <div class="demo-tag" id="modeTag">KORA REAL · banco ligado</div>
   <div class="center-wrap">
     <div class="card login-card" id="loginCard">
       <div class="brand">Kora</div>
@@ -21,8 +21,8 @@
       <input id="password" type="password" autocomplete="current-password">
       <button id="loginBtn">Entrar</button>
       <div class="msg" id="loginMsg"></div>
-      <p class="sub" style="margin-top:14px">Demonstração: dono@demo-a.local / demo-a-123
-        ou dono@demo-b.local / demo-b-123. Cada empresa só vê os próprios dados.</p>
+      <p class="sub" style="margin-top:14px">Empresa real: e-mail e senha da
+        assinatura. Demonstração separada: dono@demo-a.local / demo-a-123.</p>
     </div>
     <p class="page-foot">Kora · <a href="index.html">Entrada</a></p>
   </div>
@@ -52,7 +52,7 @@
       <button data-tab="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Link do cliente</button>
     </nav>
     <div class="sidebar-foot">
-      <span class="demo-pill">DEMONSTRAÇÃO</span>
+      <span class="demo-pill" id="modePillSide">KORA REAL</span>
       <button class="logout-btn" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sair</button>
     </div>
   </aside>
@@ -63,7 +63,7 @@
         <h1 id="areaTitle">Visão geral</h1>
         <small id="areaSub">Resumo da sua empresa</small>
       </div>
-      <span class="demo-pill topbar-pill">DEMONSTRAÇÃO</span>
+      <span class="demo-pill topbar-pill" id="modePillTop">KORA REAL</span>
       <div class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input id="globalSearch" type="search" placeholder="Buscar cliente..." aria-label="Buscar cliente">
@@ -118,12 +118,31 @@ import {
   FONT_CATALOG, fontById, googleFontsUrl,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261215c';
-import { loadDb, saveDb } from './js/store.js?v=20261215c';
+} from './js/core.js?v=20261215d';
+import { loadDb, saveDb } from './js/store.js?v=20261215d';
+import {
+  loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
+  REAL_COMPANY_TOKEN, friendlyError,
+} from './js/real.js?v=20261215d';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215d';
 
 const $ = id => document.getElementById(id);
-let db = await loadDb();
+// Modo real quando ha sessao de empresa no banco; senao, demonstracao
+// etiquetada com dados ficticios no aparelho. Nunca mistura os dois.
+let realMode = false;
+let realSnap = null;
+let db;
 let token = sessionStorage.getItem('bss-token');
+try {
+  const owner = await loadRealOwner();
+  if (owner?.db) {
+    db = owner.db;
+    realMode = true;
+    token = REAL_COMPANY_TOKEN;
+    realSnap = snapshotDb(db);
+  }
+} catch { /* sem sessao real valida: cai para a demonstracao abaixo */ }
+if (!realMode) db = await loadDb();
 let currentTab = 'overview';
 let editingId = null;
 let clientFilter = '';
@@ -143,9 +162,38 @@ const AREAS = {
 };
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
-function persist() { saveDb(db); }
+let syncTimer = null;
+let syncing = false;
+function persist() {
+  if (!realMode) { saveDb(db); return; }
+  // Grava no banco por diferenca, juntando edicoes seguidas. Erro de
+  // gravacao aparece no banner e nada e dado como salvo sem o banco
+  // confirmar; a proxima edicao tenta de novo com a diferenca inteira.
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(async () => {
+    if (syncing) { persist(); return; }
+    syncing = true;
+    try {
+      realSnap = await syncRealOwner(db, realSnap);
+      const banner = $('subscriptionBanner');
+      if (banner.dataset.syncError) {
+        banner.textContent = '';
+        banner.classList.add('hidden');
+        delete banner.dataset.syncError;
+      }
+    } catch (err) {
+      const banner = $('subscriptionBanner');
+      banner.dataset.syncError = '1';
+      banner.textContent = `Não consegui salvar no banco: ${friendlyError(err)} Confira a conexão e edite de novo para tentar outra vez.`;
+      banner.classList.remove('hidden');
+    } finally { syncing = false; }
+  }, 400);
+}
 
 function enterPanel() {
+  const label = realMode ? 'KORA REAL' : 'DEMONSTRAÇÃO';
+  $('modePillSide').textContent = label;
+  $('modePillTop').textContent = label;
   $('loginView').classList.add('hidden');
   $('panel').classList.remove('hidden');
   const shop = adminShop(db, token);
@@ -178,21 +226,37 @@ function goTab(tab) {
 }
 
 $('loginBtn').onclick = async () => {
-  const res = await login(db, $('email').value, $('password').value);
   const m = $('loginMsg');
-  if (!res.ok) { m.textContent = res.error; m.className = 'msg err'; return; }
-  token = res.token;
-  sessionStorage.setItem('bss-token', token);
-  persist();
-  if (res.role === 'master') { location.href = 'master.html'; return; }
-  enterPanel();
+  const email = $('email').value;
+  try {
+    if (isDemoEmail(email)) {
+      const res = await login(db, email, $('password').value);
+      if (!res.ok) { m.textContent = res.error; m.className = 'msg err'; return; }
+      token = res.token;
+      sessionStorage.setItem('bss-token', token);
+      persist();
+      if (res.role === 'master') { location.href = 'master.html'; return; }
+      enterPanel();
+      return;
+    }
+    const { role } = await realCompanyLogin(email, $('password').value);
+    if (role === 'master') { location.href = 'master.html'; return; }
+    location.reload();
+  } catch (err) {
+    m.textContent = friendlyError(err);
+    m.className = 'msg err';
+  }
 };
 
-$('logoutBtn').onclick = () => {
-  logout(db, token);
+$('logoutBtn').onclick = async () => {
+  if (realMode) {
+    await signOut(COMPANY_SESSION_KEY);
+  } else {
+    logout(db, token);
+    persist();
+  }
   token = null;
   sessionStorage.removeItem('bss-token');
-  persist();
   location.href = 'index.html';
 };
 
@@ -1644,6 +1708,7 @@ function render() {
 }
 
 // Se ja houver sessao valida, abre a janela da empresa; senao, fica no login.
+if (!realMode) $('modeTag').textContent = 'DEMONSTRAÇÃO - dados fictícios';
 if (token) {
   try { adminShop(db, token); enterPanel(); }
   catch { sessionStorage.removeItem('bss-token'); token = null; }

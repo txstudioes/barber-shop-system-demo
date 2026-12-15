@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora — Entrar</title>
 <meta name="description" content="Kora: agenda, vitrine e painel da sua empresa num lugar só. Entre com o e-mail e a senha da sua empresa.">
-<link rel="stylesheet" href="css/style.css?v=20261215c">
+<link rel="stylesheet" href="css/style.css?v=20261215d">
 </head>
 <body>
 <main class="split">
@@ -25,7 +25,7 @@
 
   <section class="split-form-wrap" aria-label="Entrar na Kora">
     <div class="split-form">
-      <span class="demo-pill">DEMONSTRAÇÃO · dados fictícios</span>
+      <span class="demo-pill">KORA REAL · banco ligado</span>
       <h2>Entrar na Kora</h2>
       <p class="sub">Entre com o e-mail e a senha da sua empresa para abrir o painel do dono.
         A conta da empresa é criada pela Kora ao fechar a assinatura.</p>
@@ -47,8 +47,9 @@
         <button id="loginBtn" type="submit" class="split-submit">Entrar na minha empresa</button>
         <div class="msg" id="loginMsg" role="alert"></div>
       </form>
-      <p class="split-hint">Demonstração: dono@demo-a.local / demo-a-123
-        ou dono@demo-b.local / demo-b-123. Cada empresa só vê os próprios dados.</p>
+      <p class="split-hint">Empresa real: entre com o e-mail e a senha da sua
+        assinatura. Demonstração separada, com dados fictícios:
+        dono@demo-a.local / demo-a-123.</p>
 
       <p class="split-master"><a href="master.html">Acesso Kora Master</a></p>
     </div>
@@ -90,8 +91,10 @@ window.__koraBootTimer = setTimeout(function () {
 }, 7000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261215c';
-import { loadDb, saveDb } from './js/store.js?v=20261215c';
+import { login } from './js/core.js?v=20261215d';
+import { loadDb, saveDb } from './js/store.js?v=20261215d';
+import { realCompanyLogin, loadRealOwner, friendlyError } from './js/real.js?v=20261215d';
+import { isDemoEmail } from './js/supabase.js?v=20261215d';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -107,12 +110,38 @@ $('togglePassword').onclick = () => {
 
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
-  const res = await login(db, $('email').value, $('password').value);
   const m = $('loginMsg');
-  if (!res.ok) { m.textContent = res.error; m.className = 'msg err'; return; }
-  sessionStorage.setItem('bss-token', res.token);
-  saveDb(db);
-  location.href = res.role === 'master' ? 'master.html' : 'admin.html';
+  const email = $('email').value;
+  const btn = $('loginBtn');
+  btn.disabled = true;
+  try {
+    // E-mail de demonstracao (.demo/.local) entra na demo etiquetada;
+    // qualquer outro e-mail e conta real no banco da Kora.
+    if (isDemoEmail(email)) {
+      const res = await login(db, email, $('password').value);
+      if (!res.ok) { m.textContent = res.error; m.className = 'msg err'; return; }
+      sessionStorage.setItem('bss-token', res.token);
+      saveDb(db);
+      location.href = res.role === 'master' ? 'master.html' : 'admin.html';
+      return;
+    }
+    const { role } = await realCompanyLogin(email, $('password').value);
+    if (role === 'master') { location.href = 'master.html'; return; }
+    const owner = await loadRealOwner();
+    if (!owner?.db) throw new Error('Conta sem empresa vinculada. Fale com a Kora.');
+    const sub = owner.shop.subscription;
+    if (['bloqueada', 'cancelada'].includes(sub.status)) {
+      m.textContent = 'Sua assinatura da Kora está pausada. Fale com a Kora para reativar sua empresa.';
+      m.className = 'msg err';
+      return;
+    }
+    location.href = 'admin.html';
+  } catch (err) {
+    m.textContent = friendlyError(err);
+    m.className = 'msg err';
+  } finally {
+    btn.disabled = false;
+  }
 };
 
 window.__koraBooted = true; clearTimeout(window.__koraBootTimer);

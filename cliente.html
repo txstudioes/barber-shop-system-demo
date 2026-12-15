@@ -15,7 +15,8 @@
 <meta property="og:locale" content="pt_BR">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="css/style.css?v=20261215m">
+<link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=20261215n">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -81,15 +82,16 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
   fontById, googleFontsUrl, buildWhatsAppLink,
-} from './js/core.js?v=20261215m';
-import { loadDb, saveDb } from './js/store.js?v=20261215m';
+} from './js/core.js?v=20261215n';
+import { loadDb, saveDb } from './js/store.js?v=20261215n';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
-} from './js/real.js?v=20261215m';
-import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261215m';
+} from './js/real.js?v=20261215n';
+import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261215n';
+import { mountCaptcha } from './js/captcha.js?v=20261215n';
 
 const $ = id => document.getElementById(id);
 const storedRoute = takeStoredRoute();
@@ -539,7 +541,7 @@ async function authCustomer(mode, fields) {
   try {
     const res = mode === 'register'
       ? await realCustomerRegister(fields)
-      : await realCustomerLogin(fields.email, fields.password);
+      : await realCustomerLogin(fields.email, fields.password, fields.captchaToken);
     if (res.ok) {
       customer = res.customer;
       customerToken = res.token;
@@ -644,6 +646,7 @@ function renderAccountModal(welcome = '') {
       <input id="accPassword" type="password"
         autocomplete="${accountAuthMode === 'register' ? 'new-password' : 'current-password'}"
         placeholder="Sua senha">
+      <div class="captcha-slot" id="accCaptcha"></div>
       <button type="button" id="accSubmit">
         ${accountAuthMode === 'register' ? 'Criar conta' : 'Entrar'}</button>
       <div class="msg" id="accMsg" role="status"></div>
@@ -652,11 +655,22 @@ function renderAccountModal(welcome = '') {
       accountAuthMode = el.dataset.accMode;
       renderAccountModal();
     });
+    const accCaptcha = realMode
+      ? mountCaptcha($('accCaptcha'), { action: 'customer_account' }) : null;
     const submit = async () => {
+      let captchaToken = '';
+      try { captchaToken = accCaptcha ? await accCaptcha.getToken() : ''; }
+      catch (err) {
+        const m = $('accMsg');
+        m.textContent = friendlyError(err); m.className = 'msg err';
+        return;
+      }
       const res = await authCustomer(accountAuthMode, {
         name: $('accName')?.value, phone: $('accPhone')?.value,
         email: $('accEmail').value, password: $('accPassword').value,
+        captchaToken,
       });
+      accCaptcha?.reset();
       if (!res.ok) {
         const m = $('accMsg');
         m.textContent = res.error; m.className = 'msg err';
@@ -924,7 +938,7 @@ if (pub.mode === 'catalogo') {
               aria-label="${m.type === 'video' ? 'Vídeo' : `Foto ${i + 1}`} de ${escapeHtml(p.name)}">
               ${m.type === 'video'
                 ? '<span class="thumb-video">▶</span>'
-                : `<img src="${escapeHtml(m.src)}" alt="">`}
+                : `<img src="${escapeHtml(m.src)}" alt="" loading="lazy" decoding="async">`}
             </button>`).join('')}</div>
           <div class="detail-dots">${media.map((m, i) =>
             `<span class="${i === detailState.media ? 'sel' : ''}"></span>`).join('')}</div>` : ''}
@@ -1454,6 +1468,7 @@ $('page').innerHTML = `
                 <input id="authEmail" type="email" autocomplete="email" placeholder="voce@email.com">
                 <label for="authPassword">Senha</label>
                 <input id="authPassword" type="password" autocomplete="current-password" placeholder="Sua senha">
+                <div class="captcha-slot" id="bookingCaptcha"></div>
               </div>
 
               <div id="loggedArea" class="hidden">
@@ -1669,6 +1684,12 @@ function show(text, kind) { const m = $('msg'); m.textContent = text; m.classNam
 let authRevealed = false;
 let authMode = 'register';
 let authIntent = 'booking'; // 'booking' confirma agendamento; 'view' so entra
+const bookingCaptcha = realMode && $('bookingCaptcha')
+  ? mountCaptcha($('bookingCaptcha'), { action: 'customer_account' }) : null;
+async function bookingCaptchaToken() {
+  try { return bookingCaptcha ? await bookingCaptcha.getToken() : ''; }
+  catch (err) { show(friendlyError(err), 'err'); return null; }
+}
 
 function resetGate() {
   if (customer) return;
@@ -2020,7 +2041,7 @@ function renderBookingProductDetail() {
           `<button type="button" data-bp-media="${i}" class="${i === bpDetailState.media ? 'sel' : ''}"
             aria-label="${m.type === 'video' ? 'Vídeo' : `Foto ${i + 1}`} de ${escapeHtml(prod.name)}">
             ${m.type === 'video' ? '<span class="thumb-video">▶</span>'
-              : `<img src="${escapeHtml(m.src)}" alt="">`}
+              : `<img src="${escapeHtml(m.src)}" alt="" loading="lazy" decoding="async">`}
           </button>`).join('')}</div>` : ''}
     </div>
     <div class="detail-info">
@@ -2271,10 +2292,14 @@ document.querySelectorAll('[data-pick-barber]').forEach(el => el.addEventListene
 $('book').onclick = async () => {
   // Entrar so para ver os proprios agendamentos (sem agendar agora).
   if (!customer && authRevealed && authIntent === 'view') {
+    const captchaToken = await bookingCaptchaToken();
+    if (captchaToken === null) return;
     const res = await authCustomer(authMode, {
       name: $('regName').value, phone: $('regPhone').value,
       email: $('authEmail').value, password: $('authPassword').value,
+      captchaToken,
     });
+    bookingCaptcha?.reset();
     if (!res.ok) return show(res.error, 'err');
     setCustomerSession(res);
     updateAccountButton();
@@ -2298,10 +2323,14 @@ $('book').onclick = async () => {
   }
 
   if (!customer) {
+    const captchaToken = await bookingCaptchaToken();
+    if (captchaToken === null) return;
     const res = await authCustomer(authMode, {
       name: $('regName').value, phone: $('regPhone').value,
       email: $('authEmail').value, password: $('authPassword').value,
+      captchaToken,
     });
+    bookingCaptcha?.reset();
     if (!res.ok) return show(res.error, 'err');
     setCustomerSession(res);
     updateAccountButton();

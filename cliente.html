@@ -13,7 +13,7 @@
 <meta property="og:description" content="Agende seu horário online.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<link rel="stylesheet" href="css/style.css?v=20261214m">
+<link rel="stylesheet" href="css/style.css?v=20261214n">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -42,8 +42,9 @@ import {
   publicShopBySlug, publicAvailability, publicBook, buildSeo, escapeHtml,
   registerCustomer, loginCustomer, customerProfile, customerAppointments,
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
-} from './js/core.js?v=20261214m';
-import { loadDb, saveDb } from './js/store.js?v=20261214m';
+  relatedProducts, buildBookingExtras, parsePriceLabelCents,
+} from './js/core.js?v=20261214n';
+import { loadDb, saveDb } from './js/store.js?v=20261214n';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -263,8 +264,24 @@ if (pub.mode === 'catalogo') {
   const cartCount = () => cart.reduce((n, i) => n + i.qty, 0);
   let setStickyCtaTarget = null;
 
+  function addToCart(productId, size, qty) {
+    const found = cart.find(i => i.productId === productId && (i.size || '') === (size || ''));
+    if (found) found.qty = Math.min(10, found.qty + qty);
+    else cart.push({ productId, size: size || '', qty: Math.min(10, qty) });
+    saveCart(); renderCart(true);
+  }
+  function flashAdded(el, label) {
+    el.textContent = 'Adicionado ✓';
+    el.classList.add('added');
+    clearTimeout(el._addedTimer);
+    el._addedTimer = setTimeout(() => {
+      el.textContent = label;
+      el.classList.remove('added');
+    }, 1300);
+  }
+
   function productCard(p) {
-    return `<article class="product-card${p.available ? '' : ' sold-out'}">
+    return `<article class="product-card${p.available ? '' : ' sold-out'}" data-detail="${p.id}">
       ${p.photoUrl ? `<img src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.name)}" loading="lazy">`
         : `<div class="product-no-photo">${escapeHtml(initials(p.name))}</div>`}
       ${p.available ? '' : '<span class="sold-out-badge">Esgotado</span>'}
@@ -279,8 +296,142 @@ if (pub.mode === 'catalogo') {
         ${p.available
           ? `<button data-add="${p.id}">Adicionar ao carrinho</button>`
           : '<button disabled>Esgotado</button>'}
+        <button type="button" class="ghost" data-open-detail="${p.id}">Ver detalhes</button>
       </div>
     </article>`;
+  }
+
+  // ---- Detalhe do produto (pedido do Lucas, 14/12/2026) ----
+  // Tocar no produto abre foto grande, descricao, tamanho e quantidade,
+  // com "combina com / da mesma colecao" logo abaixo. Fechar volta
+  // exatamente onde a pessoa estava no catalogo, sem rolar a pagina.
+  let detailState = null;
+  let lastFocus = null;
+  function openDetail(productId) {
+    const product = pub.products.find(p => p.id === productId);
+    if (!product) return;
+    lastFocus = document.activeElement;
+    detailState = { productId, size: product.sizes[0] || '', qty: 1, media: 0 };
+    renderDetail();
+    $('productModal').classList.remove('hidden');
+    document.body.classList.add('modal-open');
+    $('detailClose').focus();
+  }
+  function closeDetail() {
+    $('productModal').classList.add('hidden');
+    document.body.classList.remove('modal-open');
+    detailState = null;
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  function renderDetail(keepScroll = false) {
+    const prevScroll = keepScroll ? $('detailBody').scrollTop : 0;
+    const p = pub.products.find(x => x.id === detailState.productId);
+    if (!p) return closeDetail();
+    const photos = p.photos.length ? p.photos : (p.photoUrl ? [p.photoUrl] : []);
+    // Galeria: ate 5 fotos + 1 video (limite do Lucas). Video so toca
+    // quando a pessoa aperta, sem autoplay. Primeira foto e a capa.
+    const media = [
+      ...photos.map(src => ({ type: 'photo', src })),
+      ...(p.videoUrl ? [{ type: 'video', src: p.videoUrl }] : []),
+    ];
+    if (detailState.media >= media.length) detailState.media = 0;
+    const current = media[detailState.media];
+    const related = relatedProducts(pub, p.id);
+    const subtotal = formatBRL(p.priceCents * detailState.qty);
+    $('detailBody').innerHTML = `
+      <div class="detail-media">
+        ${current
+          ? (current.type === 'video'
+            ? `<video class="detail-photo" src="${escapeHtml(current.src)}" controls playsinline preload="metadata"></video>`
+            : `<img class="detail-photo${p.available ? '' : ' sold-out'}" src="${escapeHtml(current.src)}" alt="${escapeHtml(p.name)}">`)
+          : `<div class="product-no-photo detail-photo">${escapeHtml(initials(p.name))}</div>`}
+        ${p.available ? '' : '<span class="sold-out-badge">Esgotado</span>'}
+        ${media.length > 1 ? `
+          <button type="button" class="detail-nav prev" data-media-nav="-1" aria-label="Foto anterior">‹</button>
+          <button type="button" class="detail-nav next" data-media-nav="1" aria-label="Próxima foto">›</button>
+          <span class="detail-counter">${detailState.media + 1}/${media.length}</span>
+          <div class="detail-thumbs">${media.map((m, i) =>
+            `<button type="button" data-media="${i}" class="${i === detailState.media ? 'sel' : ''}"
+              aria-label="${m.type === 'video' ? 'Vídeo' : `Foto ${i + 1}`} de ${escapeHtml(p.name)}">
+              ${m.type === 'video'
+                ? '<span class="thumb-video">▶</span>'
+                : `<img src="${escapeHtml(m.src)}" alt="">`}
+            </button>`).join('')}</div>
+          <div class="detail-dots">${media.map((m, i) =>
+            `<span class="${i === detailState.media ? 'sel' : ''}"></span>`).join('')}</div>` : ''}
+      </div>
+      <div class="detail-info">
+        ${p.category ? `<small class="detail-cat">${escapeHtml(p.category)}</small>` : ''}
+        <h2 id="detailTitle">${escapeHtml(p.name)}</h2>
+        <span class="price detail-price">${escapeHtml(p.priceLabel)}</span>
+        ${p.colors.length ? `<small>Cor: ${escapeHtml(p.colors.join(', '))}</small>` : ''}
+        ${p.description ? `<p class="detail-desc">${escapeHtml(p.description)}</p>` : ''}
+        ${p.sizes.length ? `<div class="detail-field"><span>Tamanho</span>
+          <div class="size-chips">${p.sizes.map(sz =>
+            `<button type="button" data-detail-size="${escapeHtml(sz)}"
+              class="${sz === detailState.size ? 'sel' : ''}">${escapeHtml(sz)}</button>`).join('')}</div></div>` : ''}
+        <div class="detail-field"><span>Quantidade</span>
+          <span class="qty-ctrl">
+            <button type="button" data-detail-qty="-1" aria-label="Diminuir quantidade">−</button>
+            <strong>${detailState.qty}</strong>
+            <button type="button" data-detail-qty="1" aria-label="Aumentar quantidade">+</button>
+          </span></div>
+        ${p.available
+          ? `<button type="button" id="detailAdd">Adicionar ao carrinho · ${subtotal}</button>
+             <button type="button" class="ghost hidden" id="detailGoCart">Ver carrinho (${cartCount()})</button>`
+          : '<button disabled>Esgotado</button>'}
+      </div>
+      ${related.length ? `<section class="detail-related" aria-label="Produtos relacionados">
+        <h3>${related.some(r => r.sameCollection) ? 'Combina com · da mesma coleção' : 'Combina com'}</h3>
+        <div class="related-row">${related.map(r => `
+          <article class="related-card${r.available ? '' : ' sold-out'}" data-related="${r.id}">
+            ${r.photoUrl ? `<img src="${escapeHtml(r.photoUrl)}" alt="${escapeHtml(r.name)}" loading="lazy">`
+              : `<div class="product-no-photo">${escapeHtml(initials(r.name))}</div>`}
+            <div class="related-info">
+              <strong>${escapeHtml(r.name)}</strong>
+              <span class="price">${escapeHtml(r.priceLabel)}</span>
+              ${r.available
+                ? `<button type="button" data-related-add="${r.id}" aria-label="Adicionar ${escapeHtml(r.name)} ao carrinho">Adicionar +</button>`
+                : '<small>Esgotado</small>'}
+            </div>
+          </article>`).join('')}</div>
+      </section>` : ''}`;
+    $('detailBody').scrollTop = prevScroll;
+    $('detailBody').querySelectorAll('[data-media]').forEach(el => el.onclick = () => {
+      detailState.media = Number(el.dataset.media); renderDetail(true);
+    });
+    $('detailBody').querySelectorAll('[data-media-nav]').forEach(el => el.onclick = () => {
+      const total = media.length;
+      detailState.media = (detailState.media + Number(el.dataset.mediaNav) + total) % total;
+      renderDetail(true);
+    });
+    $('detailBody').querySelectorAll('[data-detail-size]').forEach(el => el.onclick = () => {
+      detailState.size = el.dataset.detailSize; renderDetail(true);
+    });
+    $('detailBody').querySelectorAll('[data-detail-qty]').forEach(el => el.onclick = () => {
+      detailState.qty = Math.max(1, Math.min(10, detailState.qty + Number(el.dataset.detailQty)));
+      renderDetail(true);
+    });
+    const addBtn = $('detailAdd');
+    if (addBtn) addBtn.onclick = () => {
+      addToCart(p.id, detailState.size, detailState.qty);
+      flashAdded(addBtn, `Adicionar ao carrinho · ${subtotal}`);
+      const go = $('detailGoCart');
+      go.textContent = `Ver carrinho (${cartCount()})`;
+      go.classList.remove('hidden');
+    };
+    const goBtn = $('detailGoCart');
+    if (goBtn) goBtn.onclick = () => { closeDetail(); location.hash = 'carrinho'; };
+    $('detailBody').querySelectorAll('[data-related]').forEach(el => el.onclick = e => {
+      if (e.target.closest('[data-related-add]')) return;
+      openDetail(el.dataset.related);
+    });
+    $('detailBody').querySelectorAll('[data-related-add]').forEach(el => el.onclick = () => {
+      const r = pub.products.find(x => x.id === el.dataset.relatedAdd);
+      if (!r || !r.available) return;
+      addToCart(r.id, r.sizes[0] || '', 1);
+      flashAdded(el, 'Adicionar +');
+    });
   }
 
   function renderProducts() {
@@ -290,20 +441,20 @@ if (pub.mode === 'catalogo') {
     $('productGrid').querySelectorAll('[data-add]').forEach(el => el.onclick = () => {
       const productId = el.dataset.add;
       const size = document.querySelector(`[data-size="${productId}"]`)?.value || '';
-      const found = cart.find(i => i.productId === productId && (i.size || '') === size);
-      if (found) found.qty = Math.min(10, found.qty + 1);
-      else cart.push({ productId, size, qty: 1 });
-      saveCart(); renderCart(true);
       // Adicionar NAO rola a pagina (pedido do Lucas): a pessoa fica
       // onde esta, o selo do carrinho flutuante sobe e o proprio botao
       // confirma por um instante.
-      el.textContent = 'Adicionado ✓';
-      el.classList.add('added');
-      clearTimeout(el._addedTimer);
-      el._addedTimer = setTimeout(() => {
-        el.textContent = 'Adicionar ao carrinho';
-        el.classList.remove('added');
-      }, 1300);
+      addToCart(productId, size, 1);
+      flashAdded(el, 'Adicionar ao carrinho');
+    });
+    $('productGrid').querySelectorAll('[data-detail]').forEach(el => el.onclick = e => {
+      // Tocar no produto abre o detalhe; botoes e seletor de tamanho
+      // continuam fazendo o papel deles sem abrir a janela.
+      if (e.target.closest('button, select, label, a')) {
+        if (e.target.closest('[data-open-detail]')) openDetail(el.dataset.detail);
+        return;
+      }
+      openDetail(el.dataset.detail);
     });
   }
 
@@ -454,8 +605,20 @@ if (pub.mode === 'catalogo') {
       <span>© ${new Date().getFullYear()} ${escapeHtml(pub.name)}. Todos os direitos reservados.</span>
       <span>Catálogo pela Kora · <a href="index.html">Entrada</a></span>
     </div>
-  </footer>`;
+  </footer>
+  <div class="product-modal hidden" id="productModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="product-modal-backdrop" id="detailBackdrop"></div>
+    <div class="product-modal-sheet">
+      <button type="button" class="detail-close" id="detailClose" aria-label="Fechar detalhe do produto">×</button>
+      <div class="detail-body" id="detailBody"></div>
+    </div>
+  </div>`;
 
+  $('detailClose').onclick = closeDetail;
+  $('detailBackdrop').onclick = closeDetail;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && detailState) closeDetail();
+  });
   document.querySelectorAll('[data-cat]').forEach(el => el.onclick = () => {
     activeCategory = el.dataset.cat;
     document.querySelectorAll('[data-cat]').forEach(x =>
@@ -550,6 +713,7 @@ $('page').innerHTML = `
           <div class="booking-col" id="resumoAgendamento">
             <h3>${ICONS.check} Resumo do agendamento</h3>
             <div class="summary-lines" id="summaryLines"></div>
+            <div id="bookingProducts"></div>
 
             <!-- Login do cliente so aparece depois de escolher e confirmar
                  dia/horario. Antes disso, a vitrine inteira e livre. -->
@@ -826,7 +990,10 @@ function renderMyAppointments() {
       <div class="my-appt">
         <span><strong>${clean(a.serviceName)}</strong>
           <small>${escapeHtml(dateLabel(a.date))} às ${escapeHtml(a.time)} · ${escapeHtml(a.barberName)}</small>
-          <small>${a.status === 'cancelado' ? 'Cancelado' : 'Confirmado'}</small></span>
+          <small>${a.status === 'cancelado' ? 'Cancelado' : 'Confirmado'}</small>
+          ${(a.products || []).length ? `<small>Produtos: ${a.products.map(i =>
+            `${i.qty}x ${escapeHtml(i.name)}${i.size ? ` (${escapeHtml(i.size)})` : ''}`).join(', ')}
+            · ${formatBRL(a.productsTotalCents || 0)}</small>` : ''}</span>
         ${a.status === 'confirmado'
           ? `<button type="button" class="ghost danger" data-cancel-appt="${a.id}">Cancelar</button>` : ''}
       </div>`).join('')
@@ -974,20 +1141,83 @@ function renderSlots() {
   });
 }
 
+// Produtos opcionais da empresa de agenda (pedido do Lucas, 14/12/2026):
+// aparecem no passo de confirmacao/resumo, antes de finalizar, so se a
+// empresa tiver produto cadastrado e disponivel. Sem produto, nao
+// aparece nada e o fluxo fica igual. Preco e total vem do nucleo.
+const bookingProductQty = new Map(); // productId -> { size, qty }
+function bookingProductItems() {
+  return [...bookingProductQty.entries()]
+    .filter(([, v]) => v.qty > 0)
+    .map(([productId, v]) => ({ productId, size: v.size, qty: v.qty }));
+}
+function renderBookingProducts() {
+  const area = $('bookingProducts');
+  const available = (pub.products || []).filter(p => p.available);
+  if (!available.length) { area.innerHTML = ''; return; }
+  area.innerHTML = `<div class="booking-products">
+    <h4>Quer levar algo junto?</h4>
+    <p class="sub">Produtos da empresa para comprar junto do atendimento. Opcional.</p>
+    ${available.map(p => {
+      const sel = bookingProductQty.get(p.id) || { size: p.sizes[0] || '', qty: 0 };
+      return `<div class="booking-product">
+        ${p.photoUrl ? `<img src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.name)}" loading="lazy">`
+          : `<span class="avatar">${escapeHtml(initials(p.name))}</span>`}
+        <span class="booking-product-main"><strong>${clean(p.name)}</strong>
+          <small>${escapeHtml(p.priceLabel)}${p.category ? ` · ${escapeHtml(p.category)}` : ''}</small>
+          ${p.sizes.length ? `<select data-bp-size="${p.id}" aria-label="Tamanho de ${escapeHtml(p.name)}">
+            ${p.sizes.map(sz => `<option value="${escapeHtml(sz)}"${sz === sel.size ? ' selected' : ''}>${escapeHtml(sz)}</option>`).join('')}
+          </select>` : ''}</span>
+        <span class="qty-ctrl">
+          <button type="button" data-bp-qty="${p.id}|-1" aria-label="Tirar ${escapeHtml(p.name)}">−</button>
+          <strong>${sel.qty}</strong>
+          <button type="button" data-bp-qty="${p.id}|1" aria-label="Adicionar ${escapeHtml(p.name)}">+</button>
+        </span>
+      </div>`;
+    }).join('')}
+  </div>`;
+  area.querySelectorAll('[data-bp-qty]').forEach(el => el.onclick = () => {
+    const [id, delta] = el.dataset.bpQty.split('|');
+    const p = pub.products.find(x => x.id === id);
+    const sel = bookingProductQty.get(id) || { size: p.sizes[0] || '', qty: 0 };
+    sel.qty = Math.max(0, Math.min(10, sel.qty + Number(delta)));
+    bookingProductQty.set(id, sel);
+    renderBookingProducts(); renderSummary();
+  });
+  area.querySelectorAll('[data-bp-size]').forEach(el => el.onchange = () => {
+    const sel = bookingProductQty.get(el.dataset.bpSize) || { size: '', qty: 0 };
+    sel.size = el.value;
+    bookingProductQty.set(el.dataset.bpSize, sel);
+    renderSummary();
+  });
+}
+
 function renderSummary() {
   const s = service(), b = barber();
   const line = (label, value, cls = '') =>
     `<div class="summary-line ${cls}"><span>${label}</span><strong>${value}</strong></div>`;
+  const extras = buildBookingExtras(pub, bookingProductItems());
+  const serviceCents = s ? parsePriceLabelCents(s.priceLabel) : null;
   $('summaryLines').innerHTML =
     line('Serviço', s ? clean(s.name) : 'Escolha o serviço')
     + line('Profissional', b ? escapeHtml(b.name) : 'Escolha o profissional')
     + line('Data', dateLabel(selectedDate))
     + line('Horário', selectedTime || 'Escolha o horário')
     + line('Duração', s ? `${s.durationMin} min` : '-')
-    + line('Valor', s ? escapeHtml(s.priceLabel) : '-', 'total');
+    + line('Valor do serviço', s ? escapeHtml(s.priceLabel) : '-')
+    + extras.items.map(i => line(
+        `${i.qty}x ${clean(i.name)}${i.size ? ` (${escapeHtml(i.size)})` : ''}`,
+        formatBRL(i.subtotalCents))).join('')
+    + (extras.items.length
+      ? line('Total dos produtos', extras.totalLabel, serviceCents === null ? 'total' : '')
+        + (serviceCents === null
+          ? '<p class="sub summary-note">O valor do serviço é confirmado com a empresa; os produtos ficam à parte.</p>'
+          : line('Total geral', formatBRL(serviceCents + extras.totalCents), 'total'))
+      : '');
 }
 
 function renderBooking() {
+  renderBookingProducts();
   renderSteps();
   renderPicks();
   renderCalendar();
@@ -1065,12 +1295,18 @@ $('book').onclick = async () => {
   const res = publicBook(db, {
     shopId: pub.id, barberId: selectedBarberId, serviceId: selectedServiceId,
     date: selectedDate, time: selectedTime, customerToken,
+    products: bookingProductItems(),
   });
   saveDb(db);
   if (!res.ok) { renderSlots(); updateBookButton(); return show(res.error, 'err'); }
   const s = res.summary;
   show(`Agendado! ${s.serviceName.replace(/\s*\(demonstração\)\s*/gi, '')} com ${s.barberName}, `
-    + `${s.date.split('-').reverse().join('/')} às ${s.time}. Te esperamos!`, 'ok');
+    + `${s.date.split('-').reverse().join('/')} às ${s.time}.`
+    + (s.products.length
+      ? ` Produtos junto: ${s.products.map(i => `${i.qty}x ${i.name.replace(/\s*\(demonstração\)\s*/gi, '')}`).join(', ')} (${s.productsTotalLabel}).`
+      : '')
+    + ' Te esperamos!', 'ok');
+  bookingProductQty.clear();
   // Se a loja tiver WhatsApp cadastrado, oferece enviar o resumo para ela.
   $('whatsArea').innerHTML = res.whatsappUrl
     ? `<a class="btnlink" target="_blank" rel="noopener" href="${escapeHtml(res.whatsappUrl)}">Enviar resumo para o WhatsApp da loja</a>`

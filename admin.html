@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261214m">
+<link rel="stylesheet" href="css/style.css?v=20261214n">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -78,8 +78,8 @@ import {
   login, logout, adminList, adminUpsert, adminDelete, adminSetHours,
   adminSetAppointmentStatus, adminBarberAgenda, adminShop, adminUpdateShop, escapeHtml, formatBRL,
   BRAND_COLOR_PRESETS, normalizeBrandColor,
-} from './js/core.js?v=20261214m';
-import { loadDb, saveDb } from './js/store.js?v=20261214m';
+} from './js/core.js?v=20261214n';
+import { loadDb, saveDb } from './js/store.js?v=20261214n';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
@@ -92,7 +92,7 @@ const AREAS = {
   vitrine: ['Vitrine', 'Editar tudo que o cliente vê'],
   agenda: ['Agenda', 'Agendamentos por profissional'],
   services: ['Serviços', 'O que a sua empresa oferece'],
-  products: ['Produtos', 'Catálogo da sua loja: foto, preço e disponibilidade'],
+  products: ['Produtos', 'Produtos da empresa: foto, vídeo, preço e disponibilidade'],
   barbers: ['Profissionais', 'Quem atende na sua empresa'],
   club: ['Clube/Assinatura', 'Planos e assinantes'],
   clients: ['Clientes', 'Nome e telefone de quem agenda'],
@@ -110,17 +110,17 @@ function enterPanel() {
   $('shopName').textContent = shop.name;
   $('shopAvatar').textContent = (shop.name || 'K').trim().charAt(0).toUpperCase();
   $('openVitrine').href = shop.clientPath;
-  // Loja (catalogo) nao agenda: menu troca Agenda/Servicos/Profissionais/
-  // Clube/Horarios por Produtos. Empresa de servico nao ve Produtos.
+  // Loja (catalogo) nao agenda: menu esconde Agenda/Servicos/
+  // Profissionais/Clube/Horarios. Produtos aparece nos dois modos:
+  // na loja e o catalogo; na agenda sao os produtos opcionais que o
+  // cliente pode comprar junto, antes de finalizar o agendamento.
   const catalog = shop.mode === 'catalogo';
   document.querySelectorAll('#sideNav button').forEach(btn => {
     const tab = btn.dataset.tab;
     btn.classList.toggle('hidden', catalog
-      ? ['agenda', 'services', 'barbers', 'club', 'hours'].includes(tab)
-      : tab === 'products');
+      && ['agenda', 'services', 'barbers', 'club', 'hours'].includes(tab));
   });
   if (catalog && ['agenda', 'services', 'barbers', 'club', 'hours'].includes(currentTab)) currentTab = 'overview';
-  if (!catalog && currentTab === 'products') currentTab = 'overview';
   const warning = shop.subscription?.warning || '';
   $('subscriptionBanner').textContent = warning;
   $('subscriptionBanner').classList.toggle('hidden', !warning);
@@ -179,7 +179,10 @@ function apptRow(a) {
     <span class="who">
     <strong>${a.date.split('-').reverse().join('/')} às ${a.time} · ${escapeHtml(a.clientName)}</strong>
     <small>${escapeHtml(nameOf('services', a.serviceId))} com ${escapeHtml(nameOf('barbers', a.barberId))}
-    · ${escapeHtml(a.clientPhone)} · ${a.status}</small></span></div>
+    · ${escapeHtml(a.clientPhone)} · ${a.status}</small>
+    ${(a.products || []).length ? `<small>Produtos junto: ${a.products.map(i =>
+      `${i.qty}x ${escapeHtml(i.name)}${i.size ? ` (${escapeHtml(i.size)})` : ''}`).join(', ')}
+      · ${formatBRL(a.productsTotalCents || 0)}</small>` : ''}</span></div>
     ${a.status === 'confirmado'
       ? `<span class="actions"><button class="danger" data-cancel="${a.id}">Cancelar</button></span>` : ''}
     </div>`;
@@ -398,22 +401,31 @@ function renderOverviewCatalog(body, shop) {
   body.querySelectorAll('[data-goto]').forEach(el => el.onclick = () => goTab(el.dataset.goto));
 }
 
-// Aba Produtos (loja): dono edita nome, preco, foto e disponibilidade,
-// igual edita servicos. Preco digitado em reais, guardado em centavos.
+// Aba Produtos (loja e agenda): dono edita nome, preco, midia e
+// disponibilidade. Na loja e o catalogo; na agenda sao os produtos
+// opcionais oferecidos antes de finalizar o agendamento. Preco digitado
+// em reais, guardado em centavos. Midia: ate 5 fotos e 1 video por
+// produto (limite do Lucas), primeira foto e a capa do catalogo.
 function renderProducts(body) {
+  const shop = adminShop(db, token);
+  const catalog = shop.mode === 'catalogo';
   const products = adminList(db, token, 'products');
   const editing = editingId ? products.find(i => i.id === editingId) : null;
-  let photo = editing?.photoUrl || '';
+  let photos = [...(editing?.photos?.length ? editing.photos
+    : (editing?.photoUrl ? [editing.photoUrl] : []))].slice(0, 5);
+  let videoUrl = editing?.videoUrl || '';
   body.innerHTML = `<div class="crud-grid">
     <section class="card">
       <div class="section-head"><h2>Produtos</h2>
         <small>${products.length} cadastrado(s) · ${products.filter(p => p.available !== false).length} disponível(is)</small></div>
+      ${catalog ? '' : '<p class="sub">Estes produtos aparecem para o cliente no resumo do agendamento, para comprar junto do atendimento. Sem produto cadastrado, nada aparece.</p>'}
       ${products.length ? `<div class="item-grid">${products.map(p => `
         <article class="item-card">
-          ${p.photoUrl ? `<img class="product-thumb" src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.name)}">` : ''}
+          ${(p.photos?.[0] || p.photoUrl) ? `<img class="product-thumb" src="${escapeHtml(p.photos?.[0] || p.photoUrl)}" alt="${escapeHtml(p.name)}">` : ''}
           <div class="person-row"><span class="who"><strong>${escapeHtml(p.name)}</strong>
             <small>${formatBRL(p.priceCents)}${p.category ? ` · ${escapeHtml(p.category)}` : ''}
-            · ${p.available === false ? 'Esgotado' : 'Disponível'}</small></span></div>
+            · ${p.available === false ? 'Esgotado' : 'Disponível'}
+            · ${(p.photos || []).length} foto(s)${p.videoUrl ? ' · 1 vídeo' : ''}</small></span></div>
           <div class="item-actions">
             <button class="ghost" data-edit="${p.id}">Editar</button>
             <button class="danger" data-del="${p.id}">Excluir</button>
@@ -434,9 +446,14 @@ function renderProducts(body) {
       <input id="pSizes" value="${escapeHtml((editing?.sizes || []).join(', '))}" placeholder="Ex.: P, M, G">
       <label>Descrição</label>
       <textarea id="pDescription" rows="3">${escapeHtml(editing?.description ?? '')}</textarea>
-      <label>Foto do produto</label>
-      <input type="file" id="pPhotoFile" accept="image/*">
-      <div id="pPhotoPreview"></div>
+      <label>Fotos do produto (até 5; a primeira é a capa)</label>
+      <input type="file" id="pPhotoFiles" accept="image/*" multiple>
+      <div id="pPhotosPreview"></div>
+      <label>Vídeo do produto (1 vídeo, opcional)</label>
+      <input type="file" id="pVideoFile" accept="video/*">
+      <label>ou link do vídeo (https)</label>
+      <input id="pVideoUrl" placeholder="https://..." value="${escapeHtml(videoUrl.startsWith('data:') ? '' : videoUrl)}">
+      <div id="pVideoPreview"></div>
       <label class="check-row"><input type="checkbox" id="pAvailable"
         ${!editing || editing.available !== false ? 'checked' : ''}> Disponível para pedir
         (desmarque para mostrar como esgotado)</label>
@@ -445,17 +462,63 @@ function renderProducts(body) {
       <div class="msg" id="productMsg"></div>
     </section>
   </div>`;
-  const drawPhoto = () => {
-    $('pPhotoPreview').innerHTML = photo
-      ? `<img class="thumb" src="${escapeHtml(photo)}" alt="Foto do produto">
-         <button class="ghost" id="removePhoto">Remover foto</button>` : '';
-    const rm = $('removePhoto');
-    if (rm) rm.onclick = () => { photo = ''; drawPhoto(); };
+  const msg = (text, kind = 'err') => {
+    const m = $('productMsg'); m.textContent = text; m.className = `msg ${kind}`;
   };
-  drawPhoto();
-  $('pPhotoFile').onchange = async () => {
-    const file = $('pPhotoFile').files[0];
-    if (file) { photo = await readImage(file, 1200); drawPhoto(); }
+  const drawPhotos = () => {
+    $('pPhotosPreview').innerHTML = `
+      <small>${photos.length}/5 foto(s)${photos.length ? ' · a primeira é a capa do catálogo' : ''}</small>
+      <div class="admin-media-row">${photos.map((ph, i) => `
+        <span class="admin-media-item">
+          <img class="thumb" src="${escapeHtml(ph)}" alt="Foto ${i + 1} do produto">
+          ${i === 0 ? '<small>Capa</small>' : `<button type="button" class="ghost" data-cover="${i}">Usar como capa</button>`}
+          <button type="button" class="ghost danger" data-remove-photo="${i}">Remover</button>
+        </span>`).join('')}</div>`;
+    $('pPhotosPreview').querySelectorAll('[data-remove-photo]').forEach(el => el.onclick = () => {
+      photos.splice(Number(el.dataset.removePhoto), 1); drawPhotos();
+    });
+    $('pPhotosPreview').querySelectorAll('[data-cover]').forEach(el => el.onclick = () => {
+      const [ph] = photos.splice(Number(el.dataset.cover), 1);
+      photos.unshift(ph); drawPhotos();
+    });
+  };
+  const drawVideo = () => {
+    $('pVideoPreview').innerHTML = videoUrl ? `
+      <small>1/1 vídeo</small>
+      <video class="admin-video-preview" src="${escapeHtml(videoUrl)}" controls playsinline preload="metadata"></video>
+      <button type="button" class="ghost danger" id="removeVideo">Remover vídeo</button>`
+      : '<small>0/1 vídeo</small>';
+    const rm = $('removeVideo');
+    if (rm) rm.onclick = () => { videoUrl = ''; $('pVideoUrl').value = ''; drawVideo(); };
+  };
+  drawPhotos(); drawVideo();
+  $('pPhotoFiles').onchange = async () => {
+    const files = [...$('pPhotoFiles').files];
+    if (photos.length + files.length > 5) {
+      msg(`Limite de 5 fotos por produto. Você já tem ${photos.length} e tentou adicionar ${files.length}.`);
+      $('pPhotoFiles').value = '';
+      return;
+    }
+    for (const file of files) photos.push(await readImage(file, 1200));
+    $('pPhotoFiles').value = '';
+    drawPhotos();
+  };
+  $('pVideoFile').onchange = () => {
+    const file = $('pVideoFile').files[0];
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      msg('Vídeo grande demais para a demonstração (até 8 MB). Use um link https ou um vídeo menor.');
+      $('pVideoFile').value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => { videoUrl = reader.result; $('pVideoUrl').value = ''; drawVideo(); };
+    reader.readAsDataURL(file);
+  };
+  $('pVideoUrl').onchange = () => {
+    const v = $('pVideoUrl').value.trim();
+    if (v) videoUrl = v;
+    drawVideo();
   };
   body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
     adminDelete(db, token, 'products', el.dataset.del);
@@ -467,30 +530,33 @@ function renderProducts(body) {
   });
   if (editing) $('cancelEdit').onclick = () => { editingId = null; render(); };
   $('saveProduct').onclick = () => {
-    const m = $('productMsg');
     const priceText = $('pPrice').value.replace(/[^\d,.-]/g, '').replace('.', '').replace(',', '.');
     const priceCents = Math.round(parseFloat(priceText) * 100);
+    const linkVideo = $('pVideoUrl').value.trim();
     try {
       adminUpsert(db, token, 'products', {
-        ...(editing ? { id: editing.id, photos: editing.photos, colors: editing.colors, featured: editing.featured } : {}),
+        ...(editing ? { id: editing.id, colors: editing.colors, featured: editing.featured } : {}),
         name: $('pName').value.trim(),
         priceCents,
         category: $('pCategory').value.trim(),
         sizes: $('pSizes').value.split(',').map(x => x.trim()).filter(Boolean),
         description: $('pDescription').value.trim(),
-        photoUrl: photo,
-        photos: photo ? [photo, ...((editing?.photos || []).slice(1))] : [],
+        photoUrl: photos[0] || '',
+        photos: [...photos],
+        videoUrl: linkVideo || videoUrl,
         available: $('pAvailable').checked,
       });
       editingId = null;
       persist(); render();
     } catch (e) {
-      m.textContent = {
+      msg({
         NOME_INVALIDO: 'Informe o nome do produto.',
         PRECO_INVALIDO: 'Confira o preço: use só números, ex.: 79,90.',
         IMAGEM_INVALIDA: 'Essa foto não foi aceita. Tente JPG ou PNG.',
-      }[e.message] || 'Não consegui salvar. Confira os dados.';
-      m.className = 'msg err';
+        LIMITE_FOTOS: 'Limite de 5 fotos por produto.',
+        LIMITE_VIDEO: 'Limite de 1 vídeo por produto.',
+        VIDEO_INVALIDO: 'Esse vídeo não foi aceito. Use link https ou arquivo de vídeo pequeno.',
+      }[e.message] || 'Não consegui salvar. Confira os dados.');
     }
   };
 }

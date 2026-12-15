@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261215m">
+<link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=20261215n">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -19,7 +20,17 @@
       <input id="email" type="email" autocomplete="username" placeholder="dono@demo-a.local">
       <label>Senha</label>
       <input id="password" type="password" autocomplete="current-password">
+      <div class="captcha-slot" id="loginCaptcha"></div>
       <button id="loginBtn">Entrar</button>
+      <form id="mfaForm" novalidate hidden>
+        <p class="sub">Sua conta tem verificação em duas etapas. Digite o
+          código de 6 dígitos do aplicativo autenticador.</p>
+        <label>Código do autenticador</label>
+        <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code"
+          maxlength="6" placeholder="000000">
+        <button id="mfaBtn" type="submit">Confirmar código e entrar</button>
+        <div class="msg" id="mfaMsg" role="alert"></div>
+      </form>
       <div class="msg" id="loginMsg"></div>
       <p class="sub" style="margin-top:14px">Empresa real: e-mail e senha da
         assinatura. Demonstração separada: dono@demo-a.local / demo-a-123.</p>
@@ -130,17 +141,21 @@ import {
   FONT_CATALOG, fontById, googleFontsUrl,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261215m';
-import { loadDb, saveDb } from './js/store.js?v=20261215m';
+} from './js/core.js?v=20261215n';
+import { loadDb, saveDb } from './js/store.js?v=20261215n';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
-  REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword,
-} from './js/real.js?v=20261215m';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215m';
-import { applyCleanUrl } from './js/routes.js?v=20261215m';
+  REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
+} from './js/real.js?v=20261215n';
+import { mountCaptcha } from './js/captcha.js?v=20261215n';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261215n';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215n';
+import { applyCleanUrl } from './js/routes.js?v=20261215n';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);
+const loginCaptcha = mountCaptcha($('loginCaptcha'), { action: 'company_login' });
+let pendingMfaFactor = '';
 // Modo real quando ha sessao de empresa no banco; senao, demonstracao
 // etiquetada com dados ficticios no aparelho. Nunca mistura os dois.
 let realMode = false;
@@ -150,6 +165,10 @@ let db;
 let token = sessionStorage.getItem('bss-token');
 try {
   const owner = await loadRealOwner();
+  if (owner?.needsMfa) {
+    pendingMfaFactor = owner.mfaFactorId;
+    $('mfaForm').hidden = false;
+  }
   if (owner?.db) {
     db = owner.db;
     realMode = true;
@@ -337,14 +356,36 @@ $('loginBtn').onclick = async () => {
       enterPanel();
       return;
     }
-    await realCompanyLogin(email, $('password').value);
+    const captchaToken = await loginCaptcha.getToken();
+    const { needsMfa, mfaFactorId } =
+      await realCompanyLogin(email, $('password').value, captchaToken);
+    if (needsMfa) {
+      pendingMfaFactor = mfaFactorId;
+      $('mfaForm').hidden = false;
+      $('mfaCode').focus();
+      return;
+    }
     // Dono abre a empresa; Master que tambem e dono abre a dele aqui,
     // e Master sem empresa propria e devolvido ao painel do CEO.
     location.reload();
   } catch (err) {
     m.textContent = friendlyError(err);
     m.className = 'msg err';
-  }
+  } finally { loginCaptcha.reset(); }
+};
+
+$('mfaForm').onsubmit = async e => {
+  e.preventDefault();
+  const btn = $('mfaBtn');
+  btn.disabled = true;
+  try {
+    await realVerifyMfa(pendingMfaFactor, $('mfaCode').value);
+    location.reload();
+  } catch (err) {
+    const m = $('mfaMsg');
+    m.textContent = friendlyError(err);
+    m.className = 'msg err';
+  } finally { btn.disabled = false; }
 };
 
 $('logoutBtn').onclick = async () => {
@@ -611,7 +652,7 @@ function renderOverviewCatalog(body, shop) {
             <button class="ghost" data-goto="products">Ver catálogo</button></div>
           ${products.length ? products.slice(0, 6).map(p => `
             <div class="row"><div class="person-row">
-              ${p.photoUrl ? `<img class="thumb thumb-logo" src="${escapeHtml(p.photoUrl)}" alt="">`
+              ${p.photoUrl ? `<img class="thumb thumb-logo" loading="lazy" decoding="async" src="${escapeHtml(p.photoUrl)}" alt="">`
                 : `<span class="avatar">${escapeHtml(initials(p.name))}</span>`}
               <span class="who"><strong>${escapeHtml(p.name)}</strong>
               <small>${formatBRL(p.priceCents)} · ${p.available === false ? 'Esgotado' : 'Disponível'}</small></span></div></div>`).join('')
@@ -656,7 +697,7 @@ function renderProducts(body) {
       ${catalog ? '' : '<p class="sub">Estes produtos aparecem para o cliente no resumo do agendamento, para comprar junto do atendimento. Sem produto cadastrado, nada aparece.</p>'}
       ${products.length ? `<div class="item-grid">${products.map(p => `
         <article class="item-card">
-          ${(p.photos?.[0] || p.photoUrl) ? `<img class="product-thumb" src="${escapeHtml(p.photos?.[0] || p.photoUrl)}" alt="${escapeHtml(p.name)}">` : ''}
+          ${(p.photos?.[0] || p.photoUrl) ? `<img class="product-thumb" loading="lazy" decoding="async" src="${escapeHtml(p.photos?.[0] || p.photoUrl)}" alt="${escapeHtml(p.name)}">` : ''}
           <div class="person-row"><span class="who"><strong>${escapeHtml(p.name)}</strong>
             <small>${formatBRL(p.priceCents)}${p.category ? ` · ${escapeHtml(p.category)}` : ''}
             · ${p.available === false ? 'Esgotado' : 'Disponível'}
@@ -705,7 +746,7 @@ function renderProducts(body) {
       <small>${photos.length}/5 foto(s)${photos.length ? ' · a primeira é a capa do catálogo' : ''}</small>
       <div class="admin-media-row">${photos.map((ph, i) => `
         <span class="admin-media-item">
-          <img class="thumb" src="${escapeHtml(ph)}" alt="Foto ${i + 1} do produto">
+          <img class="thumb" loading="lazy" decoding="async" src="${escapeHtml(ph)}" alt="Foto ${i + 1} do produto">
           ${i === 0 ? '<small>Capa</small>' : `<button type="button" class="ghost" data-cover="${i}">Usar como capa</button>`}
           <button type="button" class="ghost danger" data-remove-photo="${i}">Remover</button>
         </span>`).join('')}</div>`;
@@ -1089,13 +1130,13 @@ function renderVitrine(body) {
     $('vitrinePreview').innerHTML = `
       <div class="preview-hero${(carouselEnabled && carouselPosition === 'topo' && banners.length) || showCover ? ' has-cover' : ''}">
         ${carouselEnabled && carouselPosition === 'topo' && banners.length
-          ? `<img class="preview-cover preview-banner" src="${escapeHtml(banners[0].image)}" alt="Prévia do primeiro banner do carrossel">`
-          : showCover ? `<img class="preview-cover" src="${escapeHtml(cover)}" alt="Prévia da foto de capa">`
+          ? `<img class="preview-cover preview-banner" loading="lazy" decoding="async" src="${escapeHtml(banners[0].image)}" alt="Prévia do primeiro banner do carrossel">`
+          : showCover ? `<img class="preview-cover" loading="lazy" decoding="async" src="${escapeHtml(cover)}" alt="Prévia da foto de capa">`
           : `${visibility.identity !== false && kicker ? `<span class="preview-kicker">${escapeHtml(kicker)}</span>` : ''}
              <strong>${escapeHtml((visibility.identity !== false && $('vHeroTitle').value) || $('vName').value || shop.name)}</strong>`}
       </div>
       <div class="preview-body">
-        ${visibility.logo !== false && logo ? `<img class="preview-logo" src="${escapeHtml(logo)}" alt="Prévia da logo">` : ''}
+        ${visibility.logo !== false && logo ? `<img class="preview-logo" loading="lazy" decoding="async" src="${escapeHtml(logo)}" alt="Prévia da logo">` : ''}
         <strong>${escapeHtml($('vName').value || shop.name)}</strong>
         ${visibility.identity !== false
           ? `<small>${escapeHtml($('vDescription').value || 'A descrição da sua empresa aparece aqui.')}</small>` : ''}
@@ -1106,10 +1147,10 @@ function renderVitrine(body) {
         <span class="preview-cta">${shop.mode === 'catalogo' ? 'Adicionar ao carrinho' : 'Agendar agora'}</span>
       </div>`;
     $('coverPreview').innerHTML = cover
-      ? `<img class="thumb" src="${escapeHtml(cover)}" alt="Foto de capa atual">
+      ? `<img class="thumb" loading="lazy" decoding="async" src="${escapeHtml(cover)}" alt="Foto de capa atual">
          <button class="ghost" id="removeCover">Remover capa</button>` : '';
     $('logoPreview').innerHTML = logo
-      ? `<img class="thumb thumb-logo" src="${escapeHtml(logo)}" alt="Logo atual">
+      ? `<img class="thumb thumb-logo" loading="lazy" decoding="async" src="${escapeHtml(logo)}" alt="Logo atual">
          <button class="ghost" id="removeLogo">Remover logo</button>` : '';
     const sample = $('fontSample');
     if (sample) {
@@ -1133,7 +1174,7 @@ function renderVitrine(body) {
     $('bannerFiles').disabled = banners.length >= MAX_CAROUSEL_BANNERS;
     $('bannersArea').innerHTML = banners.map((b, i) => `
       <div class="banner-row">
-        <img class="thumb" src="${escapeHtml(b.image)}" alt="Banner ${i + 1}">
+        <img class="thumb" loading="lazy" decoding="async" src="${escapeHtml(b.image)}" alt="Banner ${i + 1}">
         <input data-banner-title="${i}" maxlength="80"
           placeholder="Título curto do banner (opcional)" value="${escapeHtml(b.title)}">
         <span class="banner-actions">
@@ -1715,8 +1756,14 @@ function renderAccountSettings(body) {
     + '<input id="pwNext" type="password" autocomplete="new-password">'
     + '<label>Confirmar senha nova</label>'
     + '<input id="pwConfirm" type="password" autocomplete="new-password">'
+    + '<label>Código do autenticador (só se ativou duas etapas)</label>'
+    + '<input id="pwMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">'
+    + '<div class="captcha-slot" id="pwCaptcha"></div>'
     + '<button id="savePassword">Salvar nova senha</button></div>'
-    + '<div class="msg" id="accountMsg"></div></section>';
+    + '<div class="msg" id="accountMsg"></div>'
+    + '<hr class="settings-sep"><div id="mfaSettings"></div></section>';
+  const pwCaptcha = mountCaptcha($('pwCaptcha'), { action: 'change_password' });
+  mountMfaSettings($('mfaSettings'), { realMode });
   const msg = (text, ok) => {
     const m = $('accountMsg');
     m.textContent = text;
@@ -1736,13 +1783,15 @@ function renderAccountSettings(body) {
     btn.disabled = true;
     try {
       await realChangeOwnerPassword(
-        $('pwCurrent').value, $('pwNext').value, $('pwConfirm').value);
+        $('pwCurrent').value, $('pwNext').value, $('pwConfirm').value,
+        { captchaToken: await pwCaptcha.getToken(),
+          mfaCode: $('pwMfaCode').value });
       $('pwCurrent').value = ''; $('pwNext').value = ''; $('pwConfirm').value = '';
       $('changePasswordArea').classList.add('hidden');
       msg('Senha alterada! Da próxima vez, entre com a senha nova.', true);
     } catch (err) {
       msg(friendlyError(err), false);
-    } finally { btn.disabled = false; }
+    } finally { pwCaptcha.reset(); btn.disabled = false; }
   };
 }
 

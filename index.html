@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora — Entrar</title>
 <meta name="description" content="Kora: agenda, vitrine e painel da sua empresa num lugar só. Entre com o e-mail e a senha da sua empresa.">
-<link rel="stylesheet" href="css/style.css?v=20261214p">
+<link rel="stylesheet" href="css/style.css?v=20261214q">
 </head>
 <body>
 <main class="split">
@@ -55,9 +55,43 @@
   </section>
 </main>
 
+<script>
+// Nunca tela branca: se o modulo principal nao iniciar (cache antigo
+// misturado, dado salvo corrompido, rede lenta), mostra recuperacao com
+// recarregar ou limpar os dados da demonstracao deste aparelho.
+window.__koraBootTimer = setTimeout(function () {
+  if (window.__koraBooted) return;
+  var box = document.createElement('div');
+  box.setAttribute('role', 'alert');
+  box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;'
+    + 'align-items:center;justify-content:center;padding:20px;'
+    + 'background:#0b0b0f;color:#f4f1fa;font-family:system-ui,sans-serif;text-align:center';
+  box.innerHTML = '<div style="max-width:420px"><h1 style="font-size:22px;margin:0 0 10px">'
+    + 'A página não carregou</h1><p style="opacity:.85;line-height:1.5">'
+    + 'Pode ser cache antigo ou dado salvo neste aparelho. '
+    + 'Recarregue; se continuar, limpe os dados da demonstração.</p>'
+    + '<button id="koraReload" style="margin:8px;padding:12px 20px;border:0;'
+    + 'border-radius:12px;background:#6D28D9;color:#fff;font-size:16px">Recarregar</button>'
+    + '<button id="koraClear" style="margin:8px;padding:12px 20px;border:1px solid #555;'
+    + 'border-radius:12px;background:transparent;color:#f4f1fa;font-size:16px">'
+    + 'Limpar dados da demonstração</button></div>';
+  document.body.appendChild(box);
+  document.getElementById('koraReload').onclick = function () { location.reload(); };
+  document.getElementById('koraClear').onclick = function () {
+    try {
+      Object.keys(localStorage).filter(function (k) {
+        return k === 'kora-demo-v2' || k.indexOf('kora-cart-') === 0
+          || k.indexOf('kora-customer') === 0;
+      }).forEach(function (k) { localStorage.removeItem(k); });
+      sessionStorage.clear();
+    } catch (e) {}
+    location.reload();
+  };
+}, 7000);
+</script>
 <script type="module">
-import { login } from './js/core.js?v=20261214p';
-import { loadDb, saveDb } from './js/store.js?v=20261214p';
+import { login } from './js/core.js?v=20261214q';
+import { loadDb, saveDb } from './js/store.js?v=20261214q';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -80,6 +114,8 @@ $('loginForm').onsubmit = async e => {
   saveDb(db);
   location.href = res.role === 'master' ? 'master.html' : 'admin.html';
 };
+
+window.__koraBooted = true; clearTimeout(window.__koraBootTimer);
 </script>
 </body>
 </html>

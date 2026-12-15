@@ -13,7 +13,7 @@
 <meta property="og:description" content="Agende seu horário online.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<link rel="stylesheet" href="css/style.css?v=20261214p">
+<link rel="stylesheet" href="css/style.css?v=20261214q">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -36,14 +36,48 @@ try {
   <span class="float-fab-badge" id="floatFabBadge" aria-hidden="true"></span>
 </a>
 
+<script>
+// Nunca tela branca: se o modulo principal nao iniciar (cache antigo
+// misturado, dado salvo corrompido, rede lenta), mostra recuperacao com
+// recarregar ou limpar os dados da demonstracao deste aparelho.
+window.__koraBootTimer = setTimeout(function () {
+  if (window.__koraBooted) return;
+  var box = document.createElement('div');
+  box.setAttribute('role', 'alert');
+  box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;'
+    + 'align-items:center;justify-content:center;padding:20px;'
+    + 'background:#0b0b0f;color:#f4f1fa;font-family:system-ui,sans-serif;text-align:center';
+  box.innerHTML = '<div style="max-width:420px"><h1 style="font-size:22px;margin:0 0 10px">'
+    + 'A página não carregou</h1><p style="opacity:.85;line-height:1.5">'
+    + 'Pode ser cache antigo ou dado salvo neste aparelho. '
+    + 'Recarregue; se continuar, limpe os dados da demonstração.</p>'
+    + '<button id="koraReload" style="margin:8px;padding:12px 20px;border:0;'
+    + 'border-radius:12px;background:#6D28D9;color:#fff;font-size:16px">Recarregar</button>'
+    + '<button id="koraClear" style="margin:8px;padding:12px 20px;border:1px solid #555;'
+    + 'border-radius:12px;background:transparent;color:#f4f1fa;font-size:16px">'
+    + 'Limpar dados da demonstração</button></div>';
+  document.body.appendChild(box);
+  document.getElementById('koraReload').onclick = function () { location.reload(); };
+  document.getElementById('koraClear').onclick = function () {
+    try {
+      Object.keys(localStorage).filter(function (k) {
+        return k === 'kora-demo-v2' || k.indexOf('kora-cart-') === 0
+          || k.indexOf('kora-customer') === 0;
+      }).forEach(function (k) { localStorage.removeItem(k); });
+      sessionStorage.clear();
+    } catch (e) {}
+    location.reload();
+  };
+}, 7000);
+</script>
 <script type="module">
 import {
   publicShopBySlug, publicAvailability, publicBook, buildSeo, escapeHtml,
   registerCustomer, loginCustomer, customerProfile, customerAppointments,
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
-} from './js/core.js?v=20261214p';
-import { loadDb, saveDb } from './js/store.js?v=20261214p';
+} from './js/core.js?v=20261214q';
+import { loadDb, saveDb } from './js/store.js?v=20261214q';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -65,6 +99,7 @@ try {
     + `<p class="sub">${unavailable
       ? 'Esta empresa está com os agendamentos online pausados no momento. Tente de novo mais tarde ou fale direto com a empresa.'
       : 'Confira o link que a empresa te passou.'}</p></section></div>`;
+  window.__koraBooted = true; clearTimeout(window.__koraBootTimer);
   throw new Error('loja invalida');
 }
 
@@ -333,7 +368,10 @@ if (pub.mode === 'catalogo') {
   let cart = [];
   try { cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch { cart = []; }
   if (!Array.isArray(cart)) cart = [];
-  cart = cart.filter(i => pub.products.some(p => p.id === i.productId && p.available));
+  cart = cart.filter(i => i && typeof i === 'object'
+    && pub.products.some(p => p.id === i.productId && p.available))
+    .map(i => ({ productId: i.productId, size: typeof i.size === 'string' ? i.size : '',
+      qty: Math.min(10, Math.max(1, Math.round(Number(i.qty)) || 1)) }));
   let activeCategory = '';
   const categories = [...new Set(pub.products.map(p => p.category).filter(Boolean))];
 
@@ -1384,6 +1422,8 @@ renderAccount();
 renderBooking();
 renderMyAppointments();
 }
+
+window.__koraBooted = true; clearTimeout(window.__koraBootTimer);
 </script>
 </body>
 </html>

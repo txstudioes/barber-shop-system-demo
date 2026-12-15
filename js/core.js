@@ -307,6 +307,51 @@ export function bhrisaShop(ownerId) {
   };
 }
 
+// ---------- TX Studio dentro da Kora (teste, 14/12/2026) ----------
+// Decisao do Lucas: igual a BHRISA, a TX entra agora so como TESTE para
+// ver o visual; o site oficial da TX Studio continua normal vendendo e
+// a migracao completa fica para sexta 18/12/2026, com o servidor real.
+// Empresa da casa: assinatura permanente R$ 0, modo agenda (reuniao de
+// briefing), cor laranja do site oficial e WhatsApp publico ja usado la.
+// Login abaixo e FICTICIO de demonstracao; na versao com banco, conta
+// real do Lucas com senha definida por ele.
+export const TX_SHOP_ID = 'shop_tx_studio';
+export const TX_DEMO_EMAIL = 'lucas@txstudio.demo';
+export const TX_DEMO_PASSWORD = 'tx-kora-742';
+export const TX_BRAND_COLOR = '#FF5A0A';
+export const TX_SERVICES = [
+  { id: 'serv_tx_site', shopId: TX_SHOP_ID, name: 'Reunião de briefing · Site Completo', durationMin: 30, priceLabel: 'A partir de R$ 349, domínio incluído', active: true, description: 'Reunião online para entender o seu negócio e montar o seu site completo: vitrine, agendamento ou pedido e painel do dono, com domínio próprio incluído.' },
+  { id: 'serv_tx_kora', shopId: TX_SHOP_ID, name: 'Reunião de apresentação da Kora', durationMin: 30, priceLabel: 'Consultar valor', active: true, description: 'Reunião online para conhecer a Kora, o sistema de agenda e catálogo afiliado à TX Studio: vitrine própria, agendamento e pedido online e painel do dono.' },
+];
+// Horarios de demonstracao fora do trabalho do Lucas na Pif Paf
+// (seg-sex 8h-17h45 indisponivel): noites de semana e sabado.
+export const TX_HOURS = [0, 1, 2, 3, 4, 5, 6].map(d => ({
+  shopId: TX_SHOP_ID, weekday: d,
+  open: d === 0 ? null : (d === 6 ? '09:00' : '19:00'),
+  close: d === 0 ? null : (d === 6 ? '17:00' : '21:00'),
+}));
+export function txStudioShop(ownerId) {
+  return {
+    id: TX_SHOP_ID, name: 'TX Studio', slug: 'tx-studio', mode: 'agenda',
+    brandColor: TX_BRAND_COLOR,
+    headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
+    whatsapp: '5527997903469', active: true, createdAt: new Date().toISOString(),
+    subscription: permanentSubscription('Empresa da casa (permanente)'),
+    ownerId,
+    segment: 'Criação de sites', city: 'Espírito Santo', instagram: 'lctx_santos',
+    coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [],
+    logoImage: '',
+    description: 'Sites para pequenos negócios no Espírito Santo: vitrine, agendamento ou pedido online e painel do dono para você mudar tudo sozinho.',
+    promoTitle: '', promoText: '', heroTitle: 'Sites para pequenos negócios',
+    benefits: [
+      { title: 'Domínio próprio incluído', text: 'Registrado no seu nome, já no valor do site.' },
+      { title: 'Painel do dono', text: 'Você muda preço, produto e serviço sozinho.' },
+      { title: 'Até 2x sem juros', text: 'Preço fechado, sem mensalidade para manter o site no ar.' },
+    ],
+    units: [{ name: 'TX Studio · Espírito Santo', address: 'Atendimento online' }],
+  };
+}
+
 // Produtos opcionais das empresas de AGENDA de demonstracao (14/12/2026):
 // ficticios e etiquetados, so para o Lucas testar a oferta de produtos
 // antes de finalizar o agendamento. Empresa real so mostra produto que o
@@ -353,6 +398,8 @@ export async function seedDemo() {
   // real, ele tera e-mail real e senha propria definida por ele.
   const ownerRA = await mkUser('rodrigo@barbeariara.demo', 'ra-kora-742', 'owner');
   const ownerBhrisa = await mkUser(BHRISA_DEMO_EMAIL, BHRISA_DEMO_PASSWORD, 'owner');
+  // TX Studio dentro da Kora (teste): conta ficticia de demonstracao.
+  const ownerTx = await mkUser(TX_DEMO_EMAIL, TX_DEMO_PASSWORD, 'owner');
   // slug = link proprio da empresa para clientes (cliente.html?loja=<slug>).
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = {
@@ -388,15 +435,16 @@ export async function seedDemo() {
   }));
   return {
     demo: true,
-    users: [master, ownerA, ownerB, ownerRA, ownerBhrisa],
+    users: [master, ownerA, ownerB, ownerRA, ownerBhrisa, ownerTx],
     auditLog: [],
-    shops: [shopA, shopB, shopRA, bhrisaShop(ownerBhrisa.id)],
+    shops: [shopA, shopB, shopRA, bhrisaShop(ownerBhrisa.id), txStudioShop(ownerTx.id)],
     barbers: [
       { id: 'barb_a1', shopId: shopA.id, name: 'Barbeiro Demo 1', active: true },
       { id: 'barb_a2', shopId: shopA.id, name: 'Barbeiro Demo 2', active: true },
       { id: 'barb_b1', shopId: shopB.id, name: 'Cabeleireira Demo', active: true },
       { id: 'barb_ra1', shopId: shopRA.id, name: 'Profissional 1', active: true },
       { id: 'barb_ra2', shopId: shopRA.id, name: 'Profissional 2', active: true },
+      { id: 'barb_tx_lucas', shopId: TX_SHOP_ID, name: 'Lucas', active: true },
     ],
     services: [
       { id: 'serv_a1', shopId: shopA.id, name: 'Corte (demonstração)', durationMin: 40, priceLabel: 'Consultar valor', active: true },
@@ -405,6 +453,7 @@ export async function seedDemo() {
       { id: 'serv_ra1', shopId: shopRA.id, name: 'Corte (demonstração)', durationMin: 40, priceLabel: 'Consultar valor', active: true },
       { id: 'serv_ra2', shopId: shopRA.id, name: 'Barba (demonstração)', durationMin: 30, priceLabel: 'Consultar valor', active: true },
       { id: 'serv_ra3', shopId: shopRA.id, name: 'Corte + Barba (demonstração)', durationMin: 70, priceLabel: 'Consultar valor', active: true },
+      ...TX_SERVICES.map(x => ({ ...x })),
     ],
     products: [...BHRISA_PRODUCTS.map(p => ({ ...p })),
       ...DEMO_BOOKING_PRODUCTS.map(p => ({ ...p }))],
@@ -413,6 +462,7 @@ export async function seedDemo() {
       ...hours().map(h => ({ ...h, shopId: shopA.id })),
       ...hours().map(h => ({ ...h, shopId: shopB.id })),
       ...hours().map(h => ({ ...h, shopId: shopRA.id })),
+      ...TX_HOURS.map(h => ({ ...h })),
     ],
     blocks: [],
     clients: [
@@ -1246,8 +1296,12 @@ export function adminPromoCodes(db, token) {
   return db.promoCodes
     .filter(p => p.shopId === s.shopId)
     .map(promo => {
+      // Mais recente primeiro; empate de milissegundo desempata pela
+      // ordem de registro (o ultimo registrado e o mais recente).
       const uses = promoUsesOf(db, promo.id)
-        .sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)));
+        .map((u, i) => ({ u, i }))
+        .sort((x, y) => String(y.u.createdAt).localeCompare(String(x.u.createdAt)) || y.i - x.i)
+        .map(x => x.u);
       return {
         ...promo,
         stats: {

@@ -8,8 +8,9 @@ import {
   DEMO_BOOKING_PRODUCTS, BHRISA_BANNERS, normalizeBrandColor,
   sanitizeBanners, SUBSCRIPTION_STATUSES, DEFAULT_FONT_ID, normalizeFontId,
   DEMO_PROMO_CODES, normalizePromoCode, DEFAULT_MONTHLY_CENTS,
-  normalizeMonthlyCents,
-} from './core.js?v=20261214y';
+  normalizeMonthlyCents, TX_DEMO_EMAIL, TX_DEMO_PASSWORD, txStudioShop,
+  TX_SERVICES, TX_HOURS, TX_BRAND_COLOR,
+} from './core.js?v=20261214z';
 
 const KEY = 'kora-demo-v2';
 
@@ -220,7 +221,7 @@ export async function migrateDb(db) {
     // demonstracao antiga (ficticia) ganha a data da migracao; empresa
     // criada pelo master ja nasce com a data real.
     if (!shop.createdAt && (String(shop.id).startsWith('shop_demo')
-      || shop.id === 'shop_bhrisa')) {
+      || shop.id === 'shop_bhrisa' || shop.id === 'shop_tx_studio')) {
       shop.createdAt = new Date().toISOString();
     }
     // Remodelacao 14/12/2026: campos da vitrine editavel pelo dono.
@@ -247,7 +248,9 @@ export async function migrateDb(db) {
     // dona/dono nunca e sobrescrita.
     if (shop.brandColor === undefined || shop.brandColor === null || shop.brandColor === '') {
       shop.brandColor = (shop.slug === 'bhrisa' || shop.id === 'shop_bhrisa')
-        ? BHRISA_BRAND_COLOR : DEFAULT_BRAND_COLOR;
+        ? BHRISA_BRAND_COLOR
+        : (shop.slug === 'tx-studio' || shop.id === 'shop_tx_studio')
+          ? TX_BRAND_COLOR : DEFAULT_BRAND_COLOR;
     }
     // Fontes da vitrine (14/12/2026): empresa antiga ganha a fonte atual
     // da Kora em titulos e textos, com "mesma fonte em tudo" ligado.
@@ -360,6 +363,35 @@ export async function migrateDb(db) {
     if (!db.hours.some(h => h.shopId === shopBhrisa.id && h.weekday === d)) {
       db.hours.push({ shopId: shopBhrisa.id, weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00' });
     }
+  }
+
+  // TX Studio dentro da Kora (teste, 14/12/2026): garante a empresa da
+  // casa em navegadores que ja tem dados salvos, sem apagar nada e sem
+  // tocar no site oficial da TX. Servicos/profissional/horarios so
+  // nascem junto com a empresa; depois, escolha do dono (inclusive
+  // excluir) nunca e sobrescrita.
+  let ownerTx = db.users.find(u => u.email === TX_DEMO_EMAIL);
+  if (!ownerTx) {
+    const saltTx = 'salt_demo_tx';
+    ownerTx = {
+      id: 'usr_demo_tx', email: TX_DEMO_EMAIL, role: 'owner',
+      salt: saltTx, passwordHash: await hashPassword(TX_DEMO_PASSWORD, saltTx),
+    };
+    db.users.push(ownerTx);
+  }
+  let shopTx = db.shops.find(s => s.slug === 'tx-studio');
+  if (!shopTx) {
+    shopTx = txStudioShop(ownerTx.id);
+    db.shops.push(shopTx);
+    addIfMissing(db.barbers, { id: 'barb_tx_lucas', shopId: shopTx.id, name: 'Lucas', active: true });
+    for (const service of TX_SERVICES) addIfMissing(db.services, { ...service, shopId: shopTx.id });
+    for (const h of TX_HOURS) db.hours.push({ ...h, shopId: shopTx.id });
+  } else {
+    // Empresa da casa: garante modo agenda e assinatura permanente R$ 0,
+    // preservando o que o dono ja tiver editado na vitrine.
+    shopTx.mode = 'agenda';
+    shopTx.active = true;
+    shopTx.subscription = permanentSubscription('Empresa da casa (permanente)');
   }
   // Codigos promocionais demo (ficticios, etiquetados): so nas empresas
   // de demonstracao que ja existem, nunca na BHRISA (empresa real).

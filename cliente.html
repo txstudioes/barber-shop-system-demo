@@ -15,7 +15,7 @@
 <meta property="og:locale" content="pt_BR">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="css/style.css?v=20261214u">
+<link rel="stylesheet" href="css/style.css?v=20261214v">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -77,10 +77,11 @@ import {
   publicShopBySlug, publicAvailability, publicBook, buildSeo, escapeHtml,
   registerCustomer, loginCustomer, customerProfile, customerAppointments,
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
+  previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
   fontById, googleFontsUrl,
-} from './js/core.js?v=20261214u';
-import { loadDb, saveDb } from './js/store.js?v=20261214u';
+} from './js/core.js?v=20261214v';
+import { loadDb, saveDb } from './js/store.js?v=20261214v';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -405,6 +406,13 @@ if (pub.mode === 'catalogo') {
 
   const saveCart = () => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch {} };
   const cartCount = () => cart.reduce((n, i) => n + i.qty, 0);
+  // Codigo promocional do carrinho: aplicar valida no nucleo e mostra o
+  // desconto; o uso so e registrado ao finalizar pelo WhatsApp.
+  let promoInput = '';
+  let appliedPromo = '';
+  let promoMsg = '';
+  let promoMsgKind = '';
+  let finalizedSignature = '';
 
   function addToCart(productId, size, qty) {
     const found = cart.find(i => i.productId === productId && (i.size || '') === (size || ''));
@@ -623,8 +631,12 @@ if (pub.mode === 'catalogo') {
   }
 
   function renderCart(pulse = false) {
-    const order = buildCatalogOrder(pub, cart);
+    if (!cart.length) { appliedPromo = ''; promoMsg = ''; }
+    const order = previewCatalogOrder(db, pub.id, cart, appliedPromo);
     const items = order.items || [];
+    if (appliedPromo && order.promoError) {
+      promoMsg = order.promoError; promoMsgKind = 'err'; appliedPromo = '';
+    }
     $('cartArea').innerHTML = items.length ? `
       ${items.map((i, idx) => `
         <div class="cart-row">
@@ -638,9 +650,27 @@ if (pub.mode === 'catalogo') {
           <strong>${formatBRL(i.subtotalCents)}</strong>
           <button type="button" class="ghost danger" data-remove="${idx}">Remover</button>
         </div>`).join('')}
+      <div class="promo-box">
+        <label for="promoInput">Tem um código promocional?</label>
+        ${order.promo ? `<div class="promo-applied">
+            <span>Código <strong>${escapeHtml(order.promo.code)}</strong> aplicado</span>
+            <button type="button" class="ghost" id="removePromo">Remover código</button>
+          </div>`
+        : `<div class="promo-row">
+            <input id="promoInput" value="${escapeHtml(promoInput)}"
+              placeholder="Digite o código" autocomplete="off"
+              style="text-transform:uppercase" aria-label="Código promocional">
+            <button type="button" id="applyPromo">Aplicar</button>
+          </div>`}
+        ${promoMsg ? `<div class="msg ${promoMsgKind}" role="status">${escapeHtml(promoMsg)}</div>` : ''}
+      </div>
+      ${order.promo && order.discountCents > 0 ? `
+      <div class="cart-line"><span>Subtotal</span><strong>${escapeHtml(order.subtotalLabel)}</strong></div>
+      <div class="cart-line discount"><span>Desconto (${escapeHtml(order.promo.code)})</span>
+        <strong>−${escapeHtml(order.discountLabel)}</strong></div>` : ''}
       <div class="cart-total"><span>Total do pedido</span><strong>${escapeHtml(order.totalLabel)}</strong></div>
       ${order.whatsappUrl
-        ? `<a class="btnlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(order.whatsappUrl)}">Finalizar pedido pelo WhatsApp</a>`
+        ? `<a class="btnlink cart-checkout" id="checkoutWhats" target="_blank" rel="noopener" href="${escapeHtml(order.whatsappUrl)}">Finalizar pedido pelo WhatsApp</a>`
         : '<p class="sub">A loja ainda não cadastrou o WhatsApp para receber pedidos.</p>'}
       <button type="button" class="ghost" id="clearCart">Limpar carrinho</button>`
       : '<div class="empty"><strong>Seu carrinho está vazio</strong>Escolha um produto no catálogo para começar o pedido.</div>';
@@ -661,7 +691,59 @@ if (pub.mode === 'catalogo') {
       saveCart(); renderCart();
     });
     const clear = $('clearCart');
-    if (clear) clear.onclick = () => { cart = []; saveCart(); renderCart(); };
+    if (clear) clear.onclick = () => {
+      cart = []; appliedPromo = ''; promoInput = ''; promoMsg = '';
+      saveCart(); renderCart();
+    };
+    const promoField = $('promoInput');
+    if (promoField) {
+      promoField.oninput = () => { promoInput = promoField.value; };
+      promoField.onkeydown = e => {
+        if (e.key === 'Enter') { e.preventDefault(); $('applyPromo')?.click(); }
+      };
+    }
+    const applyBtn = $('applyPromo');
+    if (applyBtn) applyBtn.onclick = () => {
+      const typed = ($('promoInput')?.value || '').trim();
+      promoInput = typed;
+      if (!typed) {
+        promoMsg = 'Digite o código para aplicar.'; promoMsgKind = 'err';
+        renderCart(); return;
+      }
+      const check = previewCatalogOrder(db, pub.id, cart, typed);
+      if (check.promoError) {
+        appliedPromo = ''; promoMsg = check.promoError; promoMsgKind = 'err';
+      } else {
+        appliedPromo = check.promo.code; promoInput = '';
+        promoMsg = `Código ${check.promo.code} aplicado: desconto de ${check.discountLabel}.`;
+        promoMsgKind = 'ok';
+      }
+      renderCart();
+    };
+    const removeBtn = $('removePromo');
+    if (removeBtn) removeBtn.onclick = () => {
+      appliedPromo = ''; promoMsg = ''; renderCart();
+    };
+    // Finalizar registra o pedido e o uso do codigo no nucleo (uma vez
+    // por carrinho igual, mesmo tocando de novo) e abre o WhatsApp com
+    // codigo, desconto e total final na mensagem.
+    const checkout = $('checkoutWhats');
+    if (checkout) checkout.onclick = e => {
+      e.preventDefault();
+      const signature = JSON.stringify({ cart, appliedPromo });
+      if (signature === finalizedSignature) {
+        window.open(order.whatsappUrl, '_blank', 'noopener');
+        return;
+      }
+      const done = finalizeCatalogOrder(db, pub.id, cart, appliedPromo);
+      if (!done.ok) {
+        appliedPromo = ''; promoMsg = done.error; promoMsgKind = 'err';
+        renderCart(); return;
+      }
+      finalizedSignature = signature;
+      saveDb(db);
+      window.open(done.whatsappUrl, '_blank', 'noopener');
+    };
     // Carrinho flutuante no canto: selo soma as unidades; tocar leva ao
     // carrinho/resumo; esvaziar esconde. E o unico elemento fixo
     // inferior da vitrine (minimalista, pedido do Lucas em 14/12/2026).
@@ -858,6 +940,7 @@ $('page').innerHTML = `
             <h3>${ICONS.check} Resumo do agendamento</h3>
             <div class="summary-lines" id="summaryLines"></div>
             <div id="bookingProducts"></div>
+            <div id="bookingPromo"></div>
 
             <!-- Login do cliente so aparece depois de escolher e confirmar
                  dia/horario. Antes disso, a vitrine inteira e livre. -->
@@ -1135,7 +1218,10 @@ function renderMyAppointments() {
           <small>${a.status === 'cancelado' ? 'Cancelado' : 'Confirmado'}</small>
           ${(a.products || []).length ? `<small>Produtos: ${a.products.map(i =>
             `${i.qty}x ${escapeHtml(i.name)}${i.size ? ` (${escapeHtml(i.size)})` : ''}`).join(', ')}
-            · ${formatBRL(a.productsTotalCents || 0)}</small>` : ''}</span>
+            · ${formatBRL(a.productsTotalCents || 0)}</small>` : ''}
+          ${a.promoCode && a.discountCents ? `<small>Código ${escapeHtml(a.promoCode)}
+            · desconto de ${formatBRL(a.discountCents)}${a.finalTotalCents != null
+            ? ` · total final ${formatBRL(a.finalTotalCents)}` : ''}</small>` : ''}</span>
         ${a.status === 'confirmado'
           ? `<button type="button" class="ghost danger" data-cancel-appt="${a.id}">Cancelar</button>` : ''}
       </div>`).join('')
@@ -1288,6 +1374,12 @@ function renderSlots() {
 // empresa tiver produto cadastrado e disponivel. Sem produto, nao
 // aparece nada e o fluxo fica igual. Preco e total vem do nucleo.
 const bookingProductQty = new Map(); // productId -> { size, qty }
+// Codigo promocional no resumo do agendamento: aplicar valida no nucleo
+// sem consumir; o uso registra so ao confirmar o agendamento.
+let bookingPromoInput = '';
+let appliedBookingPromo = '';
+let bookingPromoMsg = '';
+let bookingPromoMsgKind = '';
 function bookingProductItems() {
   return [...bookingProductQty.entries()]
     .filter(([, v]) => v.qty > 0)
@@ -1340,6 +1432,19 @@ function renderSummary() {
     `<div class="summary-line ${cls}"><span>${label}</span><strong>${value}</strong></div>`;
   const extras = buildBookingExtras(pub, bookingProductItems());
   const serviceCents = s ? parsePriceLabelCents(s.priceLabel) : null;
+  // Codigo aplicado: desconto recalculado no nucleo a cada mudanca de
+  // servico/produtos. Servico "Consultar valor" nao inventa preco: o
+  // desconto vale so sobre os produtos com preco, com aviso na tela.
+  let promoPreview = null;
+  if (appliedBookingPromo && s) {
+    promoPreview = previewBookingPromo(db, {
+      shopId: pub.id, serviceId: s.id,
+      products: bookingProductItems(), promoCode: appliedBookingPromo,
+    });
+    if (!promoPreview.ok) promoPreview = null;
+  }
+  const promo = promoPreview?.promo || null;
+  const discountCents = promo?.applied ? promoPreview.discountCents : 0;
   $('summaryLines').innerHTML =
     line('Serviço', s ? clean(s.name) : 'Escolha o serviço')
     + line('Profissional', b ? escapeHtml(b.name) : 'Escolha o profissional')
@@ -1351,15 +1456,90 @@ function renderSummary() {
         `${i.qty}x ${clean(i.name)}${i.size ? ` (${escapeHtml(i.size)})` : ''}`,
         formatBRL(i.subtotalCents))).join('')
     + (extras.items.length
-      ? line('Total dos produtos', extras.totalLabel, serviceCents === null ? 'total' : '')
-        + (serviceCents === null
-          ? '<p class="sub summary-note">O valor do serviço é confirmado com a empresa; os produtos ficam à parte.</p>'
-          : line('Total geral', formatBRL(serviceCents + extras.totalCents), 'total'))
+      ? line('Total dos produtos', extras.totalLabel,
+          serviceCents === null && !discountCents ? 'total' : '')
+      : '')
+    + (promo && discountCents > 0
+      ? line(`Desconto (${escapeHtml(promo.code)})`, `−${formatBRL(discountCents)}`, 'discount')
+      : '')
+    + (serviceCents !== null && (extras.items.length || discountCents > 0)
+      ? line(discountCents > 0 ? 'Total final' : 'Total geral',
+          formatBRL(Math.max(0, serviceCents + extras.totalCents - discountCents)), 'total')
+      : '')
+    + (serviceCents === null && extras.items.length
+      ? (discountCents > 0
+        ? line('Total dos produtos com desconto',
+            formatBRL(Math.max(0, extras.totalCents - discountCents)), 'total')
+        : '')
+        + '<p class="sub summary-note">O valor do serviço é confirmado com a empresa; '
+        + (promo
+          ? 'o desconto do código vale sobre os produtos com preço.</p>'
+          : 'os produtos ficam à parte.</p>')
+      : '')
+    + (promo && !promo.applied
+      ? '<p class="sub summary-note">Código válido. O desconto vale sobre itens com preço: '
+        + 'o valor do serviço é confirmado com a empresa, então adicione um produto '
+        + 'para o desconto aparecer.</p>'
       : '');
+}
+
+function renderBookingPromo() {
+  const area = $('bookingPromo');
+  area.innerHTML = `<div class="promo-box">
+    <label for="bookingPromoInput">Tem um código promocional?</label>
+    ${appliedBookingPromo ? `<div class="promo-applied">
+        <span>Código <strong>${escapeHtml(appliedBookingPromo)}</strong> aplicado</span>
+        <button type="button" class="ghost" id="removeBookingPromo">Remover código</button>
+      </div>`
+    : `<div class="promo-row">
+        <input id="bookingPromoInput" value="${escapeHtml(bookingPromoInput)}"
+          placeholder="Digite o código" autocomplete="off"
+          style="text-transform:uppercase" aria-label="Código promocional">
+        <button type="button" id="applyBookingPromo">Aplicar</button>
+      </div>`}
+    ${bookingPromoMsg ? `<div class="msg ${bookingPromoMsgKind}" role="status">${escapeHtml(bookingPromoMsg)}</div>` : ''}
+  </div>`;
+  const field = $('bookingPromoInput');
+  if (field) {
+    field.oninput = () => { bookingPromoInput = field.value; };
+    field.onkeydown = e => {
+      if (e.key === 'Enter') { e.preventDefault(); $('applyBookingPromo')?.click(); }
+    };
+  }
+  const applyBtn = $('applyBookingPromo');
+  if (applyBtn) applyBtn.onclick = () => {
+    const typed = ($('bookingPromoInput')?.value || '').trim();
+    bookingPromoInput = typed;
+    if (!typed) {
+      bookingPromoMsg = 'Digite o código para aplicar.';
+      bookingPromoMsgKind = 'err'; renderBookingPromo(); return;
+    }
+    const check = previewBookingPromo(db, {
+      shopId: pub.id, serviceId: selectedServiceId,
+      products: bookingProductItems(), promoCode: typed,
+    });
+    if (!check.ok) {
+      appliedBookingPromo = '';
+      bookingPromoMsg = check.error; bookingPromoMsgKind = 'err';
+    } else {
+      appliedBookingPromo = check.promo.code; bookingPromoInput = '';
+      bookingPromoMsg = check.promo.applied && check.discountCents > 0
+        ? `Código ${check.promo.code} aplicado: desconto de ${formatBRL(check.discountCents)}.`
+        : `Código ${check.promo.code} válido. O desconto vale sobre itens com preço.`;
+      bookingPromoMsgKind = 'ok';
+    }
+    renderBookingPromo(); renderSummary();
+  };
+  const removeBtn = $('removeBookingPromo');
+  if (removeBtn) removeBtn.onclick = () => {
+    appliedBookingPromo = ''; bookingPromoMsg = '';
+    renderBookingPromo(); renderSummary();
+  };
 }
 
 function renderBooking() {
   renderBookingProducts();
+  renderBookingPromo();
   renderSteps();
   renderPicks();
   renderCalendar();
@@ -1438,6 +1618,7 @@ $('book').onclick = async () => {
     shopId: pub.id, barberId: selectedBarberId, serviceId: selectedServiceId,
     date: selectedDate, time: selectedTime, customerToken,
     products: bookingProductItems(),
+    promoCode: appliedBookingPromo || undefined,
   });
   saveDb(db);
   if (!res.ok) { renderSlots(); updateBookButton(); return show(res.error, 'err'); }
@@ -1447,8 +1628,13 @@ $('book').onclick = async () => {
     + (s.products.length
       ? ` Produtos junto: ${s.products.map(i => `${i.qty}x ${i.name.replace(/\s*\(demonstração\)\s*/gi, '')}`).join(', ')} (${s.productsTotalLabel}).`
       : '')
+    + (s.promo?.applied && s.discountCents > 0
+      ? ` Código ${s.promo.code}: desconto de ${s.discountLabel}`
+        + (s.totalCents !== null ? `, total final ${formatBRL(s.totalCents)}.` : '.')
+      : '')
     + ' Te esperamos!', 'ok');
   bookingProductQty.clear();
+  appliedBookingPromo = ''; bookingPromoMsg = '';
   // Se a loja tiver WhatsApp cadastrado, oferece enviar o resumo para ela.
   $('whatsArea').innerHTML = res.whatsappUrl
     ? `<a class="btnlink" target="_blank" rel="noopener" href="${escapeHtml(res.whatsappUrl)}">Enviar resumo para o WhatsApp da loja</a>`

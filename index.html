@@ -6,7 +6,7 @@
 <title>Kora — Entrar</title>
 <meta name="description" content="Kora: agenda, vitrine e painel da sua empresa num lugar só. Entre com o e-mail e a senha da sua empresa.">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261215o">
+<link rel="stylesheet" href="css/style.css?v=20261215p">
 </head>
 <body>
 <main class="split">
@@ -132,20 +132,57 @@ window.__koraBootTimer = setTimeout(function () {
 }, 7000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261215o';
-import { loadDb, saveDb } from './js/store.js?v=20261215o';
+import { login } from './js/core.js?v=20261215p';
+import { loadDb, saveDb } from './js/store.js?v=20261215p';
 import {
   realCompanyLogin, loadRealOwner, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261215o';
+} from './js/real.js?v=20261215p';
 import {
-  isDemoEmail, requestPasswordReset, parseRecoverySession,
-  completePasswordRecovery,
-} from './js/supabase.js?v=20261215o';
-import { mountCaptcha } from './js/captcha.js?v=20261215o';
-import { applyCleanUrl } from './js/routes.js?v=20261215o';
+  isDemoEmail, requestPasswordReset, parseRecoveryReturn,
+  resolveRecoverySession, completePasswordRecovery,
+} from './js/supabase.js?v=20261215p';
+import { mountCaptcha } from './js/captcha.js?v=20261215p';
+import { applyCleanUrl } from './js/routes.js?v=20261215p';
 applyCleanUrl('');
 
 const $ = id => document.getElementById(id);
+const showForm = id => {
+  for (const f of ['loginForm', 'recoveryForm', 'newPasswordForm', 'mfaForm']) {
+    $(f).hidden = f !== id;
+  }
+};
+// Link de recuperacao tem prioridade e e tratado antes de carregar a
+// demonstracao: hash, token_hash, codigo ou erro do Auth abrem a tela
+// certa, nunca caem no login sem aviso.
+let recoverySession = null;
+const recoveryReturn = parseRecoveryReturn(location.search, location.hash);
+if (recoveryReturn) {
+  const rawSearch = location.search;
+  const rawHash = location.hash;
+  history.replaceState(null, '', location.pathname);
+  if (recoveryReturn.kind === 'error') {
+    showForm('recoveryForm');
+    $('recoveryMsg').textContent = recoveryReturn.message;
+    $('recoveryMsg').className = 'msg err';
+  } else {
+    showForm('newPasswordForm');
+    $('newPasswordMsg').textContent = 'Conferindo seu link de recuperação…';
+    $('newPasswordMsg').className = 'msg';
+    $('newPasswordBtn').disabled = true;
+    try {
+      recoverySession = await resolveRecoverySession(rawSearch, rawHash);
+      $('newPasswordMsg').textContent = 'Link confirmado. Crie sua senha nova.';
+      $('newPasswordMsg').className = 'msg ok';
+      $('newPassword').focus();
+    } catch (err) {
+      showForm('recoveryForm');
+      $('recoveryMsg').textContent = friendlyError(err);
+      $('recoveryMsg').className = 'msg err';
+    } finally {
+      $('newPasswordBtn').disabled = false;
+    }
+  }
+}
 const db = await loadDb();
 const loginCaptcha = mountCaptcha($('loginCaptcha'), { action: 'company_login' });
 const recoveryCaptcha = mountCaptcha($('recoveryCaptcha'), { action: 'password_recovery' });
@@ -228,11 +265,6 @@ $('mfaForm').onsubmit = async e => {
 // A resposta e sempre a mesma, exista a conta ou nao. O envio de e-mail
 // do sistema ainda esta em limite de teste, entao a tela nao promete
 // entrega imediata.
-const showForm = id => {
-  for (const f of ['loginForm', 'recoveryForm', 'newPasswordForm', 'mfaForm']) {
-    $(f).hidden = f !== id;
-  }
-};
 $('forgotLink').onclick = e => {
   e.preventDefault();
   const email = $('email').value.trim();
@@ -265,14 +297,6 @@ $('recoveryForm').onsubmit = async e => {
   } finally { recoveryCaptcha.reset(); btn.disabled = false; }
 };
 
-// Volta pelo link do e-mail: sessao de recuperacao no fragmento da URL
-// abre a tela de senha nova e o fragmento sai da barra de endereco.
-const recoverySession = parseRecoverySession(location.hash);
-if (recoverySession) {
-  history.replaceState(null, '', location.pathname);
-  showForm('newPasswordForm');
-  $('newPassword').focus();
-}
 $('newPasswordForm').onsubmit = async e => {
   e.preventDefault();
   const m = $('newPasswordMsg');

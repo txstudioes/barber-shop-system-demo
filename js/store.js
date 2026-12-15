@@ -7,8 +7,9 @@ import {
   permanentSubscription, DEFAULT_BRAND_COLOR, BHRISA_BRAND_COLOR,
   DEMO_BOOKING_PRODUCTS, BHRISA_BANNERS, normalizeBrandColor,
   sanitizeBanners, SUBSCRIPTION_STATUSES, DEFAULT_FONT_ID, normalizeFontId,
-  DEMO_PROMO_CODES, normalizePromoCode,
-} from './core.js?v=20261214x';
+  DEMO_PROMO_CODES, normalizePromoCode, DEFAULT_MONTHLY_CENTS,
+  normalizeMonthlyCents,
+} from './core.js?v=20261214y';
 
 const KEY = 'kora-demo-v2';
 
@@ -56,6 +57,12 @@ function sanitizeDb(db) {
     if (isObj(s.subscription) && !SUBSCRIPTION_STATUSES.includes(s.subscription.status)) {
       delete s.subscription;
     }
+    if (isObj(s.subscription) && s.subscription.monthlyCents !== undefined
+      && (!Number.isFinite(Number(s.subscription.monthlyCents))
+        || Number(s.subscription.monthlyCents) < 0)) {
+      delete s.subscription.monthlyCents; // nucleo aplica o padrao editavel
+    }
+    if (typeof s.createdAt !== 'string' || !s.createdAt) delete s.createdAt;
   });
   db.products.forEach((p, i) => {
     if (typeof p.id !== 'string' || !p.id) p.id = `prod_migrado_${i}`;
@@ -200,6 +207,22 @@ export async function migrateDb(db) {
         ? { status: 'bloqueada', plan: 'Demonstração', trialEndsAt: null, dueAt: null }
         : demoSubscription();
     }
+    // Painel de CEO (14/12/2026): mensalidade da assinatura editavel
+    // pelo master. Empresa antiga ganha o valor sugerido de
+    // demonstracao (R$ 99,90) so onde falta; escolha ja feita pelo
+    // master nunca e sobrescrita. Permanente (presente) e sempre R$ 0.
+    if (isObj(shop.subscription)) {
+      shop.subscription.monthlyCents = shop.subscription.status === 'permanente'
+        ? 0
+        : normalizeMonthlyCents(shop.subscription.monthlyCents, DEFAULT_MONTHLY_CENTS);
+    }
+    // Data de criacao para o grafico de crescimento do CEO: empresa de
+    // demonstracao antiga (ficticia) ganha a data da migracao; empresa
+    // criada pelo master ja nasce com a data real.
+    if (!shop.createdAt && (String(shop.id).startsWith('shop_demo')
+      || shop.id === 'shop_bhrisa')) {
+      shop.createdAt = new Date().toISOString();
+    }
     // Remodelacao 14/12/2026: campos da vitrine editavel pelo dono.
     // Empresa antiga ganha padrao vazio, sem apagar o que ja existia.
     for (const f of ['segment', 'city', 'description', 'promoTitle', 'promoText', 'instagram', 'coverImage', 'logoImage', 'heroTitle']) {
@@ -270,7 +293,7 @@ export async function migrateDb(db) {
   if (!shopRA) {
     shopRA = {
       id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)',
-      slug: 'barbearia-ra', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerRA.id,
+      slug: 'barbearia-ra', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerRA.id,
       segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
       description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
       promoTitle: '', promoText: '', heroTitle: '',

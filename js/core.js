@@ -153,15 +153,30 @@ export function googleFontsUrl(fontIds) {
 // (entra com aviso), bloqueada e cancelada (nao entra, vitrine fora do ar).
 export const SUBSCRIPTION_STATUSES = ['ativa', 'teste', 'atrasada', 'bloqueada', 'cancelada', 'permanente'];
 
+// Mensalidade da assinatura da empresa na Kora, em centavos, editavel
+// SO pelo Kora Master (painel de CEO). O Lucas ainda nao decidiu o preco
+// final: R$ 99,90 e o valor sugerido de demonstracao, etiquetado na tela
+// como editavel. Permanente (presente) e sempre R$ 0.
+export const DEFAULT_MONTHLY_CENTS = 9990;
+
+export function normalizeMonthlyCents(value, fallback = DEFAULT_MONTHLY_CENTS) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return Math.min(Math.round(n), 10000000);
+}
+
 export function demoSubscription() {
-  return { status: 'ativa', plan: 'Demonstração', trialEndsAt: null, dueAt: null };
+  return {
+    status: 'ativa', plan: 'Demonstração', trialEndsAt: null, dueAt: null,
+    monthlyCents: DEFAULT_MONTHLY_CENTS,
+  };
 }
 
 // Assinatura permanente (presente do Lucas, 14/12/2026, ex.: BHRISA):
 // nunca vence e nunca bloqueia por vencimento. Sem data de fim nem de
 // vencimento; so o master muda esse status, de proposito.
 export function permanentSubscription(plan = 'Presente (permanente)') {
-  return { status: 'permanente', plan, trialEndsAt: null, dueAt: null };
+  return { status: 'permanente', plan, trialEndsAt: null, dueAt: null, monthlyCents: 0 };
 }
 
 export function subscriptionOf(shop) {
@@ -173,6 +188,10 @@ export function subscriptionOf(shop) {
     plan: String(sub.plan || '').trim(),
     trialEndsAt: sub.trialEndsAt || null,
     dueAt: sub.dueAt || null,
+    // Permanente nunca fatura; mensalidade ausente/invalida cai no valor
+    // sugerido de demonstracao (editavel pelo master).
+    monthlyCents: status === 'permanente' ? 0
+      : normalizeMonthlyCents(sub.monthlyCents),
   };
 }
 
@@ -195,7 +214,7 @@ export function subscriptionState(shop, now = new Date()) {
   return { ...sub, effective, permanent, canLogin: !blocked, canPublic: !blocked, warning };
 }
 
-function validateSubscriptionFields({ status, plan, trialEndsAt, dueAt } = {}, current = {}) {
+function validateSubscriptionFields({ status, plan, trialEndsAt, dueAt, monthlyCents } = {}, current = {}) {
   const next = { ...subscriptionOf({ subscription: current }) };
   if (status !== undefined) {
     if (!SUBSCRIPTION_STATUSES.includes(status)) throw new Error('STATUS_ASSINATURA_INVALIDO');
@@ -209,8 +228,15 @@ function validateSubscriptionFields({ status, plan, trialEndsAt, dueAt } = {}, c
       next[field] = v;
     }
   }
+  if (monthlyCents !== undefined) {
+    const n = Number(monthlyCents);
+    if (!Number.isFinite(n) || n < 0 || n > 10000000) throw new Error('MENSALIDADE_INVALIDA');
+    next.monthlyCents = Math.round(n);
+  }
   if (next.status === 'teste' && !next.trialEndsAt) throw new Error('FIM_TESTE_OBRIGATORIO');
-  if (next.status === 'permanente') { next.trialEndsAt = null; next.dueAt = null; }
+  if (next.status === 'permanente') {
+    next.trialEndsAt = null; next.dueAt = null; next.monthlyCents = 0;
+  }
   return next;
 }
 
@@ -263,7 +289,7 @@ export function bhrisaShop(ownerId) {
     id: BHRISA_SHOP_ID, name: 'BHRISA', slug: 'bhrisa', mode: 'catalogo',
     brandColor: BHRISA_BRAND_COLOR,
     headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
-    whatsapp: '5584999792465', active: true,
+    whatsapp: '5584999792465', active: true, createdAt: new Date().toISOString(),
     subscription: permanentSubscription(),
     ownerId,
     segment: 'Moda feminina', city: 'Natal/RN', instagram: 'use.bhrisa',
@@ -330,7 +356,7 @@ export async function seedDemo() {
   // slug = link proprio da empresa para clientes (cliente.html?loja=<slug>).
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = {
-    id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerA.id,
+    id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerA.id,
     segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Barbearia de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
@@ -338,7 +364,7 @@ export async function seedDemo() {
     units: [{ name: 'Unidade Demonstração', address: 'Endereço de demonstração' }],
   };
   const shopB = {
-    id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerB.id,
+    id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerB.id,
     segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Salão de beleza de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
@@ -346,7 +372,7 @@ export async function seedDemo() {
     units: [{ name: 'Unidade Demonstração', address: 'Endereço de demonstração' }],
   };
   const shopRA = {
-    id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerRA.id,
+    id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerRA.id,
     segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
     promoTitle: '', promoText: '', heroTitle: '',
@@ -1660,6 +1686,94 @@ export function masterTotals(db, token) {
   };
 }
 
+// ---------- Painel de CEO da Kora (dentro do Kora Master) ----------
+// Visao do Lucas como dono da Kora, calculada dos dados reais (nunca
+// numero inventado): faturamento mensal recorrente so das empresas
+// ATIVAS, permanente/presente fora da soma (R$ 0, contado a parte),
+// testes vencendo, atrasadas, bloqueadas, clientes finais, pedidos,
+// agendamentos, previsao de 30 dias (ativas + testes que vencem no
+// periodo e viram assinatura), crescimento por mes de criacao e
+// mensalidade somada por status. So o master le isto: empresa e cliente
+// sao barrados em requireMaster, e nada daqui sai na vitrine publica.
+export function masterCeoOverview(db, token, now = new Date()) {
+  requireMaster(db, token);
+  const today = now.toISOString().slice(0, 10);
+  const dayMs = 24 * 60 * 60 * 1000;
+  const daysUntil = dateStr => Math.round(
+    (Date.parse(`${dateStr}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / dayMs);
+  const rows = db.shops.map(shop => ({ shop, state: subscriptionState(shop, now) }));
+  const byStatus = {};
+  const revenueByStatus = {};
+  for (const { state } of rows) {
+    byStatus[state.effective] = (byStatus[state.effective] || 0) + 1;
+    revenueByStatus[state.effective] =
+      (revenueByStatus[state.effective] || 0) + state.monthlyCents;
+  }
+  const sumMonthly = list => list.reduce((acc, r) => acc + r.state.monthlyCents, 0);
+  const active = rows.filter(r => r.state.effective === 'ativa');
+  const trial = rows.filter(r => r.state.effective === 'teste');
+  const overdue = rows.filter(r => r.state.effective === 'atrasada');
+  const blocked = rows.filter(r => ['bloqueada', 'cancelada', 'teste_vencido']
+    .includes(r.state.effective));
+  const permanent = rows.filter(r => r.state.permanent);
+  const trialExpiring7 = trial.filter(r => r.state.trialEndsAt
+    && daysUntil(r.state.trialEndsAt) >= 0 && daysUntil(r.state.trialEndsAt) <= 7);
+  const trialConverting30 = trial.filter(r => r.state.trialEndsAt
+    && daysUntil(r.state.trialEndsAt) >= 0 && daysUntil(r.state.trialEndsAt) <= 30);
+  const alertRow = r => ({
+    id: r.shop.id, name: r.shop.name, slug: r.shop.slug,
+    status: r.state.effective, monthlyCents: r.state.monthlyCents,
+    trialEndsAt: r.state.trialEndsAt, dueAt: r.state.dueAt,
+    daysLeft: r.state.trialEndsAt ? daysUntil(r.state.trialEndsAt) : null,
+  });
+  // Crescimento: empresas por mes de criacao, ultimos 6 meses (inclui o
+  // atual). Empresa sem data registrada nao entra em mes nenhum e e
+  // contada a parte, sem inventar data.
+  const growth = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1));
+    const key = d.toISOString().slice(0, 7);
+    growth.push({
+      month: key,
+      label: d.toLocaleDateString('pt-BR', { month: 'short', timeZone: 'UTC' })
+        .replace('.', ''),
+      shops: rows.filter(r => String(r.shop.createdAt || '').slice(0, 7) === key).length,
+    });
+  }
+  const mrrCents = sumMonthly(active);
+  const trialForecastCents = sumMonthly(trialConverting30);
+  return {
+    totalShops: rows.length,
+    byStatus,
+    activeShops: active.length,
+    trialShops: trial.length,
+    trialExpiring7: trialExpiring7.length,
+    overdueShops: overdue.length,
+    blockedShops: blocked.length,
+    permanentShops: permanent.length,
+    mrrCents,
+    overdueCents: sumMonthly(overdue),
+    trialForecastCents,
+    forecast30Cents: mrrCents + trialForecastCents,
+    revenueByStatus,
+    clients: db.clients.length,
+    customerAccounts: (db.customerAccounts || []).length,
+    finalClients: db.clients.length + (db.customerAccounts || []).length,
+    orders: (db.orders || []).length,
+    appointments: db.appointments.length,
+    professionals: db.barbers.length,
+    clubSubscriptions: (db.subscriptions || []).length,
+    growth,
+    shopsWithoutCreatedAt: rows.filter(r => !r.shop.createdAt).length,
+    alerts: {
+      trialExpiring: trialExpiring7.map(alertRow)
+        .sort((a, b) => a.daysLeft - b.daysLeft),
+      overdue: overdue.map(alertRow),
+      blocked: blocked.map(alertRow),
+    },
+  };
+}
+
 export function masterListShops(db, token) {
   requireMaster(db, token);
   return db.shops.map(shop => ({
@@ -1673,13 +1787,16 @@ export function masterListShops(db, token) {
     professionals: db.barbers.filter(b => b.shopId === shop.id).length,
     clients: db.clients.filter(c => c.shopId === shop.id).length,
     appointments: db.appointments.filter(a => a.shopId === shop.id).length,
+    orders: (db.orders || []).filter(o => o.shopId === shop.id).length,
     subscriptions: (db.subscriptions || []).filter(s => s.shopId === shop.id).length,
+    createdAt: shop.createdAt || null,
   }));
 }
 
 export async function masterCreateShop(db, token, {
   name, slug, ownerEmail, ownerPassword, whatsapp = '',
   segment = '', city = '', plan = '', status = 'ativa', trialEndsAt = null, dueAt = null, mode = 'agenda',
+  monthlyCents = undefined,
 } = {}) {
   requireMaster(db, token);
   const n = String(name || '').trim();
@@ -1695,7 +1812,7 @@ export async function masterCreateShop(db, token, {
   if (password.length < 8) throw new Error('SENHA_FRACA');
   if (digits && (digits.length < 10 || digits.length > 13)) throw new Error('WHATSAPP_INVALIDO');
   if (!SHOP_MODES.includes(mode)) throw new Error('MODO_INVALIDO');
-  const subscription = validateSubscriptionFields({ status, plan, trialEndsAt, dueAt });
+  const subscription = validateSubscriptionFields({ status, plan, trialEndsAt, dueAt, monthlyCents });
   const salt = uid('salt');
   const owner = {
     id: uid('usr'), email, role: 'owner', salt,
@@ -1704,7 +1821,7 @@ export async function masterCreateShop(db, token, {
   const shop = {
     id: uid('shop'), name: n, slug: sl, whatsapp: digits,
     active: subscription.status === 'permanente' || !['bloqueada', 'cancelada'].includes(subscription.status),
-    mode, subscription, ownerId: owner.id,
+    mode, subscription, ownerId: owner.id, createdAt: new Date().toISOString(),
     segment: String(segment).trim().slice(0, 60), city: String(city).trim().slice(0, 80),
     instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: '', promoTitle: '', promoText: '', heroTitle: '',
@@ -1715,7 +1832,7 @@ export async function masterCreateShop(db, token, {
   for (let d = 0; d <= 6; d++) {
     db.hours.push({ shopId: shop.id, weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00' });
   }
-  audit(db, 'criar_empresa', shop.id, `${sl} · assinatura ${subscription.status}${subscription.plan ? ` · plano ${subscription.plan}` : ''}`);
+  audit(db, 'criar_empresa', shop.id, `${sl} · assinatura ${subscription.status}${subscription.plan ? ` · plano ${subscription.plan}` : ''} · mensalidade ${formatBRL(subscription.monthlyCents)}`);
   return masterListShops(db, token).find(s => s.id === shop.id);
 }
 
@@ -1760,7 +1877,8 @@ export function masterSetSubscription(db, token, shopId, fields = {}) {
   audit(db, `assinatura_${sub.status}`, shop.id,
     `${shop.slug}${sub.plan ? ` · plano ${sub.plan}` : ''}`
     + `${sub.trialEndsAt ? ` · fim do teste ${sub.trialEndsAt}` : ''}`
-    + `${sub.dueAt ? ` · vencimento ${sub.dueAt}` : ''}`);
+    + `${sub.dueAt ? ` · vencimento ${sub.dueAt}` : ''}`
+    + ` · mensalidade ${formatBRL(sub.monthlyCents)}`);
   return masterListShops(db, token).find(s => s.id === shop.id);
 }
 

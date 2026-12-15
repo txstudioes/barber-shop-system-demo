@@ -64,8 +64,8 @@ export function applyCleanUrl(clean, loc = globalThis.location, hist = globalThi
   try {
     if (!loc || !hist?.replaceState) return '';
     const base = siteBase(loc.hostname, loc.pathname);
-    const target = `${base}${clean || ''}${loc.hash || ''}`;
-    if (`${loc.pathname}${loc.hash || ''}` !== target) {
+    const target = `${base}${clean || ''}${loc.search || ''}${loc.hash || ''}`;
+    if (`${loc.pathname}${loc.search || ''}${loc.hash || ''}` !== target) {
       hist.replaceState(null, '', target);
     }
     return target;

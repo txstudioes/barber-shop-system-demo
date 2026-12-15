@@ -12,7 +12,7 @@ import {
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
   deleteRows, rpc, uploadMedia, isUuid, friendlyError, updatePassword,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
-} from './supabase.js?v=20261215o';
+} from './supabase.js?v=20261215p';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';

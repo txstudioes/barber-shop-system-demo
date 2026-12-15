@@ -81,14 +81,14 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
   fontById, googleFontsUrl, buildWhatsAppLink,
-} from './js/core.js?v=20261215f';
-import { loadDb, saveDb } from './js/store.js?v=20261215f';
+} from './js/core.js?v=20261215k';
+import { loadDb, saveDb } from './js/store.js?v=20261215k';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
-} from './js/real.js?v=20261215h';
+} from './js/real.js?v=20261215k';
 import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261215f';
 
 const $ = id => document.getElementById(id);
@@ -1500,16 +1500,17 @@ $('page').innerHTML = `
         ? 'Escolha o serviço e já caia no agendamento com ele selecionado.'
         : 'Conheça os serviços da empresa.'}</p>
       ${pub.services.length ? `<div class="service-grid">${pub.services.map(s => `
-        <article class="service-card">
+        <article class="service-card${s.active === false ? ' sold-out' : ''}">
           ${s.photos?.[0] ? `<img class="service-photo" src="${escapeHtml(s.photos[0])}"
             alt="${escapeHtml(clean(s.name))}" loading="lazy" decoding="async">` : ''}
+          ${s.active === false ? '<span class="sold-out-badge">Indisponível</span>' : ''}
           <h3>${clean(s.name)}</h3>
           <small>Duração de ${s.durationMin} min</small>
           ${s.description ? `<p class="sub" style="margin:0">${escapeHtml(s.description)}</p>` : ''}
           <span class="price">${escapeHtml(s.priceLabel)}</span>
           ${s.videoUrl ? `<a class="btnlink ghostlink pick-compact" target="_blank" rel="noopener"
             href="${escapeHtml(s.videoUrl)}">Ver vídeo</a>` : ''}
-          ${showBlock('booking')
+          ${showBlock('booking') && s.active !== false
             ? `<button class="ghost pick-compact" data-pick-service="${s.id}">Agendar este serviço</button>` : ''}
         </article>`).join('')}</div>`
       : '<div class="empty" style="margin-top:22px"><strong>Serviços em breve</strong>A empresa ainda não cadastrou os serviços.</div>'}
@@ -1587,7 +1588,9 @@ $('page').innerHTML = `
       ${showBlock('services') ? `<div>
         <h3>Serviços</h3>
         <ul>${pub.services.length
-          ? pub.services.map(s => `<li><a href="${showBlock('booking') ? '#agendar' : '#servicos'}" data-pick-service="${s.id}">${clean(s.name)}</a></li>`).join('')
+          ? pub.services.map(s => s.active === false
+            ? `<li>${clean(s.name)} (indisponível)</li>`
+            : `<li><a href="${showBlock('booking') ? '#agendar' : '#servicos'}" data-pick-service="${s.id}">${clean(s.name)}</a></li>`).join('')
           : '<li>Serviços em breve</li>'}</ul>
       </div>` : ''}
       <div>
@@ -1628,7 +1631,7 @@ if (!showBlock('booking')) {
 // ---- Agendamento em passos ----
 const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const today = new Date(); today.setHours(0, 0, 0, 0);
-let selectedServiceId = pub.services[0]?.id || null;
+let selectedServiceId = pub.services.find(s => s.active !== false)?.id || null;
 let selectedBarberId = pub.barbers[0]?.id || null;
 let selectedDate = isoLocal(today);
 let selectedTime = null;
@@ -1807,9 +1810,9 @@ function renderSteps() {
 
 function renderPicks() {
   $('serviceList').innerHTML = pub.services.length ? pub.services.map(s => `
-    <button type="button" class="pick${s.id === selectedServiceId ? ' sel' : ''}" data-service="${s.id}">
+    <button type="button" class="pick${s.id === selectedServiceId ? ' sel' : ''}${s.active === false ? ' sold-out' : ''}" data-service="${s.id}"${s.active === false ? ' disabled aria-disabled="true"' : ''}>
       <span class="pick-main"><strong>${clean(s.name)}</strong>
-      <small>${s.durationMin} min</small></span>
+      <small>${s.active === false ? 'Indisponível' : `${s.durationMin} min`}</small></span>
       <span class="pick-price">${escapeHtml(s.priceLabel)}</span>
       <span class="radio"></span>
     </button>`).join('')

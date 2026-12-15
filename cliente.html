@@ -15,7 +15,7 @@
 <meta property="og:locale" content="pt_BR">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="css/style.css?v=20261215b">
+<link rel="stylesheet" href="css/style.css?v=20261215c">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -81,8 +81,8 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
   fontById, googleFontsUrl,
-} from './js/core.js?v=20261215b';
-import { loadDb, saveDb } from './js/store.js?v=20261215b';
+} from './js/core.js?v=20261215c';
+import { loadDb, saveDb } from './js/store.js?v=20261215c';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -1393,10 +1393,10 @@ $('page').innerHTML = `
           ${!whatsDigits && !pub.instagram ? `<p class="sub" style="margin:0">${showBlock('booking')
             ? 'Agende pelo formulário acima, é rapidinho.' : 'Fale direto com a empresa.'}</p>` : ''}
         </article>` : ''}
-        <article class="contact-card">
+        ${hoursRows ? `<article class="contact-card">
           <h3>Horário de funcionamento</h3>
           ${hoursRows}
-        </article>
+        </article>` : ''}
       </div>
     </section>
     ${carouselSectionHtml('baixo')}
@@ -1432,10 +1432,10 @@ $('page').innerHTML = `
           ${pub.city ? `<li>${escapeHtml(pub.city)}</li>` : ''}
         </ul>
       </div>
-      <div>
+      ${hoursSorted.length ? `<div>
         <h3>Horário de funcionamento</h3>
         <ul>${hoursSorted.map(h => `<li>${WEEKDAYS[h.weekday]}: ${h.open && h.close ? `${h.open} às ${h.close}` : 'Fechado'}</li>`).join('')}</ul>
-      </div>
+      </div>` : ''}
     </div>
     <div class="footer-bottom">
       <span>© ${new Date().getFullYear()} ${escapeHtml(pub.name)}. Todos os direitos reservados.</span>

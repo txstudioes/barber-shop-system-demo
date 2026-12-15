@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261215b">
+<link rel="stylesheet" href="css/style.css?v=20261215c">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -118,8 +118,8 @@ import {
   FONT_CATALOG, fontById, googleFontsUrl,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261215b';
-import { loadDb, saveDb } from './js/store.js?v=20261215b';
+} from './js/core.js?v=20261215c';
+import { loadDb, saveDb } from './js/store.js?v=20261215c';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
@@ -277,7 +277,16 @@ function renderCrud(body, collection, title, fields, describe, filterFn = null) 
     </section>
   </div>`;
   body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
-    adminDelete(db, token, collection, el.dataset.del);
+    try {
+      adminDelete(db, token, collection, el.dataset.del);
+    } catch (e) {
+      const m = $('crudMsg');
+      m.textContent = e.message === 'TEM_HISTORICO'
+        ? 'Não dá para excluir: já existe histórico com este cadastro. Mantenha ele para não perder o histórico.'
+        : 'Não consegui excluir. Tente de novo.';
+      m.className = 'msg err';
+      return;
+    }
     if (editingId === el.dataset.del) editingId = null;
     persist(); render();
   });
@@ -296,7 +305,23 @@ function renderCrud(body, collection, title, fields, describe, filterFn = null) 
     if (!item.name) {
       const m = $('crudMsg'); m.textContent = 'Informe o nome.'; m.className = 'msg err'; return;
     }
-    adminUpsert(db, token, collection, item);
+    try {
+      adminUpsert(db, token, collection, item);
+    } catch (e) {
+      const m = $('crudMsg');
+      m.textContent = {
+        NOME_INVALIDO: 'Informe um nome válido.',
+        DURACAO_INVALIDA: 'A duração do serviço precisa ficar entre 5 e 480 minutos.',
+        HORARIO_INVALIDO: 'Confira os horários: abertura antes do fechamento.',
+        DATA_INVALIDA: 'Confira a data.',
+        IMAGEM_INVALIDA: 'Essa foto não foi aceita. Use link https de imagem.',
+        VIDEO_INVALIDO: 'Esse vídeo não foi aceito. Use link https.',
+        LIMITE_FOTOS: 'Limite de 5 fotos.',
+        LIMITE_VIDEO: 'Limite de 1 vídeo.',
+      }[e.message] || 'Não consegui salvar. Confira os dados.';
+      m.className = 'msg err';
+      return;
+    }
     editingId = null;
     persist(); render();
   };
@@ -568,7 +593,14 @@ function renderProducts(body) {
     drawVideo();
   };
   body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
-    adminDelete(db, token, 'products', el.dataset.del);
+    try {
+      adminDelete(db, token, 'products', el.dataset.del);
+    } catch (e) {
+      msg(e.message === 'TEM_HISTORICO'
+        ? 'Não dá para excluir: este produto já aparece em pedido ou agendamento. Marque como esgotado para tirar da venda sem perder o histórico.'
+        : 'Não consegui excluir. Tente de novo.');
+      return;
+    }
     if (editingId === el.dataset.del) editingId = null;
     persist(); render();
   });
@@ -1553,6 +1585,7 @@ function render() {
           m.textContent = {
             LINK_INVALIDO: 'Link inválido: use só letras minúsculas, números e hífen.',
             LINK_EM_USO: 'Esse link já é de outra empresa. Escolha outro.',
+            LINK_RESERVADO: 'Esse link é reservado da Kora. Escolha outro.',
           }[e.message] || 'Não consegui salvar. Confira o endereço.';
           m.className = 'msg err';
         }
@@ -1579,11 +1612,25 @@ function render() {
             </div></div>`).join('')
         + '<div class="day-card"><strong>Domingo</strong>'
         + '<div class="times"><span>Fechado</span></div></div>'
-        + '</div><button id="saveHours" style="max-width:320px">Salvar horários</button></section>';
+        + '</div><button id="saveHours" style="max-width:320px">Salvar horários</button>'
+        + '<div class="msg" id="hoursMsg"></div></section>';
       $('saveHours').onclick = () => {
-        for (const h of hours) {
-          adminSetHours(db, token, h.weekday, $(`open-${h.weekday}`).value, $(`close-${h.weekday}`).value);
+        // Confere a semana inteira antes de gravar: um dia inválido
+        // não grava os outros pela metade.
+        const rows = hours.map(h => ({
+          weekday: h.weekday,
+          open: $(`open-${h.weekday}`).value,
+          close: $(`close-${h.weekday}`).value,
+        }));
+        const invalid = rows.some(r => Boolean(r.open) !== Boolean(r.close)
+          || (r.open && r.open >= r.close));
+        if (invalid) {
+          const m = $('hoursMsg');
+          m.textContent = 'Confira os horários: cada dia precisa de abertura e fechamento, com a abertura antes do fechamento. Deixe os dois vazios para fechar no dia.';
+          m.className = 'msg err';
+          return;
         }
+        for (const r of rows) adminSetHours(db, token, r.weekday, r.open, r.close);
         // Domingo sempre fechado no padrao seg-sab.
         try { adminSetHours(db, token, 0, '', ''); } catch {}
         persist(); render();

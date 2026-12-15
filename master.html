@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora Master · Painel do CEO</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261215b">
+<link rel="stylesheet" href="css/style.css?v=20261215c">
 </head>
 <body>
 <div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
@@ -211,8 +211,8 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261215b';
-import { loadDb, saveDb } from './js/store.js?v=20261215b';
+} from './js/core.js?v=20261215c';
+import { loadDb, saveDb } from './js/store.js?v=20261215c';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
@@ -225,6 +225,7 @@ const ERRORS = {
   NOME_INVALIDO: 'Informe o nome da empresa.',
   LINK_INVALIDO: 'Link inválido: use só letras minúsculas, números e hífen.',
   LINK_EM_USO: 'Esse link já é de outra empresa.',
+  LINK_RESERVADO: 'Esse link é reservado da Kora. Escolha outro.',
   EMAIL_INVALIDO: 'E-mail do dono inválido.',
   EMAIL_EM_USO: 'Esse e-mail já tem conta.',
   SENHA_FRACA: 'Senha com mínimo de 8 caracteres.',

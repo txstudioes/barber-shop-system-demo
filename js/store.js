@@ -7,7 +7,8 @@ import {
   permanentSubscription, DEFAULT_BRAND_COLOR, BHRISA_BRAND_COLOR,
   DEMO_BOOKING_PRODUCTS, BHRISA_BANNERS, normalizeBrandColor,
   sanitizeBanners, SUBSCRIPTION_STATUSES, DEFAULT_FONT_ID, normalizeFontId,
-} from './core.js?v=20261214u';
+  DEMO_PROMO_CODES, normalizePromoCode,
+} from './core.js?v=20261214v';
 
 const KEY = 'kora-demo-v2';
 
@@ -21,7 +22,8 @@ const strList = (v, max = 20) => (Array.isArray(v)
   ? v.filter(x => typeof x === 'string').slice(0, max) : []);
 const COLLECTIONS = ['users', 'shops', 'barbers', 'services', 'hours',
   'clubPlans', 'subscriptions', 'auditLog', 'customerAccounts', 'products',
-  'clients', 'appointments', 'sessions', 'blocks'];
+  'clients', 'appointments', 'sessions', 'blocks',
+  'promoCodes', 'promoUses', 'orders'];
 
 function sanitizeDb(db) {
   if (!isObj(db)) throw new Error('DB_INVALIDO');
@@ -75,6 +77,64 @@ function sanitizeDb(db) {
       if (typeof x.active !== 'boolean') x.active = true;
     });
   }
+  // Codigos promocionais (14/12/2026): dado estranho e descartado ou
+  // corrigido campo a campo, duplicado na mesma empresa fica so o
+  // primeiro, e desconto invalido nunca vira desconto de verdade.
+  const cents = v => (Number.isFinite(v) && v >= 0 ? Math.round(v) : 0);
+  const seenPromo = new Set();
+  db.promoCodes = db.promoCodes.filter(p => {
+    p.code = normalizePromoCode(p.code);
+    p.shopId = str(p.shopId);
+    if (!p.code || !p.shopId) return false;
+    const key = `${p.shopId}|${p.code}`;
+    if (seenPromo.has(key)) return false;
+    seenPromo.add(key);
+    return true;
+  });
+  db.promoCodes.forEach((p, i) => {
+    if (typeof p.id !== 'string' || !p.id) p.id = `promo_migrado_${i}`;
+    p.ownerName = str(p.ownerName).slice(0, 60);
+    p.discountType = p.discountType === 'fixed' ? 'fixed' : 'percent';
+    p.discountPercent = Number.isFinite(p.discountPercent)
+      ? Math.min(100, Math.max(0, p.discountPercent)) : 0;
+    p.discountAmountCents = cents(p.discountAmountCents);
+    if (p.discountType === 'percent' && !(p.discountPercent > 0)) p.active = false;
+    if (p.discountType === 'fixed' && !(p.discountAmountCents > 0)) p.active = false;
+    p.expiresAt = typeof p.expiresAt === 'string'
+      && /^\d{4}-\d{2}-\d{2}$/.test(p.expiresAt) ? p.expiresAt : null;
+    p.usageLimit = Number.isFinite(p.usageLimit) && p.usageLimit >= 1
+      ? Math.round(p.usageLimit) : null;
+    if (typeof p.active !== 'boolean') p.active = true;
+    p.usesCount = cents(p.usesCount);
+    p.createdAt = str(p.createdAt);
+  });
+  db.promoUses.forEach((u, i) => {
+    if (typeof u.id !== 'string' || !u.id) u.id = `puse_migrado_${i}`;
+    u.shopId = str(u.shopId); u.promoId = str(u.promoId);
+    u.code = normalizePromoCode(u.code) || '';
+    u.ownerName = str(u.ownerName).slice(0, 60);
+    u.kind = u.kind === 'agendamento' ? 'agendamento' : 'pedido';
+    u.refId = str(u.refId);
+    u.customerName = str(u.customerName).slice(0, 80);
+    u.customerPhone = str(u.customerPhone).slice(0, 30);
+    u.subtotalCents = cents(u.subtotalCents);
+    u.discountCents = Math.min(u.subtotalCents, cents(u.discountCents));
+    u.finalCents = cents(u.finalCents);
+    u.createdAt = str(u.createdAt);
+  });
+  db.orders.forEach((o, i) => {
+    if (typeof o.id !== 'string' || !o.id) o.id = `ord_migrado_${i}`;
+    o.shopId = str(o.shopId);
+    o.items = Array.isArray(o.items) ? o.items.filter(isObj) : [];
+    o.subtotalCents = cents(o.subtotalCents);
+    o.discountCents = Math.min(o.subtotalCents, cents(o.discountCents));
+    o.totalCents = cents(o.totalCents);
+    o.promoCode = normalizePromoCode(o.promoCode) || '';
+    o.customerName = str(o.customerName).slice(0, 80);
+    o.customerPhone = str(o.customerPhone).slice(0, 30);
+    o.status = str(o.status, 'enviado_whatsapp');
+    o.createdAt = str(o.createdAt);
+  });
   db.hours = db.hours.filter(h => Number.isInteger(h.weekday)
     && h.weekday >= 0 && h.weekday <= 6 && typeof h.shopId === 'string');
   db.sessions = db.sessions.filter(s => typeof s.token === 'string' && s.token);
@@ -82,6 +142,10 @@ function sanitizeDb(db) {
 }
 
 export async function migrateDb(db) {
+  // Colecao de codigos ainda nao existia (navegador antigo): ganha os
+  // codigos demo etiquetados. Se ja existia, escolha do dono (inclusive
+  // excluir o demo) nunca e sobrescrita.
+  const promoIsNew = !isObj(db) || !Array.isArray(db.promoCodes);
   db = sanitizeDb(db);
   db.clubPlans = db.clubPlans || [];
   db.subscriptions = db.subscriptions || [];
@@ -250,6 +314,15 @@ export async function migrateDb(db) {
   for (let d = 0; d <= 6; d++) {
     if (!db.hours.some(h => h.shopId === shopBhrisa.id && h.weekday === d)) {
       db.hours.push({ shopId: shopBhrisa.id, weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00' });
+    }
+  }
+  // Codigos promocionais demo (ficticios, etiquetados): so nas empresas
+  // de demonstracao que ja existem, nunca na BHRISA (empresa real).
+  if (promoIsNew) {
+    for (const promo of DEMO_PROMO_CODES) {
+      if (db.shops.some(x => x.id === promo.shopId)) {
+        addIfMissing(db.promoCodes, { ...promo });
+      }
     }
   }
   return db;

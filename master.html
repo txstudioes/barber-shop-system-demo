@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora Master · Painel do CEO</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261215m">
+<link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=20261215n">
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
   .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
@@ -30,7 +31,17 @@
       <input id="email" type="email" autocomplete="username" placeholder="master@kora.demo">
       <label>Senha</label>
       <input id="password" type="password" autocomplete="current-password">
+      <div class="captcha-slot" id="loginCaptcha"></div>
       <button id="loginBtn">Entrar</button>
+      <form id="mfaForm" novalidate hidden>
+        <p class="sub">Sua conta tem verificação em duas etapas. Digite o
+          código de 6 dígitos do aplicativo autenticador.</p>
+        <label>Código do autenticador</label>
+        <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code"
+          maxlength="6" placeholder="000000">
+        <button id="mfaBtn" type="submit">Confirmar código e entrar</button>
+        <div class="msg" id="mfaMsg" role="alert"></div>
+      </form>
       <p class="split-master" style="margin-top:14px">
         <a href="#" id="forgotLink">Esqueci minha senha</a></p>
       <div class="msg" id="loginMsg"></div>
@@ -38,6 +49,7 @@
         <label>E-mail da conta</label>
         <input id="recoveryEmail" type="email" autocomplete="username"
           placeholder="seu@email.com">
+        <div class="captcha-slot" id="recoveryCaptcha"></div>
         <button id="recoveryBtn" type="submit">
           Enviar link para criar senha nova</button>
         <p class="split-master" style="margin-top:14px">
@@ -62,6 +74,7 @@
       <button data-tab="ceo" class="sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>Visão do CEO</button>
       <button data-tab="shops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.7-5h14.6L21 9"/><path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 21v-6h6v6"/></svg>Empresas</button>
       <button data-tab="create"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nova empresa</button>
+      <button data-tab="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Segurança</button>
       <button data-tab="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>Auditoria</button>
     </nav>
     <div class="sidebar-foot">
@@ -184,6 +197,9 @@
         </div>
       </section>
 
+      <section id="tab-security" class="hidden">
+        <div class="card" id="mfaSettings" style="max-width:560px"></div>
+      </section>
       <section id="tab-audit" class="hidden">
         <div class="card">
           <h2>Registro de auditoria</h2>
@@ -231,19 +247,24 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261215m';
-import { loadDb, saveDb } from './js/store.js?v=20261215m';
+} from './js/core.js?v=20261215n';
+import { loadDb, saveDb } from './js/store.js?v=20261215n';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
-  REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError,
-} from './js/real.js?v=20261215m';
+  REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError, realVerifyMfa,
+} from './js/real.js?v=20261215n';
+import { mountCaptcha } from './js/captcha.js?v=20261215n';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261215n';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
-} from './js/supabase.js?v=20261215m';
-import { applyCleanUrl } from './js/routes.js?v=20261215m';
+} from './js/supabase.js?v=20261215n';
+import { applyCleanUrl } from './js/routes.js?v=20261215n';
 applyCleanUrl('painel');
 
 const $ = id => document.getElementById(id);
+const loginCaptcha = mountCaptcha($('loginCaptcha'), { action: 'master_login' });
+const recoveryCaptcha = mountCaptcha($('recoveryCaptcha'), { action: 'password_recovery' });
+let pendingMfaFactor = '';
 // Modo real quando ha sessao Master no banco; senao, demonstracao
 // etiquetada. Empresas reais nesta etapa: somente TX Studio e BHRISA.
 let realMode = false;
@@ -252,6 +273,10 @@ let db;
 let token = sessionStorage.getItem('bss-token');
 try {
   const master = await loadRealMaster();
+  if (master?.needsMfa) {
+    pendingMfaFactor = master.mfaFactorId;
+    $('mfaForm').hidden = false;
+  }
   if (master?.db) {
     db = master.db;
     realMode = true;
@@ -308,6 +333,7 @@ const TABS = {
   ceo: ['Visão do CEO', 'Faturamento, empresas e alertas da Kora'],
   shops: ['Empresas', 'Todas as empresas, status e mensalidade'],
   create: ['Nova empresa', 'A conta nasce aqui, ao fechar a assinatura'],
+  security: ['Segurança', 'Verificação em duas etapas da sua conta'],
   audit: ['Auditoria', 'Toda ação master registrada'],
 };
 function selectTab(tab) {
@@ -559,7 +585,11 @@ function renderAudit() {
     : '<p class="sub">Nenhuma ação master registrada ainda.</p>';
 }
 
-function render() { renderCeo(); renderShops(); renderAudit(); }
+let mfaMounted = false;
+function render() {
+  renderCeo(); renderShops(); renderAudit();
+  if (!mfaMounted) { mfaMounted = true; mountMfaSettings($('mfaSettings'), { realMode }); }
+}
 $('shopSearch').addEventListener('input', renderShops);
 $('shopStatusFilter').addEventListener('change', renderShops);
 
@@ -588,15 +618,35 @@ $('loginBtn').onclick = async () => {
       enterPanel();
       return;
     }
-    const { role } = await realCompanyLogin(email, $('password').value);
+    const captchaToken = await loginCaptcha.getToken();
+    const { role, needsMfa, mfaFactorId } =
+      await realCompanyLogin(email, $('password').value, captchaToken);
     if (role !== 'master') {
       await signOut(COMPANY_SESSION_KEY);
       return show('loginMsg', 'Esta conta não é master.', 'err');
     }
+    if (needsMfa) {
+      pendingMfaFactor = mfaFactorId;
+      $('mfaForm').hidden = false;
+      $('mfaCode').focus();
+      return;
+    }
     location.reload();
   } catch (err) {
     show('loginMsg', friendlyError(err), 'err');
-  }
+  } finally { loginCaptcha.reset(); }
+};
+
+$('mfaForm').onsubmit = async e => {
+  e.preventDefault();
+  const btn = $('mfaBtn');
+  btn.disabled = true;
+  try {
+    await realVerifyMfa(pendingMfaFactor, $('mfaCode').value);
+    location.reload();
+  } catch (err) {
+    show('mfaMsg', friendlyError(err), 'err');
+  } finally { btn.disabled = false; }
 };
 
 // Esqueci minha senha: mesmo fluxo da entrada. O link do e-mail volta
@@ -625,14 +675,14 @@ $('recoveryForm').onsubmit = async e => {
   const btn = $('recoveryBtn');
   btn.disabled = true;
   try {
-    await requestPasswordReset(email);
+    await requestPasswordReset(email, await recoveryCaptcha.getToken());
     show('recoveryMsg',
       'Se esse e-mail tiver conta na Kora, o link para criar senha nova '
       + 'foi pedido. Confira a caixa de entrada e o spam. '
       + 'Pode demorar um pouco para chegar.', 'ok');
   } catch (err) {
     show('recoveryMsg', friendlyError(err), 'err');
-  } finally { btn.disabled = false; }
+  } finally { recoveryCaptcha.reset(); btn.disabled = false; }
 };
 
 $('logoutBtn').onclick = async () => {

@@ -13,7 +13,7 @@
 <meta property="og:description" content="Agende seu horário online.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<link rel="stylesheet" href="css/style.css?v=20261214k">
+<link rel="stylesheet" href="css/style.css?v=20261214l">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -27,14 +27,23 @@ try {
 <body>
 <div class="vitrine-page" id="page"></div>
 <a class="sticky-cta hidden" id="stickyCta" href="#agendar">Agendar horário</a>
+<!-- Botao flutuante universal (pedido do Lucas, 14/12/2026): no catalogo
+     de qualquer empresa vira carrinho com a quantidade de itens; no
+     agendamento de qualquer empresa vira resumo com quantas escolhas a
+     pessoa ja fez. Escolher/adicionar nao rola a pagina; tocar nele
+     leva ao carrinho ou ao passo de confirmacao. -->
+<a class="float-fab fab-hidden" id="floatFab" href="#" aria-hidden="true" tabindex="-1">
+  <span class="float-fab-icon" id="floatFabIcon" aria-hidden="true"></span>
+  <span class="float-fab-badge" id="floatFabBadge" aria-hidden="true"></span>
+</a>
 
 <script type="module">
 import {
   publicShopBySlug, publicAvailability, publicBook, buildSeo, escapeHtml,
   registerCustomer, loginCustomer, customerProfile, customerAppointments,
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
-} from './js/core.js?v=20261214k';
-import { loadDb, saveDb } from './js/store.js?v=20261214k';
+} from './js/core.js?v=20261214l';
+import { loadDb, saveDb } from './js/store.js?v=20261214l';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -150,6 +159,34 @@ function watchStickyCta(targetIds, initialTargetId) {
   return id => { stickyCtaTargetId = id; updateStickyCta(); };
 }
 
+// ---- Botao flutuante universal: carrinho ou resumo (14/12/2026) ----
+// Mesmo padrao visual para compras e servicos, em qualquer empresa, na
+// cor da empresa e nos temas claro/escuro: icone em SVG (sem emoji),
+// selo com a quantidade e entrada suave. So aparece quando ha algo
+// (item no carrinho ou escolha feita); esvaziar/desfazer esconde.
+const CART_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>';
+function setFloatFab({ icon, badge, label, href, visible, pulse = false }) {
+  const fab = $('floatFab');
+  if (!fab) return;
+  if (fab.dataset.icon !== icon) {
+    fab.dataset.icon = icon;
+    $('floatFabIcon').innerHTML = icon === 'cart' ? CART_ICON
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="9 16 11 18 15 14"/></svg>';
+  }
+  const badgeEl = $('floatFabBadge');
+  badgeEl.textContent = badge;
+  fab.href = href;
+  fab.setAttribute('aria-label', label);
+  fab.classList.toggle('fab-hidden', !visible);
+  fab.setAttribute('aria-hidden', String(!visible));
+  fab.tabIndex = visible ? 0 : -1;
+  if (visible && pulse) {
+    badgeEl.classList.remove('pulse');
+    void badgeEl.offsetWidth; // reinicia a animacao do selo
+    badgeEl.classList.add('pulse');
+  }
+}
+
 // ---- SEO da empresa (titulo, descricao, Open Graph, schema) ----
 const seo = buildSeo(pub, location.href.split('#')[0]);
 document.title = seo.title;
@@ -256,12 +293,21 @@ if (pub.mode === 'catalogo') {
       const found = cart.find(i => i.productId === productId && (i.size || '') === size);
       if (found) found.qty = Math.min(10, found.qty + 1);
       else cart.push({ productId, size, qty: 1 });
-      saveCart(); renderCart();
-      document.getElementById('carrinho').scrollIntoView({ behavior: 'smooth' });
+      saveCart(); renderCart(true);
+      // Adicionar NAO rola a pagina (pedido do Lucas): a pessoa fica
+      // onde esta, o selo do carrinho flutuante sobe e o proprio botao
+      // confirma por um instante.
+      el.textContent = 'Adicionado ✓';
+      el.classList.add('added');
+      clearTimeout(el._addedTimer);
+      el._addedTimer = setTimeout(() => {
+        el.textContent = 'Adicionar ao carrinho';
+        el.classList.remove('added');
+      }, 1300);
     });
   }
 
-  function renderCart() {
+  function renderCart(pulse = false) {
     const order = buildCatalogOrder(pub, cart);
     const items = order.items || [];
     $('cartArea').innerHTML = items.length ? `
@@ -305,6 +351,17 @@ if (pub.mode === 'catalogo') {
     cta.textContent = cartCount() ? `Ver carrinho (${cartCount()})` : 'Ver catálogo';
     cta.href = cartCount() ? '#carrinho' : '#produtos';
     if (setStickyCtaTarget) setStickyCtaTarget(cartCount() ? 'carrinho' : 'produtos');
+    // Carrinho flutuante no canto: selo soma as unidades; tocar leva ao
+    // carrinho/resumo; esvaziar esconde. Fica acima do botao fixo
+    // inferior enquanto ele estiver visivel (CSS coordena os dois).
+    setFloatFab({
+      icon: 'cart',
+      badge: cartCount(),
+      label: `Ver carrinho, ${cartCount()} ${cartCount() === 1 ? 'item' : 'itens'}`,
+      href: '#carrinho',
+      visible: cartCount() > 0,
+      pulse,
+    });
   }
 
   $('page').innerHTML = `
@@ -490,7 +547,7 @@ $('page').innerHTML = `
             <p class="slots-title">Horários livres</p>
             <div class="slots" id="slots"></div>
           </div>
-          <div class="booking-col">
+          <div class="booking-col" id="resumoAgendamento">
             <h3>${ICONS.check} Resumo do agendamento</h3>
             <div class="summary-lines" id="summaryLines"></div>
 
@@ -667,6 +724,23 @@ let selectedDate = isoLocal(today);
 let selectedTime = null;
 let cursor = new Date(today.getFullYear(), today.getMonth(), 1);
 const maxCursor = new Date(today.getFullYear(), today.getMonth() + 3, 1);
+// Escolhas que a pessoa fez com o dedo (os padroes pre-selecionados nao
+// contam): alimentam o botao flutuante de resumo, equivalente ao
+// carrinho do catalogo. Escolher nao rola a pagina; tocar no flutuante
+// leva ao passo de confirmacao/resumo.
+const bookingChoices = new Set();
+function updateBookingFab(pulse = false) {
+  const n = bookingChoices.size;
+  setFloatFab({
+    icon: 'calendar',
+    badge: n,
+    label: `Ver resumo do agendamento, ${n} ${n === 1 ? 'escolha feita' : 'escolhas feitas'}`
+      + (selectedTime ? `, horário ${selectedTime}` : ''),
+    href: '#resumoAgendamento',
+    visible: n > 0,
+    pulse,
+  });
+}
 
 const service = () => pub.services.find(s => s.id === selectedServiceId);
 const barber = () => pub.barbers.find(b => b.id === selectedBarberId);
@@ -834,10 +908,18 @@ function renderPicks() {
     </button>`).join('')
     : '<div class="empty"><strong>Equipe em breve</strong></div>';
   $('serviceList').querySelectorAll('[data-service]').forEach(el => el.onclick = () => {
-    selectedServiceId = el.dataset.service; selectedTime = null; resetGate(); renderBooking();
+    selectedServiceId = el.dataset.service; selectedTime = null;
+    bookingChoices.delete('time');
+    const isNew = !bookingChoices.has('service');
+    bookingChoices.add('service');
+    resetGate(); renderBooking(); updateBookingFab(isNew);
   });
   $('barberList').querySelectorAll('[data-barber]').forEach(el => el.onclick = () => {
-    selectedBarberId = el.dataset.barber; selectedTime = null; resetGate(); renderBooking();
+    selectedBarberId = el.dataset.barber; selectedTime = null;
+    bookingChoices.delete('time');
+    const isNew = !bookingChoices.has('barber');
+    bookingChoices.add('barber');
+    resetGate(); renderBooking(); updateBookingFab(isNew);
   });
 }
 
@@ -867,7 +949,11 @@ function renderCalendar() {
   $('calPrev').onclick = () => { cursor = new Date(year, month - 1, 1); renderCalendar(); };
   $('calNext').onclick = () => { cursor = new Date(year, month + 1, 1); renderCalendar(); };
   $('calendarArea').querySelectorAll('[data-day]').forEach(el => el.onclick = () => {
-    selectedDate = el.dataset.day; selectedTime = null; resetGate(); renderBooking();
+    selectedDate = el.dataset.day; selectedTime = null;
+    bookingChoices.delete('time');
+    const isNew = !bookingChoices.has('date');
+    bookingChoices.add('date');
+    resetGate(); renderBooking(); updateBookingFab(isNew);
   });
 }
 
@@ -881,7 +967,10 @@ function renderSlots() {
     ? slots.map(t => `<button type="button" class="slot${t === selectedTime ? ' sel' : ''}" data-t="${t}">${t}</button>`).join('')
     : '<small>Nenhum horário livre nesse dia. Tente outra data.</small>';
   $('slots').querySelectorAll('[data-t]').forEach(el => el.onclick = () => {
-    selectedTime = el.dataset.t; resetGate(); renderBooking();
+    selectedTime = el.dataset.t;
+    const isNew = !bookingChoices.has('time');
+    bookingChoices.add('time');
+    resetGate(); renderBooking(); updateBookingFab(isNew);
   });
 }
 
@@ -905,15 +994,24 @@ function renderBooking() {
   renderSlots();
   renderSummary();
   updateBookButton();
+  updateBookingFab();
 }
 
-// Atalhos das secoes: selecionar e subir para o agendamento.
+// Atalhos das secoes: selecionar sem rolar a pagina; o flutuante de
+// resumo aparece e leva ao passo de confirmacao quando a pessoa quiser.
 document.querySelectorAll('[data-pick-service]').forEach(el => el.addEventListener('click', () => {
-  selectedServiceId = el.dataset.pickService; selectedTime = null; resetGate(); renderBooking();
+  selectedServiceId = el.dataset.pickService; selectedTime = null;
+  bookingChoices.delete('time');
+  const isNew = !bookingChoices.has('service');
+  bookingChoices.add('service');
+  resetGate(); renderBooking(); updateBookingFab(isNew);
 }));
 document.querySelectorAll('[data-pick-barber]').forEach(el => el.addEventListener('click', () => {
-  selectedBarberId = el.dataset.pickBarber; selectedTime = null; resetGate(); renderBooking();
-  document.getElementById('agendar').scrollIntoView({ behavior: 'smooth' });
+  selectedBarberId = el.dataset.pickBarber; selectedTime = null;
+  bookingChoices.delete('time');
+  const isNew = !bookingChoices.has('barber');
+  bookingChoices.add('barber');
+  resetGate(); renderBooking(); updateBookingFab(isNew);
 }));
 
 $('book').onclick = async () => {
@@ -978,6 +1076,7 @@ $('book').onclick = async () => {
     ? `<a class="btnlink" target="_blank" rel="noopener" href="${escapeHtml(res.whatsappUrl)}">Enviar resumo para o WhatsApp da loja</a>`
     : '';
   selectedTime = null;
+  bookingChoices.delete('time');
   renderBooking();
   renderMyAppointments();
 };

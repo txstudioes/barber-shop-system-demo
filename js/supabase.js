@@ -95,11 +95,11 @@ function normalizeSession(data) {
   };
 }
 
-async function authFetch(path, body, accessToken = '') {
+async function authFetch(path, body, accessToken = '', method = 'POST') {
   let res;
   try {
     res = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
-      method: 'POST',
+      method,
       headers: {
         apikey: SUPABASE_PUBLISHABLE_KEY,
         Authorization: `Bearer ${accessToken || SUPABASE_PUBLISHABLE_KEY}`,
@@ -153,6 +153,38 @@ export async function ensureSession(key) {
     saveSession(key, null);
     return null;
   }
+}
+
+// Validacao da troca de senha (testavel sem rede). Devolve '' se estiver
+// tudo certo, ou a mensagem em portugues para mostrar na tela.
+export function validatePasswordChange(current, next, confirm) {
+  if (!String(current || '')) return 'Digite sua senha atual.';
+  if (String(next || '').length < 10) {
+    return 'Crie uma senha nova com pelo menos 10 caracteres.';
+  }
+  if (next === current) return 'A senha nova precisa ser diferente da atual.';
+  if (next !== confirm) return 'A confirmação não bate com a senha nova.';
+  return '';
+}
+
+// Troca de senha de verdade (updateUser do Supabase Auth). Antes de
+// trocar, confirma a senha atual entrando de novo: sessao aberta sozinha
+// nao basta para mudar a senha da conta.
+export async function updatePassword(key, current, next, confirm) {
+  const problem = validatePasswordChange(current, next, confirm);
+  if (problem) throw new SupabaseError(problem);
+  const session = await ensureSession(key);
+  if (!session?.user?.email) {
+    throw new SupabaseError('Sua sessão expirou. Entre de novo para alterar a senha.');
+  }
+  try {
+    await signIn(key, session.user.email, current);
+  } catch {
+    throw new SupabaseError('Senha atual incorreta.');
+  }
+  const fresh = readSession(key);
+  await authFetch('user', { password: String(next) }, fresh.access_token, 'PUT');
+  return true;
 }
 
 export async function signOut(key) {

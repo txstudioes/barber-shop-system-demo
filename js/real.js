@@ -10,8 +10,8 @@
 import {
   COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, ensureSession, signIn,
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
-  deleteRows, rpc, uploadMedia, isUuid, friendlyError,
-} from './supabase.js?v=20261215d';
+  deleteRows, rpc, uploadMedia, isUuid, friendlyError, updatePassword,
+} from './supabase.js?v=20261215f';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -717,6 +717,13 @@ export async function realCancelAppointment(appointmentId) {
   const me = await realCustomer();
   if (!me) throw new Error('Entre na sua conta para cancelar.');
   await rpc('cancel_my_appointment', { p_appointment: appointmentId }, me.session);
+}
+
+// Alterar a senha da conta da empresa (Configuracoes do painel do dono).
+// Primeiro acesso com senha inicial definida pela Kora: a dona troca
+// aqui pela senha so dela. A senha real nunca e exibida na tela.
+export async function realChangeOwnerPassword(current, next, confirm) {
+  return updatePassword(COMPANY_SESSION_KEY, current, next, confirm);
 }
 
 export { friendlyError };

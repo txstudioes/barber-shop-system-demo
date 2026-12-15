@@ -13,7 +13,7 @@ import {
   MARCOS_DEMO_EMAIL, MARCOS_DEMO_PASSWORD, marcosBarbeariaShop,
   MARCOS_SERVICES, MARCOS_HOURS, MARCOS_BRAND_COLOR,
   VISIBILITY_KEYS, defaultVisibility, visibilityOf,
-} from './core.js?v=20261215d';
+} from './core.js?v=20261215f';
 
 const KEY = 'kora-demo-v2';
 

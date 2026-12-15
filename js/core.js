@@ -25,7 +25,7 @@ export const ORDER_IDEMPOTENCY_WINDOW_MS = 5 * 60 * 1000;
 
 // Links que nunca podem ser de uma empresa: colidem com rotas da
 // propria Kora quando o dominio proprio entrar (koraagenda.com.br/<slug>).
-export const RESERVED_SLUGS = ['master', 'admin', 'cliente', 'index', 'api', 'kora'];
+export const RESERVED_SLUGS = ['master', 'admin', 'cliente', 'index', 'api', 'kora', 'painel', 'empresa', 'entrar', 'loja', 'vitrine'];
 
 // Horario HH:MM de verdade (00:00 a 23:59). '25:99' e '9h' nao passam.
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -558,7 +558,7 @@ export async function seedDemo() {
   const ownerTx = await mkUser(TX_DEMO_EMAIL, TX_DEMO_PASSWORD, 'owner');
   // Marcos Barbearia dentro da Kora (teste): conta ficticia de demonstracao.
   const ownerMarcos = await mkUser(MARCOS_DEMO_EMAIL, MARCOS_DEMO_PASSWORD, 'owner');
-  // slug = link proprio da empresa para clientes (cliente.html?loja=<slug>).
+  // slug = link proprio e limpo da empresa: koraagenda.com.br/<slug>.
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = {
     id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerA.id,
@@ -1782,7 +1782,7 @@ export function adminShop(db, token) {
     id: shop.id, name: shop.name, slug: shop.slug, whatsapp: shop.whatsapp || '',
     subscription: subscriptionState(shop),
     ...vitrineOf(shop),
-    clientPath: `cliente.html?loja=${encodeURIComponent(shop.slug)}`,
+    clientPath: encodeURIComponent(shop.slug),
   };
 }
 
@@ -2200,7 +2200,7 @@ export function masterListShops(db, token) {
     products: (db.products || []).filter(p => p.shopId === shop.id).length,
     subscription: subscriptionState(shop),
     ownerEmail: db.users.find(u => u.id === shop.ownerId)?.email || '',
-    clientPath: `cliente.html?loja=${encodeURIComponent(shop.slug)}`,
+    clientPath: encodeURIComponent(shop.slug),
     professionals: db.barbers.filter(b => b.shopId === shop.id).length,
     clients: db.clients.filter(c => c.shopId === shop.id).length,
     appointments: db.appointments.filter(a => a.shopId === shop.id).length,
@@ -2397,7 +2397,7 @@ export function publicShop(db, shopId) {
   };
 }
 
-// Entrada do cliente pelo link proprio da empresa: cliente.html?loja=<slug>
+// Entrada do cliente pelo link limpo da empresa: /<slug> (antigo ?loja= segue valendo).
 export function publicShopBySlug(db, slug) {
   const shop = db.shops.find(s => s.slug === String(slug || '').trim().toLowerCase());
   if (!shop) throw new Error('NAO_ENCONTRADO');
@@ -2446,13 +2446,17 @@ export function buildSeo(pub, pageUrl = '') {
     // palavra passa impressao de pagina quebrada na busca.
     description = `${description.slice(0, 157).replace(/\s+\S*$/, '').trimEnd()}...`;
   }
-  // Canonical limpo: so o link da empresa (loja=<slug>), sem parametro
-  // de cache, campanha ou ancora. Cada empresa tem uma URL canonica so.
+  // Canonical limpo no dominio oficial: koraagenda.com.br/<slug>, sem
+  // .html, parametro de cache, campanha ou ancora. Cada empresa tem
+  // uma URL canonica so, mesmo aberta pelo link antigo ou da demo.
   let canonical = '';
   try {
     const url = new URL(String(pageUrl || ''));
-    canonical = `${url.origin}${url.pathname}${pub.slug
-      ? `?loja=${encodeURIComponent(pub.slug)}` : ''}`;
+    if (pub.slug) {
+      canonical = `https://koraagenda.com.br/${encodeURIComponent(pub.slug)}`;
+    } else {
+      canonical = `${url.origin}${url.pathname}`;
+    }
   } catch { canonical = ''; }
   const httpsImage = value => (/^https:\/\//i.test(value || '') ? value : '');
   // Imagem de compartilhamento: capa; sem capa, logo, banner ativo ou

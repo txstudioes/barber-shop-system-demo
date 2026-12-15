@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261215a">
+<link rel="stylesheet" href="css/style.css?v=20261215b">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -118,8 +118,8 @@ import {
   FONT_CATALOG, fontById, googleFontsUrl,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261215a';
-import { loadDb, saveDb } from './js/store.js?v=20261215a';
+} from './js/core.js?v=20261215b';
+import { loadDb, saveDb } from './js/store.js?v=20261215b';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
@@ -688,6 +688,10 @@ function renderVitrine(body) {
   // aparece na vitrine se ativar aqui e tiver banners; desligado, a
   // vitrine mostra a capa unica de sempre (banners ficam guardados).
   let carouselEnabled = shop.carouselEnabled === true;
+  // Interruptores de visibilidade (15/12/2026): igual ao carrossel, tudo
+  // na vitrine liga/desliga. Desligado some da pagina do cliente, sem
+  // apagar o conteudo cadastrado. Carrossel anda junto nos dois lugares.
+  let visibility = { ...(shop.visibility || {}), carousel: carouselEnabled };
   let carouselPosition = ['topo', 'meio', 'baixo'].includes(shop.carouselPosition)
     ? shop.carouselPosition : 'topo';
   let banners = (shop.banners || []).map(b => ({ ...b }));
@@ -725,6 +729,28 @@ function renderVitrine(body) {
         </div>
         <label>Descrição da empresa</label>
         <textarea id="vDescription" rows="3" placeholder="O que você oferece, para quem, e por que agendar com você.">${escapeHtml(shop.description)}</textarea>
+      </section>
+
+      <section class="card">
+        <h2>O que aparece na sua vitrine</h2>
+        <p class="sub">Ligue e desligue cada parte da sua página, igual ao
+          carrossel. Desligado some da vitrine do cliente, mas o conteúdo
+          continua guardado aqui para quando você religar.</p>
+        <div id="visibilityArea"></div>
+      </section>
+
+      <section class="card">
+        <h2>Texto livre da empresa</h2>
+        <p class="sub">Um campo seu na vitrine: aviso, história, recado,
+          o que você quiser escrever. Mostra ou esconde no interruptor
+          "Texto livre" aqui em cima.</p>
+        <label>Título do texto</label>
+        <input id="vCustomTextTitle" maxlength="80"
+          value="${escapeHtml(shop.customTextTitle || '')}"
+          placeholder="Ex.: Recado da loja, Nossa história, Aviso importante">
+        <label>Texto</label>
+        <textarea id="vCustomText" rows="4" maxlength="1200"
+          placeholder="Escreva aqui. Linha em branco separa os parágrafos.">${escapeHtml(shop.customText || '')}</textarea>
       </section>
 
       <section class="card">
@@ -846,19 +872,23 @@ function renderVitrine(body) {
     preview.style.setProperty('--brand-on', brandOnColor(brandColor));
     preview.style.setProperty('--font-heading', fontById(headingFont).stack);
     preview.style.setProperty('--font-body', fontById(bodyFont).stack);
+    const showCover = visibility.cover !== false && cover;
     $('vitrinePreview').innerHTML = `
-      <div class="preview-hero${(carouselEnabled && carouselPosition === 'topo' && banners.length) || cover ? ' has-cover' : ''}">
+      <div class="preview-hero${(carouselEnabled && carouselPosition === 'topo' && banners.length) || showCover ? ' has-cover' : ''}">
         ${carouselEnabled && carouselPosition === 'topo' && banners.length
           ? `<img class="preview-cover preview-banner" src="${escapeHtml(banners[0].image)}" alt="Prévia do primeiro banner do carrossel">`
-          : cover ? `<img class="preview-cover" src="${escapeHtml(cover)}" alt="Prévia da foto de capa">`
-          : `${kicker ? `<span class="preview-kicker">${escapeHtml(kicker)}</span>` : ''}
-             <strong>${escapeHtml($('vHeroTitle').value || $('vName').value || shop.name)}</strong>`}
+          : showCover ? `<img class="preview-cover" src="${escapeHtml(cover)}" alt="Prévia da foto de capa">`
+          : `${visibility.identity !== false && kicker ? `<span class="preview-kicker">${escapeHtml(kicker)}</span>` : ''}
+             <strong>${escapeHtml((visibility.identity !== false && $('vHeroTitle').value) || $('vName').value || shop.name)}</strong>`}
       </div>
       <div class="preview-body">
-        ${logo ? `<img class="preview-logo" src="${escapeHtml(logo)}" alt="Prévia da logo">` : ''}
+        ${visibility.logo !== false && logo ? `<img class="preview-logo" src="${escapeHtml(logo)}" alt="Prévia da logo">` : ''}
         <strong>${escapeHtml($('vName').value || shop.name)}</strong>
-        <small>${escapeHtml($('vDescription').value || 'A descrição da sua empresa aparece aqui.')}</small>
-        ${$('vPromoTitle').value ? `<span class="promo-badge">${escapeHtml($('vPromoTitle').value)}</span>` : ''}
+        ${visibility.identity !== false
+          ? `<small>${escapeHtml($('vDescription').value || 'A descrição da sua empresa aparece aqui.')}</small>` : ''}
+        ${visibility.promo !== false && $('vPromoTitle').value ? `<span class="promo-badge">${escapeHtml($('vPromoTitle').value)}</span>` : ''}
+        ${visibility.customText !== false && ($('vCustomTextTitle').value || $('vCustomText').value)
+          ? `<small><strong>${escapeHtml($('vCustomTextTitle').value || 'Texto da empresa')}</strong><br>${escapeHtml($('vCustomText').value)}</small>` : ''}
         <span class="preview-price">Preço em destaque</span>
         <span class="preview-cta">${shop.mode === 'catalogo' ? 'Adicionar ao carrinho' : 'Agendar agora'}</span>
       </div>`;
@@ -915,8 +945,57 @@ function renderVitrine(body) {
   }
   $('vCarouselEnabled').onchange = () => {
     carouselEnabled = $('vCarouselEnabled').checked;
+    visibility.carousel = carouselEnabled;
+    const visCarousel = $('vis-carousel');
+    if (visCarousel) visCarousel.checked = carouselEnabled;
     drawBanners(); drawPreview();
   };
+
+  // Interruptores "O que aparece na sua vitrine": um por bloco, com o
+  // efeito explicado. O do carrossel e o mesmo liga/desliga da secao
+  // Carrossel de banners (os dois andam juntos).
+  function drawVisibility() {
+    const catalog = shop.mode === 'catalogo';
+    const items = [
+      ['cover', 'Foto de capa', 'A foto grande do topo da página.'],
+      ['logo', 'Logo', 'A logo ao lado do nome da empresa.'],
+      ['identity', 'Chamada, descrição e segmento',
+        'O texto de apresentação. O nome da empresa continua no topo.'],
+      ['promo', 'Promoção em destaque', 'O cartão de promoção da vitrine.'],
+      ['benefits', 'Benefícios', 'A faixa de benefícios da empresa.'],
+      ['carousel', 'Carrossel de banners',
+        'As fotos rodando. Posição e banners na seção do carrossel.'],
+      ['customText', 'Texto livre',
+        'O seu campo de texto: aviso, história, recado.'],
+      ['catalog', catalog ? 'Catálogo de produtos' : 'Produtos',
+        catalog ? 'Produtos e carrinho. Desligado, a vitrine vira apresentação, sem pedido.'
+          : 'Produtos opcionais no agendamento e indicações no perfil.'],
+      ['services', 'Serviços', 'A lista de serviços. Desligado, também sai do agendamento.'],
+      ['booking', 'Agendamento online',
+        'Desligado, ninguém agenda novo e a vitrine vira apresentação.'],
+      ['professionals', 'Profissionais',
+        'A equipe. Desligado, também sai do agendamento.'],
+      ['club', 'Clube da casa', 'Os planos de assinatura da empresa.'],
+      ['units', 'Unidades e endereço', 'Onde a empresa fica.'],
+      ['contact', 'WhatsApp e Instagram',
+        'Botões de contato. Desligado, o número não aparece na vitrine.'],
+    ];
+    $('visibilityArea').innerHTML = items.map(([key, label, hint]) => `
+      <label class="switch-row" for="vis-${key}">
+        <span><strong>${label}</strong><small>${hint}</small></span>
+        <input type="checkbox" id="vis-${key}" data-visibility="${key}"${visibility[key] !== false ? ' checked' : ''}>
+      </label>`).join('');
+    $('visibilityArea').querySelectorAll('[data-visibility]').forEach(el =>
+      el.onchange = () => {
+        visibility[el.dataset.visibility] = el.checked;
+        if (el.dataset.visibility === 'carousel') {
+          carouselEnabled = el.checked;
+          $('vCarouselEnabled').checked = carouselEnabled;
+          drawBanners();
+        }
+        drawPreview();
+      });
+  }
   document.querySelectorAll('input[name="vCarouselPosition"]').forEach(el =>
     el.onchange = () => { carouselPosition = el.value; drawBanners(); drawPreview(); });
   $('bannerFiles').onchange = async () => {
@@ -1048,7 +1127,8 @@ function renderVitrine(body) {
     const file = $('logoFile').files[0];
     if (file) { logo = await readImage(file, 512); drawPreview(); }
   };
-  ['vName', 'vDescription', 'vPromoTitle', 'vHeroTitle', 'vSegment', 'vCity']
+  ['vName', 'vDescription', 'vPromoTitle', 'vHeroTitle', 'vSegment', 'vCity',
+   'vCustomTextTitle', 'vCustomText']
     .forEach(id => $(id).oninput = drawPreview);
   $('addUnit').onclick = () => { units.push({ name: '', address: '' }); drawUnits(); };
   $('addBenefit').onclick = () => {
@@ -1073,6 +1153,9 @@ function renderVitrine(body) {
         carouselEnabled,
         carouselPosition,
         banners,
+        visibility,
+        customTextTitle: $('vCustomTextTitle').value,
+        customText: $('vCustomText').value,
         logoImage: logo,
         brandColor,
         headingFont,
@@ -1103,11 +1186,13 @@ function renderVitrine(body) {
         BANNERS_INVALIDOS: 'Confira os banners do carrossel.',
         POSICAO_INVALIDA: 'Escolha a posição do carrossel: em cima, no meio ou embaixo.',
         VIDEO_NAO_PERMITIDO: 'O carrossel aceita só fotos, sem vídeo.',
+        VISIBILIDADE_INVALIDA: 'Confira os interruptores do que aparece na vitrine.',
       }[e.message] || 'Não consegui salvar. Confira os dados.';
       m.className = 'msg err';
     }
   };
 
+  drawVisibility();
   drawSwatches();
   drawFonts();
   drawBanners();
@@ -1475,9 +1560,15 @@ function render() {
     }
 
     if (currentTab === 'hours') {
-      const hours = adminList(db, token, 'hours').sort((x, y) => x.weekday - y.weekday);
+      // Semana de segunda a sabado (pedido do Lucas, 15/12/2026):
+      // domingo fechado por padrao, sem campo para abrir. Deixe os dois
+      // campos vazios para fechar em qualquer dia de seg a sab.
+      const hours = adminList(db, token, 'hours')
+        .filter(h => h.weekday >= 1 && h.weekday <= 6)
+        .sort((x, y) => x.weekday - y.weekday);
       body.innerHTML = '<section class="card"><h2>Horários de funcionamento</h2>'
-        + '<p class="sub">Deixe os dois campos vazios para fechar no dia. '
+        + '<p class="sub">Segunda a sábado. Domingo fechado. '
+        + 'Deixe os dois campos vazios para fechar no dia. '
         + 'A vitrine só oferece horários dentro do funcionamento.</p>'
         + '<div class="hours-grid">' + hours.map(h => `
           <div class="day-card"><strong>${WEEKDAYS[h.weekday]}</strong>
@@ -1486,11 +1577,15 @@ function render() {
               <span>até</span>
               <input type="time" id="close-${h.weekday}" value="${h.close || ''}" aria-label="Fecha ${WEEKDAYS[h.weekday]}">
             </div></div>`).join('')
+        + '<div class="day-card"><strong>Domingo</strong>'
+        + '<div class="times"><span>Fechado</span></div></div>'
         + '</div><button id="saveHours" style="max-width:320px">Salvar horários</button></section>';
       $('saveHours').onclick = () => {
         for (const h of hours) {
           adminSetHours(db, token, h.weekday, $(`open-${h.weekday}`).value, $(`close-${h.weekday}`).value);
         }
+        // Domingo sempre fechado no padrao seg-sab.
+        try { adminSetHours(db, token, 0, '', ''); } catch {}
         persist(); render();
       };
     }

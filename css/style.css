@@ -300,6 +300,12 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 .preview-card { position: sticky; top: 96px; }
 .preview { border: 1px solid var(--border-2); border-radius: 16px; overflow: hidden; background: var(--bg-2); }
 .preview-cover { width: 100%; height: 170px; object-fit: cover; display: block; }
+/* Previa do banner na proporcao oficial 16:9, igual a vitrine: o dono
+   ve exatamente como o banner vai aparecer antes de salvar. */
+.preview-cover.preview-banner {
+  height: auto; aspect-ratio: 16 / 9;
+  object-fit: cover; object-position: center 32%;
+}
 .preview-hero {
   min-height: 170px; padding: 22px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px;
   background: radial-gradient(420px 220px at 90% -20%, color-mix(in srgb, var(--purple) 50%, transparent), transparent 65%),
@@ -375,7 +381,10 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 .hero-carousel { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; }
 .hero-slide { position: absolute; inset: 0; margin: 0; opacity: 0; transition: opacity .8s ease; pointer-events: none; }
 .hero-slide.is-active { opacity: 1; }
-.hero-slide .hero-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero-slide .hero-cover {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 32%;
+}
 .hero-banner-title {
   position: absolute; right: 22px; bottom: 44px; z-index: 3; max-width: min(70%, 420px);
   background: rgba(11, 11, 15, .62); color: #fff; backdrop-filter: blur(6px);
@@ -392,6 +401,19 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 }
 .hero-dot.is-active { background: var(--purple-2); width: 38px; }
 .hero:has(.hero-carousel) .hero-inner { pointer-events: none; }
+/* Carrossel no topo (PC): o hero vira o conteiner 16:9 oficial do
+   banner, grandao em tela cheia, com o texto por cima embaixo. O teto
+   de altura evita hero gigante em monitor muito largo; a foto ja vem
+   16:9 do upload e o cover centra o resto sem distorcer. */
+.hero:has(.hero-carousel) {
+  aspect-ratio: 16 / 9; max-height: min(720px, 92dvh);
+  display: flex; align-items: flex-end;
+}
+.hero:has(.hero-carousel) .hero-inner {
+  width: 100%;
+  padding-top: clamp(32px, 5vw, 64px);
+  padding-bottom: clamp(40px, 6vw, 72px);
+}
 .hero:has(.hero-carousel) .hero-inner a { pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) {
   .hero-slide, .hero-dot { transition: none; }
@@ -403,7 +425,13 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 .carousel-section { max-width: 1280px; margin: 0 auto; width: 100%; padding: 40px 28px 8px; }
 .carousel-frame {
   position: relative; overflow: hidden; border-radius: 24px;
-  height: clamp(260px, 38vw, 460px); border: 1px solid var(--border);
+  /* Proporcao oficial do banner, 16:9, igual no celular e no PC e nas
+     tres posicoes. A largura maxima mantem a proporcao sem deixar o
+     banner gigante no PC; sem salto entre slides. */
+  aspect-ratio: 16 / 9;
+  width: min(100%, calc(min(560px, 92dvh) * 16 / 9));
+  margin-inline: auto;
+  border: 1px solid var(--border);
   background: var(--surface-2);
 }
 .carousel-frame .hero-carousel { position: absolute; inset: 0; }
@@ -442,11 +470,11 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 @media (max-width: 640px) { .position-picker { grid-template-columns: 1fr; } }
 
 .banner-row {
-  display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 12px;
+  display: grid; grid-template-columns: 128px minmax(0, 1fr) auto; gap: 12px;
   align-items: center; margin-top: 12px; padding: 10px;
   border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2);
 }
-.banner-row .thumb { width: 120px; height: 72px; object-fit: cover; margin: 0; }
+.banner-row .thumb { width: 128px; aspect-ratio: 16 / 9; object-fit: cover; object-position: center 32%; margin: 0; }
 .banner-row .banner-actions { display: flex; flex-direction: column; gap: 6px; }
 .banner-row .banner-actions button { padding: 7px 10px; font-size: .82rem; }
 
@@ -772,9 +800,13 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
     width: 100%; max-width: 100%; height: clamp(190px, 54vw, 320px);
     object-fit: cover; object-position: center 32%;
   }
+  .hero:has(.hero-carousel) { aspect-ratio: auto; max-height: none; }
   .hero-carousel {
     position: relative; inset: auto; flex: none; display: block;
-    width: 100%; height: clamp(190px, 54vw, 320px);
+    width: 100%; aspect-ratio: 16 / 9;
+  }
+  .hero:has(.hero-carousel) .hero-shade {
+    height: auto; aspect-ratio: 16 / 9; width: 100%;
   }
   .hero-slide .hero-cover {
     position: absolute; inset: 0; width: 100%; height: 100%;
@@ -783,9 +815,9 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
   .hero-banner-title { right: 12px; bottom: 38px; font-size: .8rem; }
   .hero-dots { right: 12px; bottom: 10px; }
   .carousel-section { padding: 28px 16px 4px; }
-  .carousel-frame { height: clamp(190px, 54vw, 320px); border-radius: 18px; }
-  .banner-row { grid-template-columns: 88px minmax(0, 1fr); }
-  .banner-row .thumb { width: 88px; height: 58px; }
+  .carousel-frame { width: 100%; border-radius: 18px; }
+  .banner-row { grid-template-columns: 96px minmax(0, 1fr); }
+  .banner-row .thumb { width: 96px; }
   .banner-row .banner-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
   .hero-shade {
     inset: 0 0 auto; height: clamp(190px, 54vw, 320px); pointer-events: none;

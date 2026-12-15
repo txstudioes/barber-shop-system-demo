@@ -176,6 +176,7 @@
 </div>
 
 <script>
+window.__koraBootTimer = setTimeout(function () {
   if (window.__koraBooted) return;
   var box = document.createElement('div');
   box.setAttribute('role', 'alert');
@@ -204,8 +205,6 @@
     location.reload();
   };
 }, 7000);
-</script>
-window.__koraBooted = true; clearTimeout(window.__koraBootTimer);
 </script>
 <script type="module">
 import {

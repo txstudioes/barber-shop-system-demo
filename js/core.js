@@ -8,6 +8,52 @@
 
 export const DEMO_LABEL = 'DEMONSTRACAO';
 
+// ---------- Freios anti-abuso (auditoria 15/12/2026) ----------
+// Tetos altos de proposito: so barram spam/duplicidade, nunca o uso
+// normal de cliente de verdade. Valem para qualquer empresa e modo.
+// - Horizonte de agendamento: 92 dias, mesmo limite do banco real
+//   (book_appointment em sql/schema.sql).
+// - Agendamentos futuros ativos por conta de cliente por empresa: 10.
+//   Quem agenda para a familia inteira cabe; travar a agenda, nao.
+// - Finalizacao de pedido identica repetida em ate 5 minutos e a mesma
+//   tentativa (toque duplo, voltar e tocar de novo): retorna o pedido
+//   ja criado, sem registrar outro nem consumir o codigo de novo.
+//   Depois da janela, compra legitima igual entra normalmente.
+export const BOOKING_HORIZON_DAYS = 92;
+export const MAX_FUTURE_ACTIVE_APPOINTMENTS = 10;
+export const ORDER_IDEMPOTENCY_WINDOW_MS = 5 * 60 * 1000;
+
+// Links que nunca podem ser de uma empresa: colidem com rotas da
+// propria Kora quando o dominio proprio entrar (koraagenda.com.br/<slug>).
+export const RESERVED_SLUGS = ['master', 'admin', 'cliente', 'index', 'api', 'kora'];
+
+// Horario HH:MM de verdade (00:00 a 23:59). '25:99' e '9h' nao passam.
+const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+function isValidHHMM(value) {
+  return typeof value === 'string' && HHMM_RE.test(value);
+}
+
+// Data YYYY-MM-DD de verdade (2026-02-30 nao existe). Retorna os
+// componentes ou null.
+function parseISODate(value) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
+  if (!m) return null;
+  const [, y, mo, d] = m.map(Number);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) {
+    return null;
+  }
+  return { y, mo, d, utc: dt.getTime() };
+}
+
+// Texto de uma linha so para mensagem de WhatsApp: quebra de linha em
+// nome de empresa/produto/cliente vira espaco, nunca linha falsa
+// injetada no resumo que a loja recebe.
+function oneLine(value) {
+  return String(value ?? '').replace(/[\r\n\t\f\v\u2028\u2029]+/g, ' ')
+    .replace(/ {2,}/g, ' ').trim();
+}
+
 function uid(prefix) {
   const r = (globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2)).replace(/-/g, '');
   return `${prefix}_${r.slice(0, 16)}`;
@@ -1063,14 +1109,14 @@ export function buildCatalogOrder(pub, cartItems, promo = null) {
     ? Math.max(0, Math.min(subtotalCents, Math.round(promo.discountCents) || 0)) : 0;
   const totalCents = subtotalCents - discountCents;
   const lines = items.map(i =>
-    `- ${i.qty}x ${i.name}${i.size ? ` (tamanho ${i.size})` : ''} · ${formatBRL(i.subtotalCents)}`);
+    `- ${i.qty}x ${oneLine(i.name)}${i.size ? ` (tamanho ${oneLine(i.size)})` : ''} · ${formatBRL(i.subtotalCents)}`);
   if (promo && discountCents > 0) {
     lines.push(`Subtotal: ${formatBRL(subtotalCents)}`);
-    lines.push(`Código promocional ${promo.code}: -${formatBRL(discountCents)}`);
+    lines.push(`Código promocional ${oneLine(promo.code)}: -${formatBRL(discountCents)}`);
   } else if (promo) {
-    lines.push(`Código promocional ${promo.code} aplicado.`);
+    lines.push(`Código promocional ${oneLine(promo.code)} aplicado.`);
   }
-  const text = [`Olá, ${pub.name}! Quero fazer um pedido pelo catálogo:`, ...lines,
+  const text = [`Olá, ${oneLine(pub.name)}! Quero fazer um pedido pelo catálogo:`, ...lines,
     `Total: ${formatBRL(totalCents)}`].join('\n');
   let digits = String(pub.whatsapp || '').replace(/\D/g, '');
   if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
@@ -1231,6 +1277,7 @@ function applyPromo(db, shopId, rawCode, baseCents, now = new Date(), context = 
 function recordPromoUse(db, {
   promo, shopId, kind, refId = '', customerName = '', customerPhone = '',
   customerAccountId = null, subtotalCents, discountCents, finalCents,
+  now = new Date(),
 }) {
   promoCollections(db);
   const use = {
@@ -1242,7 +1289,7 @@ function recordPromoUse(db, {
     subtotalCents: Math.max(0, Math.round(subtotalCents) || 0),
     discountCents: Math.max(0, Math.round(discountCents) || 0),
     finalCents: Math.max(0, Math.round(finalCents) || 0),
-    createdAt: new Date().toISOString(),
+    createdAt: now.toISOString(),
   };
   db.promoUses.push(use);
   promo.usesCount = promoUsesOf(db, promo.id).length;
@@ -1283,33 +1330,84 @@ export function previewCatalogOrder(db, shopId, cartItems, promoCode = '', now =
   return { ...buildCatalogOrder(pub, cartItems, applied.promo), promoError: '' };
 }
 
+// Chave de idempotencia da finalizacao: mesma empresa + mesma
+// identidade (conta logada, ou nome/telefone informados) + mesmo
+// carrinho + mesmo codigo = mesma tentativa. Guardada como hash no
+// pedido, sem expor nome/telefone de novo. No banco real (sexta), a
+// chave nasce por tentativa no aparelho e o servidor barra a repetida;
+// aqui a regra ja vale no nucleo da demonstracao.
+function orderIdempotencyKey(shopId, cartItems, promoCode, identity) {
+  const byKey = new Map();
+  for (const raw of Array.isArray(cartItems) ? cartItems : []) {
+    const key = `${String(raw?.productId || '')}|${String(raw?.size || '')}`;
+    const qty = Math.max(1, Math.min(10, parseInt(raw?.qty, 10) || 1));
+    byKey.set(key, Math.min(10, (byKey.get(key) || 0) + qty));
+  }
+  const cartPart = [...byKey.entries()].sort().map(([k, q]) => `${k}x${q}`).join(',');
+  const codePart = normalizePromoCode(promoCode) || String(promoCode || '').trim().toUpperCase();
+  const raw = `${shopId}|${identity}|${cartPart}|${codePart}`;
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < raw.length; i++) {
+    h1 = Math.imul(h1 ^ raw.charCodeAt(i), 0x01000193) >>> 0;
+    h2 = Math.imul(h2 + raw.charCodeAt(i), 31) >>> 0;
+  }
+  return `idem_${h1.toString(16)}_${h2.toString(16)}`;
+}
+
 // Finalizar o pedido do catalogo: revalida tudo no nucleo, registra o
 // pedido e, se houver codigo valido, o uso dele (contador + estatisticas).
 // Codigo que venceu/esgotou entre aplicar e finalizar barra com mensagem
 // clara, sem registrar nada. Na demonstracao o registro acontece ao tocar
 // em finalizar pelo WhatsApp; confirmacao de pagamento e da versao real.
+// Idempotencia (auditoria 15/12/2026): finalizacao identica repetida em
+// ate 5 minutos retorna o pedido ja criado (duplicate: true), sem criar
+// segundo pedido nem consumir o codigo de novo, mesmo que o codigo tenha
+// esgotado com o primeiro uso. Passada a janela, e compra nova.
 export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
   customerName = '', customerPhone = '', customerToken = null,
 } = {}, now = new Date()) {
+  promoCollections(db);
+  // Logado, o pedido fica vinculado a conta (perfil "Meus pedidos" e
+  // painel do dono com nome/telefone da conta, nunca de campo da tela).
+  // Deslogado compra como sempre, exceto codigo restrito (barrado abaixo).
+  const account = customerAccountFromToken(db, customerToken);
+  const identity = account
+    ? `conta:${account.id}`
+    : `anon:${String(customerName || '').trim().toLowerCase()}|${String(customerPhone || '').replace(/\D/g, '')}`;
+  const idempotencyKey = orderIdempotencyKey(shopId, cartItems, promoCode, identity);
+  const existing = db.orders.find(o => o.shopId === shopId
+    && o.idempotencyKey === idempotencyKey
+    && Math.abs(now.getTime() - Date.parse(o.createdAt)) <= ORDER_IDEMPOTENCY_WINDOW_MS);
+  if (existing) {
+    // Mesma tentativa: devolve o pedido existente com o mesmo resumo e
+    // link de WhatsApp, sem registrar nada de novo.
+    let rebuilt = null;
+    try {
+      const pub = publicShop(db, shopId);
+      rebuilt = buildCatalogOrder(pub, cartItems, existing.promoCode
+        ? { code: existing.promoCode, discountCents: existing.discountCents } : null);
+    } catch { rebuilt = null; }
+    if (rebuilt?.ok) return { ...rebuilt, orderId: existing.id, duplicate: true };
+    return {
+      ok: true, duplicate: true, orderId: existing.id, items: existing.items,
+      subtotalCents: existing.subtotalCents, discountCents: existing.discountCents,
+      totalCents: existing.totalCents, promo: null, text: '', whatsappUrl: null,
+    };
+  }
   const order = previewCatalogOrder(db, shopId, cartItems, promoCode, now, { customerToken });
   if (!order.ok) return order;
   if (order.promoError) {
     return { ok: false, error: order.promoError, reason: order.promoReason, items: order.items };
   }
-  promoCollections(db);
-  // Logado, o pedido fica vinculado a conta (perfil "Meus pedidos" e
-  // painel do dono com nome/telefone da conta, nunca de campo da tela).
-  // Deslogado compra como sempre, exceto codigo restrito (barrado acima).
-  const account = customerAccountFromToken(db, customerToken);
   if (account) linkClientToAccount(db, shopId, account);
   const record = {
-    id: uid('ord'), shopId, items: order.items,
+    id: uid('ord'), shopId, items: order.items, idempotencyKey,
     subtotalCents: order.subtotalCents, discountCents: order.discountCents,
     totalCents: order.totalCents, promoCode: order.promo?.code || '',
     customerAccountId: account?.id || null,
     customerName: String(account?.name ?? customerName ?? '').slice(0, 80),
     customerPhone: String(account?.phone ?? customerPhone ?? '').slice(0, 30),
-    status: 'recebido', createdAt: new Date().toISOString(),
+    status: 'recebido', createdAt: now.toISOString(),
   };
   db.orders.push(record);
   if (order.promo) {
@@ -1320,7 +1418,7 @@ export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
         customerName: record.customerName, customerPhone: record.customerPhone,
         customerAccountId: record.customerAccountId,
         subtotalCents: order.subtotalCents, discountCents: order.discountCents,
-        finalCents: order.totalCents,
+        finalCents: order.totalCents, now,
       });
     }
   }
@@ -1701,95 +1799,166 @@ export function adminUpdateShop(db, token, fields = {}) {
     headingFont, bodyFont, sameFont,
     carouselEnabled, carouselPosition, banners,
     visibility, customTextTitle, customText } = fields;
-  // Interruptores de visibilidade validados antes de mexer em qualquer
-  // campo: chave desconhecida ou valor nao booleano recusa a escrita
-  // inteira, sem gravar metade da vitrine. Mescla sobre o estado atual.
-  const cleanVisibility = visibility !== undefined
-    ? sanitizeVisibility(visibility, { current: visibilityOf(shop) }) : undefined;
-  // Valida o carrossel antes de mexer em qualquer campo: limite de
-  // banners e imagem invalida recusam a escrita inteira, sem gravar
-  // metade da vitrine.
-  const cleanBanners = banners !== undefined ? sanitizeBanners(banners) : undefined;
-  const cleanPosition = carouselPosition !== undefined
-    ? normalizeCarouselPosition(carouselPosition) : undefined;
-  if (carouselPosition !== undefined && !cleanPosition) throw new Error('POSICAO_INVALIDA');
-  // Fontes validadas antes de mexer em qualquer campo: fora do catalogo
-  // recusa a escrita inteira, sem gravar metade da vitrine. Vazio volta
-  // para a fonte atual da Kora.
-  const cleanFont = value => (String(value ?? '').trim() === ''
-    ? DEFAULT_FONT_ID : normalizeFontId(value));
-  const cleanHeadingFont = headingFont !== undefined ? cleanFont(headingFont) : undefined;
-  const cleanBodyFont = bodyFont !== undefined ? cleanFont(bodyFont) : undefined;
-  if ((headingFont !== undefined && !cleanHeadingFont)
-    || (bodyFont !== undefined && !cleanBodyFont)) throw new Error('FONTE_INVALIDA');
+  // Auditoria 15/12/2026 (M5): valida TUDO antes de aplicar qualquer
+  // campo. Erro em qualquer campo recusa a escrita inteira, sem gravar
+  // metade da vitrine (antes, nome/modo/link gravavam antes de o
+  // Instagram/cor serem validados).
+  const clean = {};
   if (mode !== undefined) {
     if (!SHOP_MODES.includes(mode)) throw new Error('MODO_INVALIDO');
-    shop.mode = mode;
+    clean.mode = mode;
   }
   if (name !== undefined) {
     const n = String(name).trim();
     if (n.length < 2) throw new Error('NOME_INVALIDO');
-    shop.name = n.slice(0, 80);
+    clean.name = n.slice(0, 80);
   }
   if (slug !== undefined) {
     const sl = String(slug).trim().toLowerCase();
     if (!SLUG_RE.test(sl)) throw new Error('LINK_INVALIDO');
+    if (RESERVED_SLUGS.includes(sl)) throw new Error('LINK_RESERVADO');
     if (db.shops.some(x => x.id !== shop.id && x.slug === sl)) throw new Error('LINK_EM_USO');
-    shop.slug = sl;
+    clean.slug = sl;
   }
   if (whatsapp !== undefined) {
     const digits = String(whatsapp).replace(/\D/g, '');
     if (digits && (digits.length < 10 || digits.length > 13)) throw new Error('WHATSAPP_INVALIDO');
-    shop.whatsapp = digits;
+    clean.whatsapp = digits;
   }
   for (const f of VITRINE_TEXT_FIELDS) {
-    if (fields[f] !== undefined) shop[f] = String(fields[f]).trim().slice(0, f === 'description' ? 600 : 160);
+    if (fields[f] !== undefined) {
+      clean[f] = String(fields[f]).trim().slice(0, f === 'description' ? 600 : 160);
+    }
   }
   if (instagram !== undefined) {
     const ig = normalizeInstagram(instagram);
     if (ig === null) throw new Error('INSTAGRAM_INVALIDO');
-    shop.instagram = ig;
+    clean.instagram = ig;
   }
   if (coverImage !== undefined) {
     if (!isSafeImage(coverImage)) throw new Error('IMAGEM_INVALIDA');
-    shop.coverImage = String(coverImage).trim();
+    clean.coverImage = String(coverImage).trim();
   }
   if (logoImage !== undefined) {
     if (!isSafeImage(logoImage)) throw new Error('IMAGEM_INVALIDA');
-    shop.logoImage = String(logoImage).trim();
+    clean.logoImage = String(logoImage).trim();
   }
   if (brandColor !== undefined) {
     // Vazio volta ao roxo Kora; cor invalida e recusada, nunca gravada.
     const color = String(brandColor ?? '').trim() === ''
       ? DEFAULT_BRAND_COLOR : normalizeBrandColor(brandColor);
     if (!color) throw new Error('COR_INVALIDA');
-    shop.brandColor = color;
+    clean.brandColor = color;
   }
-  if (cleanHeadingFont !== undefined) shop.headingFont = cleanHeadingFont;
-  if (cleanBodyFont !== undefined) shop.bodyFont = cleanBodyFont;
-  if (sameFont !== undefined) shop.sameFont = sameFont === true;
-  // Mesma fonte em tudo: o texto acompanha o titulo na hora de gravar.
-  if (shop.sameFont === true) shop.bodyFont = fontsOf(shop).headingFont;
-  if (carouselEnabled !== undefined) shop.carouselEnabled = carouselEnabled === true;
-  // Interruptores + campo de texto livre. O interruptor do carrossel e o
-  // carouselEnabled andam juntos: quem veio no pedido manda nos dois.
-  if (cleanVisibility !== undefined) {
-    shop.visibility = cleanVisibility;
-    shop.carouselEnabled = cleanVisibility.carousel === true;
-  } else if (carouselEnabled !== undefined) {
-    shop.visibility = { ...visibilityOf(shop), carousel: shop.carouselEnabled };
+  // Fontes: fora do catalogo recusa a escrita inteira. Vazio volta
+  // para a fonte atual da Kora.
+  const cleanFont = value => (String(value ?? '').trim() === ''
+    ? DEFAULT_FONT_ID : normalizeFontId(value));
+  if (headingFont !== undefined) {
+    clean.headingFont = cleanFont(headingFont);
+    if (!clean.headingFont) throw new Error('FONTE_INVALIDA');
   }
+  if (bodyFont !== undefined) {
+    clean.bodyFont = cleanFont(bodyFont);
+    if (!clean.bodyFont) throw new Error('FONTE_INVALIDA');
+  }
+  if (sameFont !== undefined) clean.sameFont = sameFont === true;
+  // Interruptores de visibilidade: chave desconhecida ou valor nao
+  // booleano recusa a escrita inteira. Mescla sobre o estado atual.
+  if (visibility !== undefined) {
+    clean.visibility = sanitizeVisibility(visibility, { current: visibilityOf(shop) });
+  }
+  if (carouselEnabled !== undefined) clean.carouselEnabled = carouselEnabled === true;
+  if (carouselPosition !== undefined) {
+    clean.carouselPosition = normalizeCarouselPosition(carouselPosition);
+    if (!clean.carouselPosition) throw new Error('POSICAO_INVALIDA');
+  }
+  if (banners !== undefined) clean.banners = sanitizeBanners(banners);
   if (customTextTitle !== undefined) {
-    shop.customTextTitle = String(customTextTitle).trim().slice(0, 80);
+    clean.customTextTitle = String(customTextTitle).trim().slice(0, 80);
   }
   if (customText !== undefined) {
-    shop.customText = String(customText).trim().slice(0, 1200);
+    clean.customText = String(customText).trim().slice(0, 1200);
   }
-  if (cleanPosition !== undefined) shop.carouselPosition = cleanPosition;
-  if (cleanBanners !== undefined) shop.banners = cleanBanners;
-  if (units !== undefined) shop.units = sanitizeUnits(units);
-  if (benefits !== undefined) shop.benefits = sanitizeBenefits(benefits);
+  if (units !== undefined) clean.units = sanitizeUnits(units);
+  if (benefits !== undefined) clean.benefits = sanitizeBenefits(benefits);
+  // Tudo valido: agora aplica de uma vez.
+  Object.assign(shop, clean);
+  // Mesma fonte em tudo: o texto acompanha o titulo na hora de gravar.
+  if (shop.sameFont === true) shop.bodyFont = fontsOf(shop).headingFont;
+  // Interruptor do carrossel e o carouselEnabled andam juntos: quem
+  // veio no pedido manda nos dois.
+  if (clean.visibility !== undefined) {
+    shop.carouselEnabled = clean.visibility.carousel === true;
+  } else if (clean.carouselEnabled !== undefined) {
+    shop.visibility = { ...visibilityOf(shop), carousel: shop.carouselEnabled };
+  }
   return adminShop(db, token);
+}
+
+// Validacao das colecoes genericas do painel (auditoria 15/12/2026,
+// M1): dono errando nao quebra a propria agenda nem a dos clientes.
+// Duracao de servico 5-480 min (mesmo check do SQL), horario HH:MM de
+// verdade, bloqueio so com profissional da propria empresa e texto
+// com limite razoavel em toda colecao. Vale para qualquer empresa.
+function cleanText(value, max) {
+  return String(value ?? '').trim().slice(0, max);
+}
+
+function validateAdminItem(db, shopId, collection, clean) {
+  // Campo de texto gigante em qualquer colecao fica limitado, exceto
+  // midia (foto/video tem limite proprio) e descricao (limite proprio).
+  for (const [key, value] of Object.entries(clean)) {
+    if (typeof value === 'string'
+      && !['photoUrl', 'videoUrl', 'description'].includes(key)
+      && value.length > 500) {
+      clean[key] = value.slice(0, 500);
+    }
+  }
+  if (collection === 'barbers') {
+    clean.name = cleanText(clean.name, 80);
+    if (clean.name.length < 2) throw new Error('NOME_INVALIDO');
+  }
+  if (collection === 'services') {
+    clean.name = cleanText(clean.name, 100);
+    if (clean.name.length < 2) throw new Error('NOME_INVALIDO');
+    const duration = Number(clean.durationMin);
+    if (!Number.isInteger(duration) || duration < 5 || duration > 480) {
+      throw new Error('DURACAO_INVALIDA');
+    }
+    clean.durationMin = duration;
+    clean.priceLabel = cleanText(clean.priceLabel, 60) || 'Consultar valor';
+  }
+  if (collection === 'clients') {
+    clean.name = cleanText(clean.name, 80);
+    if (clean.name.length < 2) throw new Error('NOME_INVALIDO');
+    clean.phone = cleanText(clean.phone, 30);
+    clean.notes = cleanText(clean.notes, 500);
+  }
+  if (collection === 'blocks') {
+    if (!parseISODate(clean.date)) throw new Error('DATA_INVALIDA');
+    if (!isValidHHMM(clean.from) || !isValidHHMM(clean.to)
+      || toMin(clean.from) >= toMin(clean.to)) {
+      throw new Error('HORARIO_INVALIDO');
+    }
+    // Bloqueio geral (sem profissional) ou de profissional da propria
+    // empresa. Profissional de outra empresa = nao existe aqui.
+    clean.barberId = clean.barberId ? String(clean.barberId) : null;
+    if (clean.barberId && !db.barbers.some(b => b.id === clean.barberId && b.shopId === shopId)) {
+      throw new Error('NAO_ENCONTRADO');
+    }
+    clean.reason = cleanText(clean.reason, 200);
+  }
+  if (collection === 'clubPlans') {
+    clean.name = cleanText(clean.name, 100);
+    if (clean.name.length < 2) throw new Error('NOME_INVALIDO');
+    clean.description = cleanText(clean.description, 900);
+    clean.priceLabel = cleanText(clean.priceLabel, 60) || 'Consultar valor';
+  }
+  if (collection === 'subscriptions') {
+    clean.notes = cleanText(clean.notes, 500);
+  }
+  return clean;
 }
 
 export function adminUpsert(db, token, collection, item) {
@@ -1797,7 +1966,16 @@ export function adminUpsert(db, token, collection, item) {
   const allowed = ['barbers', 'services', 'clients', 'blocks', 'clubPlans', 'subscriptions', 'products'];
   db.products = db.products || [];
   if (!allowed.includes(collection)) throw new Error('COLECAO_INVALIDA');
-  const clean = { ...item, shopId: s.shopId }; // shopId da tela e ignorado de proposito
+  const raw = item && typeof item === 'object' ? item : {};
+  // Edicao parte do registro atual da propria empresa: campo nao
+  // enviado fica como estava, e item de outra empresa = nao existe.
+  let idx = -1;
+  if (raw.id) {
+    idx = db[collection].findIndex(x => x.id === raw.id && x.shopId === s.shopId);
+    if (idx === -1) throw new Error('NAO_ENCONTRADO');
+  }
+  const clean = { ...(idx >= 0 ? db[collection][idx] : {}), ...raw, shopId: s.shopId };
+  delete clean.__proto__; delete clean.constructor; delete clean.prototype;
   if (collection === 'products') Object.assign(clean, sanitizeProduct(clean));
   if (collection === 'services') {
     // Midia do servico com o mesmo limite do produto (5 fotos, 1 video):
@@ -1818,7 +1996,13 @@ export function adminUpsert(db, token, collection, item) {
   }
   // Vinculo com a conta do cliente so nasce no agendamento dele; o painel
   // nao forja nem transfere esse vinculo editando a lista de clientes.
-  if (collection === 'clients') delete clean.customerAccountId;
+  if (collection === 'clients' && raw.customerAccountId !== undefined) {
+    if (idx >= 0 && db[collection][idx].customerAccountId) {
+      clean.customerAccountId = db[collection][idx].customerAccountId;
+    } else {
+      delete clean.customerAccountId;
+    }
+  }
   // Assinatura so pode ligar plano e cliente da propria empresa.
   if (collection === 'subscriptions') {
     const plan = db.clubPlans.find(p => p.id === clean.planId && p.shopId === s.shopId);
@@ -1826,13 +2010,9 @@ export function adminUpsert(db, token, collection, item) {
     if (!plan || !client) throw new Error('NAO_ENCONTRADO');
     if (!['ativa', 'pausada', 'cancelada'].includes(clean.status)) clean.status = 'ativa';
   }
-  if (clean.id) {
-    const idx = db[collection].findIndex(x => x.id === clean.id && x.shopId === s.shopId);
-    if (idx === -1) throw new Error('NAO_ENCONTRADO'); // item de outra barbearia = nao existe
-    db[collection][idx] = { ...db[collection][idx], ...clean };
-    if (collection === 'clients' && db[collection][idx].customerAccountId === undefined) {
-      delete db[collection][idx].customerAccountId;
-    }
+  validateAdminItem(db, s.shopId, collection, clean);
+  if (idx >= 0) {
+    db[collection][idx] = clean;
     return db[collection][idx];
   }
   clean.id = uid(collection.slice(0, 4));
@@ -1844,10 +2024,30 @@ export function adminDelete(db, token, collection, id) {
   const s = requireSession(db, token);
   const allowed = ['barbers', 'services', 'clients', 'blocks', 'appointments', 'clubPlans', 'subscriptions', 'products'];
   db.products = db.products || [];
+  promoCollections(db);
   if (!allowed.includes(collection)) throw new Error('COLECAO_INVALIDA');
-  const before = db[collection].length;
+  const target = db[collection].find(x => x.id === id && x.shopId === s.shopId);
+  if (!target) throw new Error('NAO_ENCONTRADO');
+  // Auditoria 15/12/2026 (M8): profissional/servico/produto com
+  // historico nao apaga, para nao deixar agendamento/pedido orfao
+  // (perfil mostrando "Profissional"). Erro claro para o dono manter
+  // o cadastro; sem historico, apaga como sempre.
+  const hasHistory = (
+    (collection === 'barbers' && db.appointments.some(a =>
+      a.shopId === s.shopId && a.barberId === id))
+    || (collection === 'services' && db.appointments.some(a =>
+      a.shopId === s.shopId && a.serviceId === id))
+    || (collection === 'products' && (
+      db.orders.some(o => o.shopId === s.shopId
+        && (o.items || []).some(i => i.productId === id))
+      || db.appointments.some(a => a.shopId === s.shopId
+        && (a.products || []).some(i => i.productId === id)))));
+  if (hasHistory) throw new Error('TEM_HISTORICO');
   db[collection] = db[collection].filter(x => !(x.id === id && x.shopId === s.shopId));
-  if (db[collection].length === before) throw new Error('NAO_ENCONTRADO');
+  // Bloqueio do profissional apagado sai junto, sem referencia orfa.
+  if (collection === 'barbers') {
+    db.blocks = db.blocks.filter(b => !(b.shopId === s.shopId && b.barberId === id));
+  }
   return { ok: true };
 }
 
@@ -1855,8 +2055,21 @@ export function adminSetHours(db, token, weekday, open, close) {
   const s = requireSession(db, token);
   const row = db.hours.find(h => h.shopId === s.shopId && h.weekday === weekday);
   if (!row) throw new Error('NAO_ENCONTRADO');
-  row.open = open || null;
-  row.close = close || null;
+  // Auditoria 15/12/2026 (M1): os dois vazios fecham o dia; um so, ou
+  // horario que nao existe ('25:99'), ou abertura depois do fechamento
+  // sao recusados sem mexer no horario gravado.
+  const o = String(open || '').trim();
+  const c = String(close || '').trim();
+  if (!o && !c) {
+    row.open = null;
+    row.close = null;
+    return row;
+  }
+  if (!isValidHHMM(o) || !isValidHHMM(c) || toMin(o) >= toMin(c)) {
+    throw new Error('HORARIO_INVALIDO');
+  }
+  row.open = o;
+  row.close = c;
   return row;
 }
 
@@ -2010,6 +2223,7 @@ export async function masterCreateShop(db, token, {
   const digits = String(whatsapp).replace(/\D/g, '');
   if (n.length < 2) throw new Error('NOME_INVALIDO');
   if (!SLUG_RE.test(sl)) throw new Error('LINK_INVALIDO');
+  if (RESERVED_SLUGS.includes(sl)) throw new Error('LINK_RESERVADO');
   if (db.shops.some(s => s.slug === sl)) throw new Error('LINK_EM_USO');
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('EMAIL_INVALIDO');
   if (db.users.some(u => u.email === email) || customerAccounts(db).some(a => a.email === email)) throw new Error('EMAIL_EM_USO');
@@ -2170,8 +2384,10 @@ export function publicShop(db, shopId) {
       : [],
     // Horarios seguem para o calculo de disponibilidade; a APRESENTACAO
     // e de segunda a sabado (domingo fechado por padrao, pedido do
-    // Lucas em 15/12/2026), na tela e no schema.
-    hours: db.hours.filter(h => h.shopId === shopId),
+    // Lucas em 15/12/2026), na tela e no schema. Agendamento desligado:
+    // horario nenhum sai na leitura publica (auditoria 15/12/2026, B1),
+    // coerente com o interruptor, igual aos outros blocos.
+    hours: vis.booking ? db.hours.filter(h => h.shopId === shopId) : [],
     // Catalogo publico: foto, nome, preco e esgotado. Nada de cliente.
     // Catalogo desligado: nenhum produto sai (sem carrinho, sem pedido,
     // sem produto opcional no agendamento, sem indicacao no perfil).
@@ -2355,23 +2571,25 @@ export function buildWhatsAppLink(whatsapp, summary) {
   if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
   if (digits.length < 12 || digits.length > 13) return null;
   const dateBR = String(summary.date || '').split('-').reverse().join('/');
+  // Nome com quebra de linha vira uma linha so (auditoria 15/12/2026,
+  // B2): ninguem injeta linha falsa no resumo que a loja recebe.
   const lines = [
-    `Olá, ${summary.shopName}! Acabei de agendar pelo site.`,
-    `Nome: ${summary.clientName}`,
-    `Serviço: ${summary.serviceName}`,
-    `Profissional: ${summary.barberName}`,
-    `Data: ${dateBR} às ${summary.time}`,
+    `Olá, ${oneLine(summary.shopName)}! Acabei de agendar pelo site.`,
+    `Nome: ${oneLine(summary.clientName)}`,
+    `Serviço: ${oneLine(summary.serviceName)}`,
+    `Profissional: ${oneLine(summary.barberName)}`,
+    `Data: ${oneLine(dateBR)} às ${oneLine(summary.time)}`,
   ];
   const products = Array.isArray(summary.products) ? summary.products : [];
   if (products.length) {
     lines.push('Produtos para comprar junto:');
     for (const i of products) {
-      lines.push(`- ${i.qty}x ${i.name}${i.size ? ` (tamanho ${i.size})` : ''} · ${formatBRL(i.subtotalCents)}`);
+      lines.push(`- ${i.qty}x ${oneLine(i.name)}${i.size ? ` (tamanho ${oneLine(i.size)})` : ''} · ${formatBRL(i.subtotalCents)}`);
     }
     lines.push(`Total dos produtos: ${formatBRL(summary.productsTotalCents || 0)}`);
     // Servico sem preco fechado ("Consultar valor") nao entra em total
     // inventado: os produtos vao a parte, como no resumo da tela.
-    if (summary.servicePriceLabel) lines.push(`Serviço: ${summary.servicePriceLabel}`);
+    if (summary.servicePriceLabel) lines.push(`Serviço: ${oneLine(summary.servicePriceLabel)}`);
     if (summary.totalCents !== null && summary.totalCents !== undefined
       && !summary.promo) {
       lines.push(`Total geral: ${formatBRL(summary.totalCents)}`);
@@ -2383,7 +2601,7 @@ export function buildWhatsAppLink(whatsapp, summary) {
   if (summary.promo) {
     const promo = summary.promo;
     if (promo.applied && summary.discountCents > 0) {
-      lines.push(`Código promocional ${promo.code}: -${formatBRL(summary.discountCents)}`);
+      lines.push(`Código promocional ${oneLine(promo.code)}: -${formatBRL(summary.discountCents)}`);
       if (summary.totalCents !== null && summary.totalCents !== undefined) {
         lines.push(`Total final: ${formatBRL(summary.totalCents)}`);
       } else if (summary.productsFinalCents !== null
@@ -2392,7 +2610,7 @@ export function buildWhatsAppLink(whatsapp, summary) {
         lines.push('O valor do serviço é confirmado com a empresa; o desconto valeu sobre os produtos.');
       }
     } else {
-      lines.push(`Código promocional informado: ${promo.code}`);
+      lines.push(`Código promocional informado: ${oneLine(promo.code)}`);
       lines.push('O desconto vale sobre itens com preço; o valor do serviço é confirmado com a empresa.');
     }
   } else if (!products.length && summary.totalCents !== null
@@ -2410,6 +2628,12 @@ function toHHMM(min) { return `${String(Math.floor(min / 60)).padStart(2, '0')}:
 export function publicAvailability(db, shopId, barberId, serviceId, dateISO, now = new Date()) {
   const pub = publicShop(db, shopId);
   if (!pub.bookingEnabled) throw new Error('AGENDAMENTO_DESLIGADO');
+  // Horizonte maximo de 92 dias (auditoria 15/12/2026, A2), mesmo
+  // limite do banco real: alem disso, nenhum horario e oferecido.
+  const parsedDate = parseISODate(dateISO);
+  if (!parsedDate) return [];
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  if ((parsedDate.utc - todayUtc) / 864e5 > BOOKING_HORIZON_DAYS) return [];
   const service = pub.services.find(s => s.id === serviceId);
   const barber = pub.barbers.find(b => b.id === barberId);
   if (!service || !barber) throw new Error('NAO_ENCONTRADO');
@@ -2446,6 +2670,16 @@ export function publicBook(db, { shopId, barberId, serviceId, date, time, custom
     return { ok: false, error: 'Entre ou crie sua conta de cliente para confirmar o agendamento.' };
   }
   const name = account.name;
+  // Horizonte de 92 dias tambem na confirmacao, com mensagem clara
+  // (a disponibilidade ja nao oferece, mas chamada direta nao passa).
+  const parsedDate = parseISODate(date);
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  if (!parsedDate || (parsedDate.utc - todayUtc) / 864e5 > BOOKING_HORIZON_DAYS) {
+    return {
+      ok: false, reason: 'fora_do_horizonte',
+      error: `Só dá para agendar até ${BOOKING_HORIZON_DAYS} dias para frente. Escolha uma data mais perto.`,
+    };
+  }
   let slots;
   try { slots = publicAvailability(db, shopId, barberId, serviceId, date, now); }
   catch (e) {
@@ -2458,6 +2692,18 @@ export function publicBook(db, { shopId, barberId, serviceId, date, time, custom
     return { ok: false, error: 'Empresa, profissional ou serviço não encontrado.' };
   }
   if (!slots.includes(time)) return { ok: false, error: 'Esse horário acabou de ser ocupado. Escolha outro.' };
+  // Teto anti-spam (auditoria 15/12/2026, A2): no maximo 10
+  // agendamentos futuros ativos da mesma conta nesta empresa. Teto
+  // alto de proposito, so barra travar a agenda; cancelar libera vaga.
+  const futureActive = db.appointments.filter(a => a.shopId === shopId
+    && a.customerAccountId === account.id && a.status === 'confirmado'
+    && new Date(`${a.date}T${a.time}:00`) > now).length;
+  if (futureActive >= MAX_FUTURE_ACTIVE_APPOINTMENTS) {
+    return {
+      ok: false, reason: 'limite_agendamentos',
+      error: `Você já tem ${MAX_FUTURE_ACTIVE_APPOINTMENTS} agendamentos marcados nesta empresa. Cancele um deles para marcar outro.`,
+    };
+  }
   const service = db.services.find(s => s.id === serviceId && s.shopId === shopId);
   // Produtos opcionais e codigo promocional validados ANTES de gravar
   // qualquer coisa: codigo invalido/expirado/esgotado nao agenda nem

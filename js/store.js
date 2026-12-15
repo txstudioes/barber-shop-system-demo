@@ -10,7 +10,7 @@ import {
   DEMO_PROMO_CODES, normalizePromoCode, DEFAULT_MONTHLY_CENTS,
   normalizeMonthlyCents, TX_DEMO_EMAIL, TX_DEMO_PASSWORD, txStudioShop,
   TX_SERVICES, TX_HOURS, TX_BRAND_COLOR,
-} from './core.js?v=20261214z';
+} from './core.js?v=20261214aa';
 
 const KEY = 'kora-demo-v2';
 

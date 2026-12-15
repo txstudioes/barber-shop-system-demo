@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora — Entrar</title>
 <meta name="description" content="Kora: agenda, vitrine e painel da sua empresa num lugar só. Entre com o e-mail e a senha da sua empresa.">
-<link rel="stylesheet" href="css/style.css?v=20261215m">
+<link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=20261215n">
 </head>
 <body>
 <main class="split">
@@ -44,6 +45,7 @@
             </svg>
           </button>
         </div>
+        <div class="captcha-slot" id="loginCaptcha"></div>
         <button id="loginBtn" type="submit" class="split-submit">Entrar na minha empresa</button>
         <p class="split-master" style="margin-top:14px">
           <a href="#" id="forgotLink">Esqueci minha senha</a></p>
@@ -54,11 +56,23 @@
         <label for="recoveryEmail">E-mail da conta</label>
         <input id="recoveryEmail" type="email" autocomplete="username"
           placeholder="seu@email.com">
+        <div class="captcha-slot" id="recoveryCaptcha"></div>
         <button id="recoveryBtn" type="submit" class="split-submit">
           Enviar link para criar senha nova</button>
         <p class="split-master" style="margin-top:14px">
           <a href="#" id="recoveryBack">Voltar para entrar</a></p>
         <div class="msg" id="recoveryMsg" role="alert"></div>
+      </form>
+
+      <form id="mfaForm" novalidate hidden>
+        <p class="sub">Sua conta tem verificação em duas etapas. Digite o
+          código de 6 dígitos do aplicativo autenticador.</p>
+        <label for="mfaCode">Código do autenticador</label>
+        <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code"
+          maxlength="6" placeholder="000000">
+        <button id="mfaBtn" type="submit" class="split-submit">
+          Confirmar código e entrar</button>
+        <div class="msg" id="mfaMsg" role="alert"></div>
       </form>
 
       <form id="newPasswordForm" novalidate hidden>
@@ -117,18 +131,24 @@ window.__koraBootTimer = setTimeout(function () {
 }, 7000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261215m';
-import { loadDb, saveDb } from './js/store.js?v=20261215m';
-import { realCompanyLogin, loadRealOwner, friendlyError } from './js/real.js?v=20261215m';
+import { login } from './js/core.js?v=20261215n';
+import { loadDb, saveDb } from './js/store.js?v=20261215n';
+import {
+  realCompanyLogin, loadRealOwner, friendlyError, realVerifyMfa,
+} from './js/real.js?v=20261215n';
 import {
   isDemoEmail, requestPasswordReset, parseRecoverySession,
   completePasswordRecovery,
-} from './js/supabase.js?v=20261215m';
-import { applyCleanUrl } from './js/routes.js?v=20261215m';
+} from './js/supabase.js?v=20261215n';
+import { mountCaptcha } from './js/captcha.js?v=20261215n';
+import { applyCleanUrl } from './js/routes.js?v=20261215n';
 applyCleanUrl('');
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
+const loginCaptcha = mountCaptcha($('loginCaptcha'), { action: 'company_login' });
+const recoveryCaptcha = mountCaptcha($('recoveryCaptcha'), { action: 'password_recovery' });
+let pendingMfa = null;
 
 $('togglePassword').onclick = () => {
   const input = $('password');
@@ -138,6 +158,20 @@ $('togglePassword').onclick = () => {
   $('togglePassword').setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
   input.focus();
 };
+
+async function finishRealLogin(role) {
+  const m = $('loginMsg');
+  if (role === 'master') { location.href = 'painel'; return; }
+  const owner = await loadRealOwner();
+  if (!owner?.db) throw new Error('Conta sem empresa vinculada. Fale com a Kora.');
+  const sub = owner.shop.subscription;
+  if (['bloqueada', 'cancelada'].includes(sub.status)) {
+    m.textContent = 'Sua assinatura da Kora está pausada. Fale com a Kora para reativar sua empresa.';
+    m.className = 'msg err';
+    return;
+  }
+  location.href = 'empresa';
+}
 
 $('loginForm').onsubmit = async e => {
   e.preventDefault();
@@ -156,23 +190,37 @@ $('loginForm').onsubmit = async e => {
       location.href = res.role === 'master' ? 'painel' : 'empresa';
       return;
     }
-    const { role } = await realCompanyLogin(email, $('password').value);
-    if (role === 'master') { location.href = 'painel'; return; }
-    const owner = await loadRealOwner();
-    if (!owner?.db) throw new Error('Conta sem empresa vinculada. Fale com a Kora.');
-    const sub = owner.shop.subscription;
-    if (['bloqueada', 'cancelada'].includes(sub.status)) {
-      m.textContent = 'Sua assinatura da Kora está pausada. Fale com a Kora para reativar sua empresa.';
-      m.className = 'msg err';
+    const captchaToken = await loginCaptcha.getToken();
+    const { role, needsMfa, mfaFactorId } =
+      await realCompanyLogin(email, $('password').value, captchaToken);
+    if (needsMfa) {
+      pendingMfa = { role, factorId: mfaFactorId };
+      showForm('mfaForm');
+      $('mfaCode').focus();
       return;
     }
-    location.href = 'empresa';
+    await finishRealLogin(role);
   } catch (err) {
     m.textContent = friendlyError(err);
     m.className = 'msg err';
   } finally {
+    loginCaptcha.reset();
     btn.disabled = false;
   }
+};
+
+$('mfaForm').onsubmit = async e => {
+  e.preventDefault();
+  const m = $('mfaMsg');
+  const btn = $('mfaBtn');
+  btn.disabled = true;
+  try {
+    await realVerifyMfa(pendingMfa.factorId, $('mfaCode').value);
+    await finishRealLogin(pendingMfa.role);
+  } catch (err) {
+    m.textContent = friendlyError(err);
+    m.className = 'msg err';
+  } finally { btn.disabled = false; }
 };
 
 // Esqueci minha senha: pede o e-mail e manda o link de recuperacao.
@@ -180,7 +228,7 @@ $('loginForm').onsubmit = async e => {
 // do sistema ainda esta em limite de teste, entao a tela nao promete
 // entrega imediata.
 const showForm = id => {
-  for (const f of ['loginForm', 'recoveryForm', 'newPasswordForm']) {
+  for (const f of ['loginForm', 'recoveryForm', 'newPasswordForm', 'mfaForm']) {
     $(f).hidden = f !== id;
   }
 };
@@ -205,7 +253,7 @@ $('recoveryForm').onsubmit = async e => {
   const btn = $('recoveryBtn');
   btn.disabled = true;
   try {
-    await requestPasswordReset(email);
+    await requestPasswordReset(email, await recoveryCaptcha.getToken());
     m.textContent = 'Se esse e-mail tiver conta na Kora, o link para criar '
       + 'senha nova foi pedido. Confira a caixa de entrada e o spam. '
       + 'Pode demorar um pouco para chegar.';
@@ -213,7 +261,7 @@ $('recoveryForm').onsubmit = async e => {
   } catch (err) {
     m.textContent = friendlyError(err);
     m.className = 'msg err';
-  } finally { btn.disabled = false; }
+  } finally { recoveryCaptcha.reset(); btn.disabled = false; }
 };
 
 // Volta pelo link do e-mail: sessao de recuperacao no fragmento da URL

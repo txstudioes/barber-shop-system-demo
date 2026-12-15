@@ -11,7 +11,8 @@ import {
   COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, ensureSession, signIn,
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
   deleteRows, rpc, uploadMedia, isUuid, friendlyError, updatePassword,
-} from './supabase.js?v=20261215m';
+  mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
+} from './supabase.js?v=20261215n';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -342,14 +343,34 @@ export async function myProfile(session) {
 
 // Login real da empresa/Master. Devolve { role, session } ou lanca com
 // mensagem amigavel. Conta de cliente nao entra por esta porta.
-export async function realCompanyLogin(email, password) {
-  const session = await signIn(COMPANY_SESSION_KEY, email, password);
+export async function realCompanyLogin(email, password, captchaToken = '') {
+  const session = await signIn(COMPANY_SESSION_KEY, email, password, captchaToken);
   const role = await myProfile(session);
   if (role !== 'master' && role !== 'owner') {
     await signOut(COMPANY_SESSION_KEY);
     throw new Error('Esta entrada é da empresa. Cliente entra pelo link da vitrine.');
   }
-  return { role, session };
+  // Duas etapas: quem ativou precisa confirmar o codigo do autenticador
+  // antes de abrir painel. Quem nao ativou entra como sempre.
+  const mfa = await mfaStatus(COMPANY_SESSION_KEY)
+    .catch(() => ({ enabled: false, needsMfa: false, factorId: '' }));
+  return { role, session, needsMfa: mfa.needsMfa, mfaFactorId: mfa.factorId };
+}
+
+// Duas etapas da conta da empresa/Master (tela em js/mfa-ui.js).
+export const realMfaStatus = () => mfaStatus(COMPANY_SESSION_KEY);
+export const realEnrollMfa = () => enrollMfa(COMPANY_SESSION_KEY, 'Kora');
+export const realVerifyMfa = (factorId, code) =>
+  verifyMfa(COMPANY_SESSION_KEY, factorId, code);
+export const realUnenrollMfa = factorId =>
+  unenrollMfa(COMPANY_SESSION_KEY, factorId);
+
+// Sessao salva sem o codigo confirmado nao abre painel: devolve
+// needsMfa para a tela mandar a pessoa entrar de novo confirmando.
+async function mfaGate() {
+  const mfa = await mfaStatus(COMPANY_SESSION_KEY)
+    .catch(() => ({ needsMfa: false, factorId: '' }));
+  return mfa.needsMfa ? mfa : null;
 }
 
 // Painel do dono. Dono comum abre a propria empresa. O Master que
@@ -362,6 +383,8 @@ export async function loadRealOwner() {
   if (!session) return null;
   const role = await myProfile(session);
   if (role !== 'owner' && role !== 'master') return null;
+  const gate = await mfaGate();
+  if (gate) return { role, session, db: null, needsMfa: true, mfaFactorId: gate.factorId };
   const shops = await selectRows('shops',
     `select=*&owner_id=eq.${session.user.id}&order=created_at.asc`, session);
   if (!shops.length) {
@@ -388,6 +411,8 @@ export async function loadRealMaster() {
   if (!session) return null;
   const role = await myProfile(session);
   if (role !== 'master') return { role, session, db: null };
+  const gate = await mfaGate();
+  if (gate) return { role, session, db: null, needsMfa: true, mfaFactorId: gate.factorId };
   const [shops, profiles, audit] = await Promise.all([
     selectRows('shops', 'select=*&order=created_at.asc', session),
     selectRows('profiles', 'select=user_id,role', session),
@@ -629,9 +654,9 @@ export async function realCustomer() {
   };
 }
 
-export async function realCustomerRegister({ name, phone, email, password }) {
+export async function realCustomerRegister({ name, phone, email, password, captchaToken }) {
   const { session, needsEmailConfirm } = await signUpCustomer(
-    email, password, { name, phone });
+    email, password, { name, phone, captchaToken });
   if (needsEmailConfirm) {
     return {
       ok: false,
@@ -642,8 +667,8 @@ export async function realCustomerRegister({ name, phone, email, password }) {
   return { ok: true, token: REAL_CUSTOMER_TOKEN, customer: me?.profile };
 }
 
-export async function realCustomerLogin(email, password) {
-  await signIn(CUSTOMER_SESSION_KEY, email, password);
+export async function realCustomerLogin(email, password, captchaToken = '') {
+  await signIn(CUSTOMER_SESSION_KEY, email, password, captchaToken);
   const me = await realCustomer();
   if (!me) {
     await signOut(CUSTOMER_SESSION_KEY);
@@ -763,8 +788,8 @@ export async function realCancelAppointment(appointmentId) {
 // Alterar a senha da conta da empresa (Configuracoes do painel do dono).
 // Primeiro acesso com senha inicial definida pela Kora: a dona troca
 // aqui pela senha so dela. A senha real nunca e exibida na tela.
-export async function realChangeOwnerPassword(current, next, confirm) {
-  return updatePassword(COMPANY_SESSION_KEY, current, next, confirm);
+export async function realChangeOwnerPassword(current, next, confirm, options = {}) {
+  return updatePassword(COMPANY_SESSION_KEY, current, next, confirm, options);
 }
 
 export { friendlyError };

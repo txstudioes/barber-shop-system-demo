@@ -177,6 +177,17 @@ export const BHRISA_PRODUCTS = [
   { id: "prod_bhrisa_top-tube-branco", shopId: 'shop_bhrisa', name: "Top Tube Branco", category: "Croppeds", priceCents: 5990, colors: ["Branco"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-branco-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-branco-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-branco-2.webp"], description: "Top tube (tomara que caia) em branco, básico que combina com tudo." },
   { id: "prod_bhrisa_top-tube-preto", shopId: 'shop_bhrisa', name: "Top Tube Preto", category: "Croppeds", priceCents: 5990, colors: ["Preto"], sizes: [], available: false, featured: false, photoUrl: "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-preto-1.webp", photos: ["https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-preto-1.webp", "https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/top-tube-preto-2.webp"], description: "Top tube (tomara que caia) em preto, justo e versátil." },
 ];
+// Banners sugeridos para o carrossel da BHRISA: fotos reais ja usadas na
+// vitrine/catalogo dela, sem texto promocional inventado (so o nome da
+// peca). O carrossel e OPCAO da empresa e nasce DESLIGADO tambem para
+// ela: os banners ficam pre-carregados para ativar quando quiser.
+export const BHRISA_BANNERS = [
+  { image: 'https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/hero.webp', title: '' },
+  { image: 'https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-bianca-vermelho-1.webp', title: 'Vestido Bianca Vermelho' },
+  { image: 'https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/conjunto-duda-branco-1.webp', title: 'Conjunto Duda Branco' },
+  { image: 'https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/camisa-summer-rosa-1.webp', title: 'Camisa Summer Rosa' },
+  { image: 'https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/products/vestido-natalia-branco-1.webp', title: 'Vestido Natália Branco' },
+];
 export function bhrisaShop(ownerId) {
   return {
     id: BHRISA_SHOP_ID, name: 'BHRISA', slug: 'bhrisa', mode: 'catalogo',
@@ -186,6 +197,8 @@ export function bhrisaShop(ownerId) {
     ownerId,
     segment: 'Moda feminina', city: 'Natal/RN', instagram: 'use.bhrisa',
     coverImage: 'https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/hero.webp',
+    carouselEnabled: false, carouselPosition: 'topo',
+    banners: BHRISA_BANNERS.map(b => ({ ...b })),
     logoImage: '',
     description: 'Peças escolhidas com carinho para você se sentir mais confiante, do look fresquinho de verão à produção da noite.',
     promoTitle: '', promoText: '', heroTitle: 'Bem-vinda à BHRISA',
@@ -231,7 +244,7 @@ export async function seedDemo() {
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = {
     id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerA.id,
-    segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
+    segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
     description: 'Barbearia de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
     benefits: DEMO_BENEFITS.map(b => ({ ...b })),
@@ -239,7 +252,7 @@ export async function seedDemo() {
   };
   const shopB = {
     id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerB.id,
-    segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
+    segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
     description: 'Salão de beleza de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
     benefits: DEMO_BENEFITS.map(b => ({ ...b })),
@@ -247,7 +260,7 @@ export async function seedDemo() {
   };
   const shopRA = {
     id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerRA.id,
-    segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
+    segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
     description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
     promoTitle: '', promoText: '', heroTitle: '',
     benefits: DEMO_BENEFITS.map(b => ({ ...b })),
@@ -692,6 +705,11 @@ export function vitrineOf(shop) {
     instagram: shop.instagram || '',
     brandColor: brandColorOf(shop),
     coverImage: shop.coverImage || '',
+    // Carrossel e opcao da empresa, desligado por padrao: so aparece na
+    // vitrine se a dona/dono ativar E tiver banners (ver publicShop).
+    carouselEnabled: shop.carouselEnabled === true,
+    carouselPosition: normalizeCarouselPosition(shop.carouselPosition) || 'topo',
+    banners: sanitizeBanners(shop.banners, { lenient: true }),
     logoImage: shop.logoImage || '',
     units: Array.isArray(shop.units)
       ? shop.units.map(u => ({ name: u.name || '', address: u.address || '' }))
@@ -734,6 +752,42 @@ function sanitizeBenefits(benefits, { lenient = false } = {}) {
     .slice(0, 4);
 }
 
+// Banners do carrossel do topo da vitrine (pedido do Lucas, 14/12/2026):
+// ate 5 imagens com titulo curto opcional, gerenciados pela dona/dono na
+// aba Vitrine, com liga/desliga proprio (desligado por padrao). Na
+// leitura publica (lenient) banner estranho e descartado sem quebrar a
+// pagina; na escrita do dono, passar do limite ou imagem invalida e
+// recusado aqui no nucleo, nao so na tela.
+export const MAX_CAROUSEL_BANNERS = 5;
+// Posicao do carrossel na vitrine, escolhida pela empresa: 'topo' (hero),
+// 'meio' (entre os destaques e o catalogo/agendamento) ou 'baixo' (antes
+// do rodape). Padrao 'topo' ao ativar.
+export const CAROUSEL_POSITIONS = ['topo', 'meio', 'baixo'];
+export function normalizeCarouselPosition(value) {
+  const v = String(value ?? '').trim().toLowerCase();
+  return CAROUSEL_POSITIONS.includes(v) ? v : null;
+}
+export function sanitizeBanners(banners, { lenient = false } = {}) {
+  if (!Array.isArray(banners)) {
+    if (lenient) return [];
+    throw new Error('BANNERS_INVALIDOS');
+  }
+  // Mesma limitacao de cinco, sem video: carrossel e so foto (ate 5),
+  // nenhum video entra, barrado aqui e nao so na tela.
+  if (!lenient && banners.some(b => b && (b.video || b.videoUrl || b.videos))) {
+    throw new Error('VIDEO_NAO_PERMITIDO');
+  }
+  const rows = banners
+    .map(b => ({
+      image: String(b?.image || '').trim(),
+      title: String(b?.title || '').trim().slice(0, 80),
+    }))
+    .filter(b => b.image);
+  if (!lenient && rows.length > MAX_CAROUSEL_BANNERS) throw new Error('LIMITE_BANNERS');
+  if (!lenient && rows.some(b => !isSafeImage(b.image))) throw new Error('IMAGEM_INVALIDA');
+  return rows.filter(b => isSafeImage(b.image)).slice(0, MAX_CAROUSEL_BANNERS);
+}
+
 function sanitizeUnits(units) {
   if (!Array.isArray(units)) throw new Error('UNIDADES_INVALIDAS');
   return units.slice(0, 10)
@@ -766,7 +820,15 @@ export function adminUpdateShop(db, token, fields = {}) {
   const s = requireSession(db, token);
   const shop = db.shops.find(x => x.id === s.shopId);
   if (!shop) throw new Error('NAO_ENCONTRADO');
-  const { name, slug, whatsapp, instagram, coverImage, logoImage, units, benefits, mode, brandColor } = fields;
+  const { name, slug, whatsapp, instagram, coverImage, logoImage, units, benefits, mode, brandColor,
+    carouselEnabled, carouselPosition, banners } = fields;
+  // Valida o carrossel antes de mexer em qualquer campo: limite de
+  // banners e imagem invalida recusam a escrita inteira, sem gravar
+  // metade da vitrine.
+  const cleanBanners = banners !== undefined ? sanitizeBanners(banners) : undefined;
+  const cleanPosition = carouselPosition !== undefined
+    ? normalizeCarouselPosition(carouselPosition) : undefined;
+  if (carouselPosition !== undefined && !cleanPosition) throw new Error('POSICAO_INVALIDA');
   if (mode !== undefined) {
     if (!SHOP_MODES.includes(mode)) throw new Error('MODO_INVALIDO');
     shop.mode = mode;
@@ -810,6 +872,9 @@ export function adminUpdateShop(db, token, fields = {}) {
     if (!color) throw new Error('COR_INVALIDA');
     shop.brandColor = color;
   }
+  if (carouselEnabled !== undefined) shop.carouselEnabled = carouselEnabled === true;
+  if (cleanPosition !== undefined) shop.carouselPosition = cleanPosition;
+  if (cleanBanners !== undefined) shop.banners = cleanBanners;
   if (units !== undefined) shop.units = sanitizeUnits(units);
   if (benefits !== undefined) shop.benefits = sanitizeBenefits(benefits);
   return adminShop(db, token);
@@ -954,7 +1019,7 @@ export async function masterCreateShop(db, token, {
     active: subscription.status === 'permanente' || !['bloqueada', 'cancelada'].includes(subscription.status),
     mode, subscription, ownerId: owner.id,
     segment: String(segment).trim().slice(0, 60), city: String(city).trim().slice(0, 80),
-    instagram: '', coverImage: '', logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
+    instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
     description: '', promoTitle: '', promoText: '', heroTitle: '',
     benefits: DEMO_BENEFITS.map(b => ({ ...b })), units: [],
   };
@@ -1046,6 +1111,10 @@ export function publicShop(db, shopId) {
     name: shop.name,
     slug: shop.slug,
     ...vitrineOf(shop),
+    // Carrossel desligado (padrao): a vitrine publica nem recebe os
+    // banners, mostra a capa unica de sempre. Ligado sem banner, idem.
+    banners: shop.carouselEnabled === true
+      ? sanitizeBanners(shop.banners, { lenient: true }) : [],
     // WhatsApp da LOJA e contato publico que o proprio dono cadastrou
     // para a vitrine. Telefone de CLIENTE nunca entra aqui.
     whatsapp: String(shop.whatsapp || '').replace(/\D/g, ''),

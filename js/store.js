@@ -5,7 +5,7 @@ import {
   seedDemo, hashPassword, DEMO_BENEFITS, demoSubscription,
   BHRISA_PRODUCTS, BHRISA_DEMO_EMAIL, BHRISA_DEMO_PASSWORD, bhrisaShop,
   permanentSubscription, DEFAULT_BRAND_COLOR, BHRISA_BRAND_COLOR,
-  DEMO_BOOKING_PRODUCTS,
+  DEMO_BOOKING_PRODUCTS, BHRISA_BANNERS,
 } from './core.js?v=20261214n';
 
 const KEY = 'kora-demo-v2';
@@ -50,6 +50,19 @@ async function migrate(db) {
       if (shop[f] === undefined) shop[f] = '';
     }
     if (!Array.isArray(shop.units)) shop.units = [];
+    // Carrossel de banners (14/12/2026): opcao da empresa, DESLIGADO por
+    // padrao. Empresa antiga ganha desligado e sem banners; a BHRISA
+    // ganha os banners dela pre-carregados como sugestao, tambem
+    // desligado, so se ainda nao tiver o campo (escolha dela, inclusive
+    // apagar todos, nunca e sobrescrita).
+    if (shop.carouselEnabled === undefined) shop.carouselEnabled = false;
+    if (!['topo', 'meio', 'baixo'].includes(shop.carouselPosition)) {
+      shop.carouselPosition = 'topo';
+    }
+    if (!Array.isArray(shop.banners)) {
+      shop.banners = (shop.slug === 'bhrisa' || shop.id === 'shop_bhrisa')
+        ? BHRISA_BANNERS.map(b => ({ ...b })) : [];
+    }
     // Cor da vitrine (14/12/2026): empresa antiga sem cor ganha o padrao
     // (BHRISA nasce com o vermelho dela, #9B0C0C). Escolha ja feita pela
     // dona/dono nunca e sobrescrita.
@@ -95,7 +108,7 @@ async function migrate(db) {
     shopRA = {
       id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)',
       slug: 'barbearia-ra', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerRA.id,
-      segment: 'Barbearia', city: '', instagram: '', coverImage: '', logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
+      segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
       description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
       promoTitle: '', promoText: '', heroTitle: '',
       benefits: DEMO_BENEFITS.map(b => ({ ...b })),

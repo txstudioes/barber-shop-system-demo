@@ -12,7 +12,8 @@ import {
   TX_SERVICES, TX_HOURS, TX_BRAND_COLOR,
   MARCOS_DEMO_EMAIL, MARCOS_DEMO_PASSWORD, marcosBarbeariaShop,
   MARCOS_SERVICES, MARCOS_HOURS, MARCOS_BRAND_COLOR,
-} from './core.js?v=20261215a';
+  VISIBILITY_KEYS, defaultVisibility, visibilityOf,
+} from './core.js?v=20261215b';
 
 const KEY = 'kora-demo-v2';
 
@@ -46,7 +47,20 @@ function sanitizeDb(db) {
     if (typeof s.slug !== 'string' || !/^[a-z0-9-]+$/.test(s.slug)) delete s.slug;
     for (const fld of ['segment', 'city', 'description', 'promoTitle',
       'promoText', 'instagram', 'coverImage', 'logoImage', 'heroTitle',
+      'customTextTitle', 'customText',
       'whatsapp']) s[fld] = str(s[fld]);
+    // Interruptores de visibilidade (15/12/2026): so chave conhecida com
+    // booleano sobrevive; o resto cai no padrao ligado na migracao, para
+    // nada sumir sozinho. Escolha do dono (false de verdade) e preservada.
+    if (isObj(s.visibility)) {
+      const cleanVis = {};
+      for (const key of VISIBILITY_KEYS) {
+        if (typeof s.visibility[key] === 'boolean') cleanVis[key] = s.visibility[key];
+      }
+      s.visibility = cleanVis;
+    } else {
+      delete s.visibility;
+    }
     s.units = (Array.isArray(s.units) ? s.units.filter(isObj) : [])
       .map(u => ({ name: str(u.name), address: str(u.address) }));
     s.benefits = Array.isArray(s.benefits)
@@ -271,6 +285,13 @@ export async function migrateDb(db) {
       shop.benefits = String(shop.id).startsWith('shop_demo')
         ? DEMO_BENEFITS.map(b => ({ ...b })) : [];
     }
+    // Visibilidade da vitrine (15/12/2026): empresa antiga ganha tudo
+    // ligado como hoje (carrossel segue o liga/desliga que ja tinha) e o
+    // campo de texto livre vazio. Interruptor ja escolhido pelo dono
+    // nunca e sobrescrito; chave que falta entra ligada.
+    shop.visibility = visibilityOf(shop);
+    if (typeof shop.customTextTitle !== 'string') shop.customTextTitle = '';
+    if (typeof shop.customText !== 'string') shop.customText = '';
   }
   if (!(db.users || []).some(u => u.role === 'master')) {
     // Conta master ficticia de demonstracao (ver README). Sem credencial real.
@@ -305,6 +326,7 @@ export async function migrateDb(db) {
       segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
       description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
       promoTitle: '', promoText: '', heroTitle: '',
+      customTextTitle: '', customText: '', visibility: defaultVisibility(false),
       benefits: DEMO_BENEFITS.map(b => ({ ...b })),
       units: [
         { name: 'Torre (demonstração)', address: '' },

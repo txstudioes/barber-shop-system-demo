@@ -240,6 +240,60 @@ function validateSubscriptionFields({ status, plan, trialEndsAt, dueAt, monthlyC
   return next;
 }
 
+// ---------- Visibilidade da vitrine (pedido do Lucas, 15/12/2026) ----------
+// Igual ao carrossel, que liga/desliga: TUDO na vitrine tem interruptor,
+// para a empresa mostrar so o que quiser e adicionar o que quiser (campo
+// de texto livre, banner, logo, promocao, servico, agendamento,
+// profissional etc.). Desligado some de verdade: a leitura publica
+// (publicShop) nem expoe o bloco, nao e so esconder no CSS, e o conteudo
+// cadastrado fica guardado para quando religar. Padrao: tudo ligado como
+// sempre foi, menos o carrossel, que continua opcao desligada por padrao
+// (carouselEnabled e a fonte dele; o interruptor aqui anda junto).
+// Interacoes: agendamento desligado barra agendamento novo no nucleo e a
+// vitrine vira apresentacao; catalogo desligado some com produtos e
+// carrinho (pedido barrado); profissionais/servicos desligados nao
+// aparecem nem dentro do agendamento (sem eles, nao agenda); contato
+// desligado nao expoe WhatsApp/Instagram nem monta link de WhatsApp.
+export const VISIBILITY_KEYS = [
+  'cover', 'logo', 'identity', 'promo', 'benefits', 'carousel',
+  'catalog', 'services', 'booking', 'professionals', 'club',
+  'units', 'contact', 'customText',
+];
+export function defaultVisibility(carouselEnabled = false) {
+  const vis = {};
+  for (const key of VISIBILITY_KEYS) vis[key] = key === 'carousel'
+    ? carouselEnabled === true : true;
+  return vis;
+}
+// Leitura tolerante: so false de verdade desliga; campo ausente, parcial
+// ou estranho (empresa antiga/corrompida) volta ao padrao ligado, para
+// nada sumir sozinho na migracao. Carrossel segue carouselEnabled.
+export function visibilityOf(shop) {
+  const raw = shop?.visibility && typeof shop.visibility === 'object'
+    && !Array.isArray(shop.visibility) ? shop.visibility : {};
+  const vis = defaultVisibility(shop?.carouselEnabled === true);
+  for (const key of VISIBILITY_KEYS) {
+    if (key !== 'carousel' && raw[key] === false) vis[key] = false;
+  }
+  return vis;
+}
+// Escrita do dono: objeto com chaves conhecidas e booleanos, mesclado
+// sobre o estado atual (interruptor nao enviado fica como estava).
+// Chave desconhecida ou valor nao booleano recusa a escrita inteira.
+export function sanitizeVisibility(value, { current = null, carouselEnabled = false } = {}) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error('VISIBILIDADE_INVALIDA');
+  }
+  const vis = current ? { ...current } : defaultVisibility(carouselEnabled);
+  for (const [key, v] of Object.entries(value)) {
+    if (!VISIBILITY_KEYS.includes(key) || typeof v !== 'boolean') {
+      throw new Error('VISIBILIDADE_INVALIDA');
+    }
+    vis[key] = v;
+  }
+  return vis;
+}
+
 // ---------- BHRISA (presente permanente do Lucas, 14/12/2026) ----------
 // Loja de moda feminina da Layla, Natal/RN. A vitrine atual dela
 // (bhrisa.github.io/BHRISA-VITRINE-ONLINE) continua intacta e no ar; a
@@ -299,6 +353,7 @@ export function bhrisaShop(ownerId) {
     logoImage: '',
     description: 'Peças escolhidas com carinho para você se sentir mais confiante, do look fresquinho de verão à produção da noite.',
     promoTitle: '', promoText: '', heroTitle: 'Bem-vinda à BHRISA',
+    customTextTitle: '', customText: '', visibility: defaultVisibility(false),
     benefits: [
       { title: 'Envio para todo o Brasil', text: 'Frete confirmado no atendimento.' },
       { title: 'Pedido pelo WhatsApp', text: 'Atendimento direto com a loja.' },
@@ -343,6 +398,7 @@ export function txStudioShop(ownerId) {
     logoImage: '',
     description: 'Sites para pequenos negócios no Espírito Santo: vitrine, agendamento ou pedido online e painel do dono para você mudar tudo sozinho.',
     promoTitle: '', promoText: '', heroTitle: 'Sites para pequenos negócios',
+    customTextTitle: '', customText: '', visibility: defaultVisibility(false),
     benefits: [
       { title: 'Domínio próprio incluído', text: 'Registrado no seu nome, já no valor do site.' },
       { title: 'Painel do dono', text: 'Você muda preço, produto e serviço sozinho.' },
@@ -397,6 +453,7 @@ export function marcosBarbeariaShop(ownerId) {
     logoImage: '',
     description: 'Barbearia do Marcos Vinícius, o Pitu, em Maringá, Serra/ES. Cabelo, barba e sobrancelha, feito com calma e capricho. Página de teste na Kora: os horários aqui são de demonstração, confirme preço e horário no WhatsApp.',
     promoTitle: '', promoText: '', heroTitle: 'Cabelo, barba e sobrancelha',
+    customTextTitle: '', customText: '', visibility: defaultVisibility(false),
     benefits: [
       { title: 'Preço no WhatsApp', text: 'Valor e confirmação direto com o Marcos.' },
       { title: 'Feito com calma e capricho', text: 'Atendimento com o Marcos Vinícius, o Pitu.' },
@@ -462,6 +519,7 @@ export async function seedDemo() {
     segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Barbearia de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
+    customTextTitle: '', customText: '', visibility: defaultVisibility(false),
     benefits: DEMO_BENEFITS.map(b => ({ ...b })),
     units: [{ name: 'Unidade Demonstração', address: 'Endereço de demonstração' }],
   };
@@ -470,6 +528,7 @@ export async function seedDemo() {
     segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Salão de beleza de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
+    customTextTitle: '', customText: '', visibility: defaultVisibility(false),
     benefits: DEMO_BENEFITS.map(b => ({ ...b })),
     units: [{ name: 'Unidade Demonstração', address: 'Endereço de demonstração' }],
   };
@@ -478,6 +537,7 @@ export async function seedDemo() {
     segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
     promoTitle: '', promoText: '', heroTitle: '',
+    customTextTitle: '', customText: '', visibility: defaultVisibility(false),
     benefits: DEMO_BENEFITS.map(b => ({ ...b })),
     units: [
       { name: 'Torre (demonstração)', address: '' },
@@ -1283,6 +1343,12 @@ export function previewBookingPromo(db, { shopId, serviceId, products, promoCode
   let pub;
   try { pub = publicShop(db, shopId); }
   catch { return { ok: false, error: 'Empresa não encontrada ou indisponível.' }; }
+  if (!pub.bookingEnabled) {
+    return { ok: false, reason: 'agendamento_desligado', error: 'Agendamento online desligado nesta empresa no momento.' };
+  }
+  if (!(pub.services || []).some(x => x.id === serviceId)) {
+    return { ok: false, reason: 'servico_nao_encontrado', error: 'Serviço não encontrado nesta empresa.' };
+  }
   const { extras, servicePriceCents, baseCents } = bookingPromoBase(pub, serviceId, products);
   const applied = applyPromo(db, shopId, promoCode, baseCents, now, { customerToken });
   if (!applied.ok) return { ...applied, extras, servicePriceCents, baseCents };
@@ -1479,6 +1545,12 @@ export function vitrineOf(shop) {
     promoTitle: shop.promoTitle || '',
     promoText: shop.promoText || '',
     heroTitle: shop.heroTitle || '',
+    // Campo de texto livre da empresa (aviso, historia, recado): titulo
+    // + texto, liga/desliga pelo interruptor customText. Sem HTML livre:
+    // a tela escapa tudo (escapeHtml) e quebra de linha vira paragrafo.
+    customTextTitle: shop.customTextTitle || '',
+    customText: shop.customText || '',
+    visibility: visibilityOf(shop),
     benefits: sanitizeBenefits(shop.benefits, { lenient: true }),
     instagram: shop.instagram || '',
     brandColor: brandColorOf(shop),
@@ -1627,7 +1699,13 @@ export function adminUpdateShop(db, token, fields = {}) {
   if (!shop) throw new Error('NAO_ENCONTRADO');
   const { name, slug, whatsapp, instagram, coverImage, logoImage, units, benefits, mode, brandColor,
     headingFont, bodyFont, sameFont,
-    carouselEnabled, carouselPosition, banners } = fields;
+    carouselEnabled, carouselPosition, banners,
+    visibility, customTextTitle, customText } = fields;
+  // Interruptores de visibilidade validados antes de mexer em qualquer
+  // campo: chave desconhecida ou valor nao booleano recusa a escrita
+  // inteira, sem gravar metade da vitrine. Mescla sobre o estado atual.
+  const cleanVisibility = visibility !== undefined
+    ? sanitizeVisibility(visibility, { current: visibilityOf(shop) }) : undefined;
   // Valida o carrossel antes de mexer em qualquer campo: limite de
   // banners e imagem invalida recusam a escrita inteira, sem gravar
   // metade da vitrine.
@@ -1693,6 +1771,20 @@ export function adminUpdateShop(db, token, fields = {}) {
   // Mesma fonte em tudo: o texto acompanha o titulo na hora de gravar.
   if (shop.sameFont === true) shop.bodyFont = fontsOf(shop).headingFont;
   if (carouselEnabled !== undefined) shop.carouselEnabled = carouselEnabled === true;
+  // Interruptores + campo de texto livre. O interruptor do carrossel e o
+  // carouselEnabled andam juntos: quem veio no pedido manda nos dois.
+  if (cleanVisibility !== undefined) {
+    shop.visibility = cleanVisibility;
+    shop.carouselEnabled = cleanVisibility.carousel === true;
+  } else if (carouselEnabled !== undefined) {
+    shop.visibility = { ...visibilityOf(shop), carousel: shop.carouselEnabled };
+  }
+  if (customTextTitle !== undefined) {
+    shop.customTextTitle = String(customTextTitle).trim().slice(0, 80);
+  }
+  if (customText !== undefined) {
+    shop.customText = String(customText).trim().slice(0, 1200);
+  }
   if (cleanPosition !== undefined) shop.carouselPosition = cleanPosition;
   if (cleanBanners !== undefined) shop.banners = cleanBanners;
   if (units !== undefined) shop.units = sanitizeUnits(units);
@@ -1937,6 +2029,7 @@ export async function masterCreateShop(db, token, {
     segment: String(segment).trim().slice(0, 60), city: String(city).trim().slice(0, 80),
     instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: '', promoTitle: '', promoText: '', heroTitle: '',
+    customTextTitle: '', customText: '', visibility: defaultVisibility(false),
     benefits: DEMO_BENEFITS.map(b => ({ ...b })), units: [],
   };
   db.users.push(owner);
@@ -2023,21 +2116,46 @@ export function publicShop(db, shopId) {
   // Assinatura bloqueada/cancelada/teste vencido: vitrine fora do ar.
   // Erro proprio para a tela mostrar indisponivel sem expor o motivo.
   if (!subscriptionState(shop).canPublic) throw new Error('EMPRESA_INDISPONIVEL');
+  // Interruptores da vitrine (15/12/2026): bloco desligado pelo dono
+  // NAO sai na leitura publica, nem para a tela nem para o SEO. O
+  // conteudo continua cadastrado e volta ao religar. O nome da empresa
+  // fica sempre (identificacao no topo/rodapé/resumo e SEO); o
+  // interruptor identity controla chamada, descricao, segmento e cidade.
+  const vis = visibilityOf(shop);
+  const vitrine = vitrineOf(shop);
   return {
     id: shop.id,
     name: shop.name,
     slug: shop.slug,
-    ...vitrineOf(shop),
+    ...vitrine,
+    visibility: vis,
+    bookingEnabled: vis.booking,
+    segment: vis.identity ? vitrine.segment : '',
+    city: vis.identity ? vitrine.city : '',
+    description: vis.identity ? vitrine.description : '',
+    heroTitle: vis.identity ? vitrine.heroTitle : '',
+    promoTitle: vis.promo ? vitrine.promoTitle : '',
+    promoText: vis.promo ? vitrine.promoText : '',
+    customTextTitle: vis.customText ? vitrine.customTextTitle : '',
+    customText: vis.customText ? vitrine.customText : '',
+    benefits: vis.benefits ? vitrine.benefits : [],
+    instagram: vis.contact ? vitrine.instagram : '',
+    coverImage: vis.cover ? vitrine.coverImage : '',
+    logoImage: vis.logo ? vitrine.logoImage : '',
+    units: vis.units ? vitrine.units : [],
     // Carrossel desligado (padrao): a vitrine publica nem recebe os
     // banners, mostra a capa unica de sempre. Ligado sem banner, idem.
-    banners: shop.carouselEnabled === true
+    banners: vis.carousel
       ? sanitizeBanners(shop.banners, { lenient: true }) : [],
     // WhatsApp da LOJA e contato publico que o proprio dono cadastrou
-    // para a vitrine. Telefone de CLIENTE nunca entra aqui.
-    whatsapp: String(shop.whatsapp || '').replace(/\D/g, ''),
-    hasWhatsapp: Boolean(String(shop.whatsapp || '').replace(/\D/g, '')),
-    barbers: db.barbers.filter(b => b.shopId === shopId && b.active).map(b => ({ id: b.id, name: b.name })),
-    services: db.services.filter(s => s.shopId === shopId && s.active)
+    // para a vitrine. Telefone de CLIENTE nunca entra aqui. Contato
+    // desligado: nem o numero sai, nem link de WhatsApp e montado.
+    whatsapp: vis.contact ? String(shop.whatsapp || '').replace(/\D/g, '') : '',
+    hasWhatsapp: vis.contact && Boolean(String(shop.whatsapp || '').replace(/\D/g, '')),
+    barbers: vis.professionals
+      ? db.barbers.filter(b => b.shopId === shopId && b.active).map(b => ({ id: b.id, name: b.name }))
+      : [],
+    services: (vis.services ? db.services.filter(s => s.shopId === shopId && s.active) : [])
       .map(s => ({
         id: s.id, name: s.name, durationMin: s.durationMin, priceLabel: s.priceLabel,
         description: s.description || '',
@@ -2046,11 +2164,20 @@ export function publicShop(db, shopId) {
           .filter(x => isSafeImage(x)).slice(0, MAX_PRODUCT_PHOTOS),
         videoUrl: isSafeVideo(s.videoUrl) ? (s.videoUrl || '') : '',
       })),
-    clubPlans: (db.clubPlans || []).filter(p => p.shopId === shopId && p.active)
-      .map(p => ({ id: p.id, name: p.name, description: p.description || '', priceLabel: p.priceLabel })),
+    clubPlans: vis.club
+      ? (db.clubPlans || []).filter(p => p.shopId === shopId && p.active)
+        .map(p => ({ id: p.id, name: p.name, description: p.description || '', priceLabel: p.priceLabel }))
+      : [],
+    // Horarios seguem para o calculo de disponibilidade; a APRESENTACAO
+    // e de segunda a sabado (domingo fechado por padrao, pedido do
+    // Lucas em 15/12/2026), na tela e no schema.
     hours: db.hours.filter(h => h.shopId === shopId),
     // Catalogo publico: foto, nome, preco e esgotado. Nada de cliente.
-    products: (db.products || []).filter(p => p.shopId === shopId).map(publicProduct),
+    // Catalogo desligado: nenhum produto sai (sem carrinho, sem pedido,
+    // sem produto opcional no agendamento, sem indicacao no perfil).
+    products: vis.catalog
+      ? (db.products || []).filter(p => p.shopId === shopId).map(publicProduct)
+      : [],
   };
 }
 
@@ -2123,8 +2250,10 @@ export function buildSeo(pub, pageUrl = '') {
   // Cidade "Natal/RN" vira localidade + UF; sem UF, so localidade.
   const [locality, region] = String(pub.city || '').split('/').map(x => x.trim());
   const street = pub.units?.find(u => u?.address)?.address || '';
+  // Apresentacao de segunda a sabado (15/12/2026): domingo nao entra no
+  // schema, mesmo que exista horario tecnico cadastrado.
   const openingHoursSpecification = (pub.hours || [])
-    .filter(h => Number.isInteger(h.weekday) && h.weekday >= 0 && h.weekday <= 6
+    .filter(h => Number.isInteger(h.weekday) && h.weekday >= 1 && h.weekday <= 6
       && /^\d{2}:\d{2}$/.test(h.open || '') && /^\d{2}:\d{2}$/.test(h.close || ''))
     .sort((a, b) => a.weekday - b.weekday)
     .map(h => ({
@@ -2280,6 +2409,7 @@ function toHHMM(min) { return `${String(Math.floor(min / 60)).padStart(2, '0')}:
 // Horarios livres de um barbeiro num dia. Retorna so horarios, nunca quem agendou.
 export function publicAvailability(db, shopId, barberId, serviceId, dateISO, now = new Date()) {
   const pub = publicShop(db, shopId);
+  if (!pub.bookingEnabled) throw new Error('AGENDAMENTO_DESLIGADO');
   const service = pub.services.find(s => s.id === serviceId);
   const barber = pub.barbers.find(b => b.id === barberId);
   if (!service || !barber) throw new Error('NAO_ENCONTRADO');
@@ -2319,6 +2449,9 @@ export function publicBook(db, { shopId, barberId, serviceId, date, time, custom
   let slots;
   try { slots = publicAvailability(db, shopId, barberId, serviceId, date, now); }
   catch (e) {
+    if (e.message === 'AGENDAMENTO_DESLIGADO') {
+      return { ok: false, error: 'Agendamento online desligado nesta empresa no momento. Fale direto com a empresa.' };
+    }
     if (e.message === 'EMPRESA_INDISPONIVEL') {
       return { ok: false, error: 'Agendamentos temporariamente indisponíveis nesta empresa.' };
     }
@@ -2393,6 +2526,9 @@ export function publicBook(db, { shopId, barberId, serviceId, date, time, custom
   };
   return {
     ok: true, appointmentId: appt.id, summary,
-    whatsappUrl: buildWhatsAppLink(shop.whatsapp, summary),
+    // Contato desligado: agendamento confirma, mas nenhum link de
+    // WhatsApp e montado com o numero guardado da empresa.
+    whatsappUrl: pub.visibility.contact
+      ? buildWhatsAppLink(shop.whatsapp, summary) : null,
   };
 }

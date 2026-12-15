@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261215f">
+<link rel="stylesheet" href="css/style.css?v=20261215i">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -69,6 +69,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input id="globalSearch" type="search" placeholder="Buscar cliente..." aria-label="Buscar cliente">
       </div>
+      <a class="btnlink hidden" id="backToMaster" href="painel">Voltar ao Kora Master</a>
       <a class="btnlink" id="openVitrine" target="_blank" rel="noopener">Ver minha vitrine</a>
     </header>
     <div class="sub-banner hidden" id="subscriptionBanner" role="alert"></div>
@@ -119,12 +120,12 @@ import {
   FONT_CATALOG, fontById, googleFontsUrl,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261215f';
-import { loadDb, saveDb } from './js/store.js?v=20261215f';
+} from './js/core.js?v=20261215k';
+import { loadDb, saveDb } from './js/store.js?v=20261215k';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword,
-} from './js/real.js?v=20261215h';
+} from './js/real.js?v=20261215k';
 import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215f';
 import { applyCleanUrl } from './js/routes.js?v=20261215f';
 applyCleanUrl('empresa');
@@ -133,6 +134,7 @@ const $ = id => document.getElementById(id);
 // Modo real quando ha sessao de empresa no banco; senao, demonstracao
 // etiquetada com dados ficticios no aparelho. Nunca mistura os dois.
 let realMode = false;
+let viaMaster = false;
 let realSnap = null;
 let db;
 let token = sessionStorage.getItem('bss-token');
@@ -141,8 +143,14 @@ try {
   if (owner?.db) {
     db = owner.db;
     realMode = true;
+    viaMaster = owner.viaMaster === true;
     token = REAL_COMPANY_TOKEN;
     realSnap = snapshotDb(db);
+  }
+  else if (owner?.role === 'master') {
+    // Master sem empresa propria: painel do dono nao abre empresa de
+    // outro dono; volta para o Master em vez de cair na demonstracao.
+    location.href = 'painel';
   }
 } catch { /* sem sessao real valida: cai para a demonstracao abaixo */ }
 if (!realMode) db = await loadDb();
@@ -204,6 +212,7 @@ function enterPanel() {
   $('shopName').textContent = shop.name;
   $('shopAvatar').textContent = (shop.name || 'K').trim().charAt(0).toUpperCase();
   $('openVitrine').href = shop.clientPath;
+  $('backToMaster').classList.toggle('hidden', !viaMaster);
   // Loja (catalogo) nao agenda: menu esconde Agenda/Servicos/
   // Profissionais/Clube/Horarios. Produtos aparece nos dois modos:
   // na loja e o catalogo; na agenda sao os produtos opcionais que o
@@ -243,8 +252,9 @@ $('loginBtn').onclick = async () => {
       enterPanel();
       return;
     }
-    const { role } = await realCompanyLogin(email, $('password').value);
-    if (role === 'master') { location.href = 'painel'; return; }
+    await realCompanyLogin(email, $('password').value);
+    // Dono abre a empresa; Master que tambem e dono abre a dele aqui,
+    // e Master sem empresa propria e devolvido ao painel do CEO.
     location.reload();
   } catch (err) {
     m.textContent = friendlyError(err);
@@ -1079,6 +1089,8 @@ function renderVitrine(body) {
       ['units', 'Unidades e endereço', 'Onde a empresa fica.'],
       ['contact', 'WhatsApp e Instagram',
         'Botões de contato. Desligado, o número não aparece na vitrine.'],
+      ['unavailable', 'Mostrar produtos/serviços esgotados ou indisponíveis',
+        'Ligado, eles aparecem no fim da vitrine. Desligado, somem da vitrine e continuam no painel.'],
     ];
     $('visibilityArea').innerHTML = items.map(([key, label, hint]) => `
       <label class="switch-row" for="vis-${key}">

@@ -23,7 +23,19 @@
       <label>Senha</label>
       <input id="password" type="password" autocomplete="current-password">
       <button id="loginBtn">Entrar</button>
+      <p class="split-master" style="margin-top:14px">
+        <a href="#" id="forgotLink">Esqueci minha senha</a></p>
       <div class="msg" id="loginMsg"></div>
+      <form id="recoveryForm" novalidate hidden>
+        <label>E-mail da conta</label>
+        <input id="recoveryEmail" type="email" autocomplete="username"
+          placeholder="seu@email.com">
+        <button id="recoveryBtn" type="submit">
+          Enviar link para criar senha nova</button>
+        <p class="split-master" style="margin-top:14px">
+          <a href="#" id="recoveryBack">Voltar para entrar</a></p>
+        <div class="msg" id="recoveryMsg" role="alert"></div>
+      </form>
     </div>
     <p class="page-foot">Kora · <a href="./">Entrada</a></p>
   </div>
@@ -85,7 +97,7 @@
             </div>
           </div>
         </div>
-        <p class="sub">Mensalidade padrão sugerida de demonstração: R$ 99,90 por
+        <p class="sub">Mensalidade padrão da Kora: R$ 119,90 por
           empresa, editável em cada empresa (o preço final ainda não foi
           decidido). Empresa permanente (presente) conta R$ 0 e aparece
           separada. Números calculados dos dados cadastrados, nenhum inventado.</p>
@@ -138,7 +150,7 @@
             <div><label>Plano da assinatura</label>
               <input id="newPlan" placeholder="Mensal"></div>
             <div><label>Mensalidade (R$/mês, editável)</label>
-              <input id="newMonthly" inputmode="decimal" value="99,90">
+              <input id="newMonthly" inputmode="decimal" value="119,90">
               <small>Valor sugerido de demonstração. Permanente (presente) fica R$ 0.</small></div>
             <div><label>Status da assinatura</label>
               <select id="newStatus">
@@ -217,7 +229,9 @@ import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, friendlyError,
 } from './js/real.js?v=20261215f';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215f';
+import {
+  isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
+} from './js/supabase.js?v=20261215g';
 import { applyCleanUrl } from './js/routes.js?v=20261215f';
 applyCleanUrl('painel');
 
@@ -267,7 +281,7 @@ const ERRORS = {
   MODO_INVALIDO: 'Tipo de empresa inválido.',
   DATA_INVALIDA: 'Data inválida.',
   FIM_TESTE_OBRIGATORIO: 'Empresa em teste precisa da data de fim do teste.',
-  MENSALIDADE_INVALIDA: 'Mensalidade inválida: use um valor em reais, ex. 99,90.',
+  MENSALIDADE_INVALIDA: 'Mensalidade inválida: use um valor em reais, ex. 119,90.',
 };
 const STATUS_LABEL = {
   ativa: 'Assinatura ativa', teste: 'Em teste', atrasada: 'Assinatura atrasada',
@@ -275,7 +289,7 @@ const STATUS_LABEL = {
   permanente: 'Permanente (presente)',
 };
 const fmtDate = d => d ? d.split('-').reverse().join('/') : '';
-// "99,90" / "99.90" / "1.299,90" -> centavos; vazio/invalido -> null.
+// "119,90" / "119.90" / "1.299,90" -> centavos; vazio/invalido -> null.
 function parseMonthlyToCents(value) {
   const raw = String(value ?? '').trim().replace(/\s/g, '');
   if (!raw) return null;
@@ -515,6 +529,42 @@ $('loginBtn').onclick = async () => {
   } catch (err) {
     show('loginMsg', friendlyError(err), 'err');
   }
+};
+
+// Esqueci minha senha: mesmo fluxo da entrada. O link do e-mail volta
+// para a entrada da Kora, onde a senha nova e criada. A resposta e
+// sempre a mesma, exista a conta ou nao, sem promessa de entrega
+// imediata enquanto o envio de e-mail esta em limite de teste.
+$('forgotLink').onclick = e => {
+  e.preventDefault();
+  const email = $('email').value.trim();
+  if (email && !isDemoEmail(email)) $('recoveryEmail').value = email;
+  $('recoveryForm').hidden = false;
+  $('recoveryEmail').focus();
+};
+$('recoveryBack').onclick = e => {
+  e.preventDefault();
+  $('recoveryForm').hidden = true;
+};
+$('recoveryForm').onsubmit = async e => {
+  e.preventDefault();
+  const email = $('recoveryEmail').value;
+  if (isDemoEmail(email)) {
+    return show('recoveryMsg',
+      'DEMONSTRAÇÃO: conta fictícia não recebe e-mail. '
+      + 'Use a senha de demonstração mostrada nesta tela.', 'err');
+  }
+  const btn = $('recoveryBtn');
+  btn.disabled = true;
+  try {
+    await requestPasswordReset(email);
+    show('recoveryMsg',
+      'Se esse e-mail tiver conta na Kora, o link para criar senha nova '
+      + 'foi pedido. Confira a caixa de entrada e o spam. '
+      + 'Pode demorar um pouco para chegar.', 'ok');
+  } catch (err) {
+    show('recoveryMsg', friendlyError(err), 'err');
+  } finally { btn.disabled = false; }
 };
 
 $('logoutBtn').onclick = async () => {

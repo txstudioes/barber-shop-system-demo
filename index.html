@@ -45,12 +45,38 @@
           </button>
         </div>
         <button id="loginBtn" type="submit" class="split-submit">Entrar na minha empresa</button>
+        <p class="split-master" style="margin-top:14px">
+          <a href="#" id="forgotLink">Esqueci minha senha</a></p>
         <div class="msg" id="loginMsg" role="alert"></div>
+      </form>
+
+      <form id="recoveryForm" novalidate hidden>
+        <label for="recoveryEmail">E-mail da conta</label>
+        <input id="recoveryEmail" type="email" autocomplete="username"
+          placeholder="seu@email.com">
+        <button id="recoveryBtn" type="submit" class="split-submit">
+          Enviar link para criar senha nova</button>
+        <p class="split-master" style="margin-top:14px">
+          <a href="#" id="recoveryBack">Voltar para entrar</a></p>
+        <div class="msg" id="recoveryMsg" role="alert"></div>
+      </form>
+
+      <form id="newPasswordForm" novalidate hidden>
+        <label for="newPassword">Senha nova</label>
+        <input id="newPassword" type="password" autocomplete="new-password"
+          placeholder="Pelo menos 10 caracteres">
+        <label for="confirmPassword">Confirmar senha nova</label>
+        <input id="confirmPassword" type="password" autocomplete="new-password"
+          placeholder="Repita a senha nova">
+        <button id="newPasswordBtn" type="submit" class="split-submit">
+          Salvar senha nova</button>
+        <div class="msg" id="newPasswordMsg" role="alert"></div>
       </form>
       <p class="split-hint">Empresa real: entre com o e-mail e a senha da sua
         assinatura. Demonstração separada, com dados fictícios:
         dono@demo-a.local / demo-a-123.</p>
 
+      <p class="split-master"><a href="vendas">Conhecer a Kora e ver o preço</a></p>
       <p class="split-master"><a href="painel">Acesso Kora Master</a></p>
     </div>
   </section>
@@ -94,7 +120,10 @@ window.__koraBootTimer = setTimeout(function () {
 import { login } from './js/core.js?v=20261215f';
 import { loadDb, saveDb } from './js/store.js?v=20261215f';
 import { realCompanyLogin, loadRealOwner, friendlyError } from './js/real.js?v=20261215f';
-import { isDemoEmail } from './js/supabase.js?v=20261215f';
+import {
+  isDemoEmail, requestPasswordReset, parseRecoverySession,
+  completePasswordRecovery,
+} from './js/supabase.js?v=20261215g';
 import { applyCleanUrl } from './js/routes.js?v=20261215f';
 applyCleanUrl('');
 
@@ -144,6 +173,72 @@ $('loginForm').onsubmit = async e => {
   } finally {
     btn.disabled = false;
   }
+};
+
+// Esqueci minha senha: pede o e-mail e manda o link de recuperacao.
+// A resposta e sempre a mesma, exista a conta ou nao. O envio de e-mail
+// do sistema ainda esta em limite de teste, entao a tela nao promete
+// entrega imediata.
+const showForm = id => {
+  for (const f of ['loginForm', 'recoveryForm', 'newPasswordForm']) {
+    $(f).hidden = f !== id;
+  }
+};
+$('forgotLink').onclick = e => {
+  e.preventDefault();
+  const email = $('email').value.trim();
+  if (email && !isDemoEmail(email)) $('recoveryEmail').value = email;
+  showForm('recoveryForm');
+  $('recoveryEmail').focus();
+};
+$('recoveryBack').onclick = e => { e.preventDefault(); showForm('loginForm'); };
+$('recoveryForm').onsubmit = async e => {
+  e.preventDefault();
+  const m = $('recoveryMsg');
+  const email = $('recoveryEmail').value;
+  if (isDemoEmail(email)) {
+    m.textContent = 'DEMONSTRAÇÃO: conta fictícia não recebe e-mail. '
+      + 'Use a senha de demonstração mostrada nesta tela.';
+    m.className = 'msg err';
+    return;
+  }
+  const btn = $('recoveryBtn');
+  btn.disabled = true;
+  try {
+    await requestPasswordReset(email);
+    m.textContent = 'Se esse e-mail tiver conta na Kora, o link para criar '
+      + 'senha nova foi pedido. Confira a caixa de entrada e o spam. '
+      + 'Pode demorar um pouco para chegar.';
+    m.className = 'msg ok';
+  } catch (err) {
+    m.textContent = friendlyError(err);
+    m.className = 'msg err';
+  } finally { btn.disabled = false; }
+};
+
+// Volta pelo link do e-mail: sessao de recuperacao no fragmento da URL
+// abre a tela de senha nova e o fragmento sai da barra de endereco.
+const recoverySession = parseRecoverySession(location.hash);
+if (recoverySession) {
+  history.replaceState(null, '', location.pathname);
+  showForm('newPasswordForm');
+  $('newPassword').focus();
+}
+$('newPasswordForm').onsubmit = async e => {
+  e.preventDefault();
+  const m = $('newPasswordMsg');
+  const btn = $('newPasswordBtn');
+  btn.disabled = true;
+  try {
+    await completePasswordRecovery(
+      recoverySession, $('newPassword').value, $('confirmPassword').value);
+    m.textContent = 'Senha nova salva. Entre com ela na tela de entrada.';
+    m.className = 'msg ok';
+    setTimeout(() => showForm('loginForm'), 1600);
+  } catch (err) {
+    m.textContent = friendlyError(err);
+    m.className = 'msg err';
+  } finally { btn.disabled = false; }
 };
 
 window.__koraBooted = true; clearTimeout(window.__koraBootTimer);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261215i">
+<link rel="stylesheet" href="css/style.css?v=20261215l">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -75,6 +75,15 @@
     <div class="sub-banner hidden" id="subscriptionBanner" role="alert"></div>
     <main class="content" id="tabBody"></main>
   </div>
+  <!-- Salvar flutuante da edicao da vitrine (pedido do Lucas,
+       15/12/2026): pequeno, sempre a mao no celular, acima da barra
+       inferior. So aparece na aba Vitrine e usa a mesma funcao do
+       botao Salvar vitrine do fim do formulario. -->
+  <button type="button" id="floatingSaveVitrine"
+    class="floating-save hidden" aria-live="polite">
+    <span class="floating-save-dot" aria-hidden="true"></span>
+    <span id="floatingSaveLabel">Salvar alterações</span>
+  </button>
 </div>
 
 <script>
@@ -175,16 +184,15 @@ const AREAS = {
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
 let syncTimer = null;
-let syncing = false;
-function persist() {
-  if (!realMode) { saveDb(db); return; }
-  // Grava no banco por diferenca, juntando edicoes seguidas. Erro de
-  // gravacao aparece no banner e nada e dado como salvo sem o banco
-  // confirmar; a proxima edicao tenta de novo com a diferenca inteira.
+let persistChain = Promise.resolve();
+// Grava agora e devolve a promessa: quem chama com await so mostra
+// sucesso depois que o banco confirma (nada de sucesso falso). As
+// gravacoes entram numa fila, uma de cada vez, sempre pela diferenca
+// mais recente entre a tela e o ultimo estado confirmado no banco.
+function persistNow() {
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(async () => {
-    if (syncing) { persist(); return; }
-    syncing = true;
+  const run = async () => {
+    if (!realMode) { saveDb(db); return; }
     try {
       realSnap = await syncRealOwner(db, realSnap);
       const banner = $('subscriptionBanner');
@@ -196,11 +204,87 @@ function persist() {
     } catch (err) {
       const banner = $('subscriptionBanner');
       banner.dataset.syncError = '1';
-      banner.textContent = `Não consegui salvar no banco: ${friendlyError(err)} Confira a conexão e edite de novo para tentar outra vez.`;
+      banner.textContent = `Não consegui salvar no banco: ${friendlyError(err)} Confira a conexão e toque em Salvar alterações para tentar outra vez.`;
       banner.classList.remove('hidden');
-    } finally { syncing = false; }
-  }, 400);
+      throw err;
+    }
+  };
+  const pending = persistChain.then(run, run);
+  persistChain = pending.catch(() => {});
+  return pending;
 }
+function persist() {
+  if (!realMode) { saveDb(db); return; }
+  // Edicoes seguidas juntam numa gravacao so; o erro aparece no banner
+  // e a proxima edicao tenta de novo com a diferenca inteira.
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => { persistNow().catch(() => {}); }, 400);
+}
+
+// Botao flutuante Salvar alteracoes da aba Vitrine: discreto quando
+// nao ha nada pendente, aceso com ponto quando ha alteracao nao salva,
+// e com estado honesto de salvando/salvo/erro. Fora da Vitrine some,
+// para nao poluir as outras abas (que ja tem salvar no fim do
+// formulario e onde um toque acidental salvaria cadastro incompleto).
+let floatingSaveHandler = null;
+let floatingSaveState = 'idle'; // idle | dirty | saving | saved | error
+let floatingSaveTimer = null;
+let floatingSaveEditedWhileSaving = false;
+function drawFloatingSave() {
+  const btn = $('floatingSaveVitrine');
+  if (!btn) return;
+  const visible = currentTab === 'vitrine' && Boolean(floatingSaveHandler);
+  btn.classList.toggle('hidden', !visible);
+  $('panel').classList.toggle('has-floating-save', visible);
+  btn.classList.toggle('is-dirty', floatingSaveState === 'dirty');
+  btn.classList.toggle('is-saving', floatingSaveState === 'saving');
+  btn.classList.toggle('is-saved', floatingSaveState === 'saved');
+  btn.classList.toggle('is-error', floatingSaveState === 'error');
+  btn.disabled = floatingSaveState === 'saving';
+  $('floatingSaveLabel').textContent = {
+    idle: 'Salvar alterações',
+    dirty: 'Salvar alterações',
+    saving: 'Salvando...',
+    saved: 'Salvo ✓',
+    error: 'Erro ao salvar · tentar de novo',
+  }[floatingSaveState];
+  btn.title = floatingSaveState === 'dirty'
+    ? 'Você tem alterações não salvas na vitrine'
+    : 'Salvar as alterações da vitrine';
+}
+function setFloatingSaveState(state) {
+  floatingSaveState = state;
+  clearTimeout(floatingSaveTimer);
+  if (state === 'saved') {
+    floatingSaveTimer = setTimeout(() => {
+      if (floatingSaveState === 'saved') {
+        floatingSaveState = 'idle';
+        drawFloatingSave();
+      }
+    }, 2600);
+  }
+  drawFloatingSave();
+}
+function markFloatingSaveDirty() {
+  if (currentTab !== 'vitrine') return;
+  if (floatingSaveState === 'saving') {
+    floatingSaveEditedWhileSaving = true;
+    return;
+  }
+  setFloatingSaveState('dirty');
+}
+function showFloatingSave(handler) {
+  floatingSaveHandler = handler;
+  drawFloatingSave();
+}
+function hideFloatingSave() {
+  floatingSaveHandler = null;
+  floatingSaveState = 'idle';
+  drawFloatingSave();
+}
+$('floatingSaveVitrine').onclick = () => {
+  if (floatingSaveHandler) floatingSaveHandler();
+};
 
 function enterPanel() {
   const label = realMode ? 'KORA REAL' : 'DEMONSTRAÇÃO';
@@ -1247,8 +1331,16 @@ function renderVitrine(body) {
     if (benefits.length < 4) { benefits.push({ title: '', text: '' }); drawBenefits(); }
   };
 
-  $('saveVitrine').onclick = () => {
+  // Uma funcao so para o botao do fim do formulario e para o
+  // flutuante: sucesso so depois que o banco confirma a gravacao.
+  const saveVitrine = async () => {
+    if (floatingSaveState === 'saving') return;
     const m = $('vitrineMsg');
+    let phase = 'dados';
+    floatingSaveEditedWhileSaving = false;
+    setFloatingSaveState('saving');
+    $('saveVitrine').disabled = true;
+    $('saveVitrine').textContent = 'Salvando...';
     try {
       adminUpdateShop(db, token, {
         mode: $('vMode').value,
@@ -1276,16 +1368,37 @@ function renderVitrine(body) {
         units,
         benefits,
       });
-      persist();
+      phase = 'banco';
+      await persistNow();
       const updated = adminShop(db, token);
       $('shopName').textContent = updated.name;
       $('shopAvatar').textContent = (updated.name || 'K').trim().charAt(0).toUpperCase();
       $('openVitrine').href = updated.clientPath;
+      if (floatingSaveEditedWhileSaving) {
+        // Editou enquanto salvava: nao redesenha o formulario para nao
+        // perder o que foi digitado, e o flutuante continua aceso.
+        setFloatingSaveState('dirty');
+        const saveBtn = $('saveVitrine');
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Salvar vitrine';
+        m.textContent = 'Salvo. Você editou durante a gravação: toque em Salvar alterações para guardar o restante.';
+        m.className = 'msg ok';
+        return;
+      }
+      setFloatingSaveState('saved');
       enterPanel();
       const m2 = $('vitrineMsg');
       if (m2) { m2.textContent = 'Vitrine salva! Abra a vitrine do cliente para ver como ficou.'; m2.className = 'msg ok'; }
     } catch (e) {
-      m.textContent = {
+      setFloatingSaveState('error');
+      const saveBtn = $('saveVitrine');
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Salvar vitrine';
+      }
+      m.textContent = phase === 'banco'
+        ? `Não consegui salvar no banco: ${friendlyError(e)} Toque em Salvar alterações para tentar outra vez.`
+        : {
         NOME_INVALIDO: 'Informe o nome da empresa.',
         WHATSAPP_INVALIDO: 'WhatsApp inválido: confira o número com DDD ou deixe vazio.',
         INSTAGRAM_INVALIDO: 'Instagram inválido: confira o @ da empresa ou deixe vazio.',
@@ -1303,6 +1416,18 @@ function renderVitrine(body) {
       m.className = 'msg err';
     }
   };
+  $('saveVitrine').onclick = saveVitrine;
+  showFloatingSave(saveVitrine);
+  // Qualquer edicao na aba acende o flutuante: campo, interruptor,
+  // foto, cor, banner, unidade e beneficio. Delegacao na grade porque
+  // varias linhas sao redesenhadas (banners, unidades, beneficios).
+  const vitrineGrid = body.querySelector('.vitrine-grid');
+  vitrineGrid.addEventListener('input', markFloatingSaveDirty);
+  vitrineGrid.addEventListener('change', markFloatingSaveDirty);
+  vitrineGrid.addEventListener('click', event => {
+    const btn = event.target.closest('button');
+    if (btn && btn.id !== 'saveVitrine') markFloatingSaveDirty();
+  });
 
   drawVisibility();
   drawSwatches();
@@ -1585,6 +1710,7 @@ function renderAccountSettings(body) {
 
 function render() {
   const body = $('tabBody');
+  if (currentTab !== 'vitrine') hideFloatingSave();
   const [title, sub] = AREAS[currentTab] || AREAS.overview;
   $('areaTitle').textContent = title;
   $('areaSub').textContent = sub;

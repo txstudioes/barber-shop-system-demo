@@ -47,14 +47,44 @@ export class SupabaseError extends Error {
 // mostrado como esta, porque e a explicacao para o cliente/dono.
 export function friendlyError(err) {
   const raw = String(err?.message || err || '');
+  const code = String(err?.code || '');
+  // Limite de e-mail do remetente de teste (cadastro/recuperacao): a
+  // pessoa precisa saber que nao foi erro dela e o que fazer agora.
+  if (code === 'over_email_send_rate_limit'
+      || /over_email_send_rate_limit|email rate limit/i.test(raw)) {
+    return 'O envio de e-mails da Kora atingiu o limite temporário. '
+      + 'Espere alguns minutos, confira a caixa de entrada e o spam e '
+      + 'tente entrar com “Já tenho conta”: sua conta pode já ter sido '
+      + 'criada. Se não resolver, fale com a empresa pelo WhatsApp.';
+  }
+  if (code === 'captcha_failed' || /captcha/i.test(raw)) {
+    return 'A verificação anti-robô não foi concluída ou venceu. '
+      + 'Faça a verificação de novo e tente outra vez.';
+  }
+  if (code === 'over_request_rate_limit'
+      || /over_request_rate_limit/i.test(raw)) {
+    return 'Muitas tentativas seguidas. Espere um pouco e tente de novo.';
+  }
+  if (/email_address_invalid|invalid email|unable to validate email/i.test(raw)
+      || code === 'email_address_invalid') {
+    return 'Digite um e-mail válido, por exemplo voce@email.com.';
+  }
+  if (/signup_disabled|signups not allowed/i.test(raw)) {
+    return 'Cadastro temporariamente indisponível. Fale com a empresa pelo WhatsApp.';
+  }
+  if (/otp_expired|token has expired|link is invalid/i.test(raw)) {
+    return 'Este link venceu ou já foi usado. Peça um novo e tente de novo.';
+  }
   if (/invalid login credentials/i.test(raw)) return 'E-mail ou senha incorretos.';
   if (/email not confirmed/i.test(raw)) {
     return 'Confirme seu e-mail pelo link que enviamos e tente entrar de novo.';
   }
-  if (/user already registered/i.test(raw)) {
+  if (/user already registered|already been registered/i.test(raw)
+      || code === 'user_already_exists' || code === 'email_exists') {
     return 'Esse e-mail já tem conta. Use “Já tenho conta”.';
   }
-  if (/password should be at least/i.test(raw)) {
+  if (/password should be at least|weak password/i.test(raw)
+      || code === 'weak_password') {
     return 'Crie uma senha mais forte, com pelo menos 10 caracteres.';
   }
   if (/rate limit|too many/i.test(raw)) {
@@ -114,10 +144,19 @@ async function authFetch(path, body, accessToken = '', method = 'POST') {
   return parseResponse(res);
 }
 
-export async function signIn(key, email, password) {
+// Token do captcha no formato que o Supabase Auth confere no servidor.
+// Sem token (captcha desligado), nada e enviado: o Auth so exige token
+// depois que a protecao e ligada no painel dele.
+export function captchaPayload(captchaToken) {
+  const token = String(captchaToken || '').trim();
+  return token ? { gotrue_meta_security: { captcha_token: token } } : {};
+}
+
+export async function signIn(key, email, password, captchaToken = '') {
   const data = await authFetch('token?grant_type=password', {
     email: String(email || '').trim().toLowerCase(),
     password: String(password || ''),
+    ...captchaPayload(captchaToken),
   });
   const session = normalizeSession(data);
   if (!session) throw new SupabaseError('E-mail ou senha incorretos.');
@@ -127,11 +166,13 @@ export async function signIn(key, email, password) {
 
 // Cadastro do cliente final. Se o Auth pedir confirmacao de e-mail, nao
 // vem sessao: a tela avisa para confirmar antes de finalizar.
-export async function signUpCustomer(email, password, { name = '', phone = '' } = {}) {
+export async function signUpCustomer(email, password,
+  { name = '', phone = '', captchaToken = '' } = {}) {
   const data = await authFetch('signup', {
     email: String(email || '').trim().toLowerCase(),
     password: String(password || ''),
     data: { name: String(name).slice(0, 80), phone: String(phone).slice(0, 30) },
+    ...captchaPayload(captchaToken),
   });
   const session = normalizeSession(data);
   if (session) saveSession(CUSTOMER_SESSION_KEY, session);
@@ -173,7 +214,8 @@ export function validatePasswordChange(current, next, confirm) {
 // Troca de senha de verdade (updateUser do Supabase Auth). Antes de
 // trocar, confirma a senha atual entrando de novo: sessao aberta sozinha
 // nao basta para mudar a senha da conta.
-export async function updatePassword(key, current, next, confirm) {
+export async function updatePassword(key, current, next, confirm,
+  { captchaToken = '', mfaCode = '' } = {}) {
   const problem = validatePasswordChange(current, next, confirm);
   if (problem) throw new SupabaseError(problem);
   const session = await ensureSession(key);
@@ -181,12 +223,137 @@ export async function updatePassword(key, current, next, confirm) {
     throw new SupabaseError('Sua sessão expirou. Entre de novo para alterar a senha.');
   }
   try {
-    await signIn(key, session.user.email, current);
-  } catch {
+    await signIn(key, session.user.email, current, captchaToken);
+  } catch (err) {
+    // Captcha/limite nao e senha errada: mostra o motivo de verdade.
+    if (err?.code === 'captcha_failed' || /captcha|rate limit/i.test(err?.message || '')) throw err;
     throw new SupabaseError('Senha atual incorreta.');
+  }
+  // Quem ativou duas etapas precisa do codigo do autenticador para a
+  // sessao nova voltar ao nivel forte (aal2) antes de trocar a senha.
+  const status = await mfaStatus(key).catch(() => null);
+  if (status?.needsMfa) {
+    if (!String(mfaCode || '').trim()) {
+      throw new SupabaseError(
+        'Digite o código do aplicativo autenticador para alterar a senha.');
+    }
+    await verifyMfa(key, status.factorId, mfaCode);
   }
   const fresh = readSession(key);
   await authFetch('user', { password: String(next) }, fresh.access_token, 'PUT');
+  return true;
+}
+
+// ---------- Verificacao em duas etapas (MFA TOTP do Supabase Auth) ----------
+// Opcional por conta: quem nao ativou entra so com e-mail e senha, como
+// hoje. Quem ativou precisa do codigo de 6 digitos do aplicativo
+// autenticador a cada entrada nova (sessao sobe de aal1 para aal2).
+// Nada aqui finge protecao: o codigo e conferido pelo servidor do Auth.
+export function decodeJwtPayload(token) {
+  try {
+    const part = String(token || '').split('.')[1];
+    if (!part) return null;
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/'));
+    return JSON.parse(json);
+  } catch { return null; }
+}
+
+export function sessionAal(session) {
+  return decodeJwtPayload(session?.access_token)?.aal || 'aal1';
+}
+
+export function verifiedTotpFactor(factors) {
+  return (Array.isArray(factors) ? factors : [])
+    .find(f => f?.factor_type === 'totp' && f?.status === 'verified')
+    || (Array.isArray(factors) ? factors : [])
+      .find(f => f?.type === 'totp' && f?.status === 'verified')
+    || null;
+}
+
+// Estado puro (testavel sem rede): ativado? sessao ja forte? falta codigo?
+export function mfaState(session, factors) {
+  const factor = verifiedTotpFactor(factors);
+  const aal = sessionAal(session);
+  return {
+    enabled: Boolean(factor),
+    factorId: factor?.id || '',
+    aal,
+    needsMfa: Boolean(factor) && aal !== 'aal2',
+  };
+}
+
+export function validateMfaCode(code) {
+  if (!/^\d{6}$/.test(String(code || '').trim())) {
+    return 'Digite o código de 6 dígitos do aplicativo autenticador.';
+  }
+  return '';
+}
+
+async function requireSession(key) {
+  const session = await ensureSession(key);
+  if (!session) throw new SupabaseError('Sua sessão expirou. Entre de novo.');
+  return session;
+}
+
+export async function listMfaFactors(key) {
+  const session = await requireSession(key);
+  const user = await authFetch('user', undefined, session.access_token, 'GET');
+  return Array.isArray(user?.factors) ? user.factors : [];
+}
+
+export async function mfaStatus(key) {
+  const session = await requireSession(key);
+  const factors = await listMfaFactors(key);
+  return { ...mfaState(session, factors), factors };
+}
+
+// Comeca a ativacao: devolve QR (imagem) e a chave manual para digitar
+// no autenticador. So vale depois de confirmar com um codigo (verifyMfa).
+export async function enrollMfa(key, friendlyName = 'Kora') {
+  const session = await requireSession(key);
+  const data = await authFetch('factors', {
+    factor_type: 'totp',
+    friendly_name: String(friendlyName || 'Kora').slice(0, 60),
+    issuer: 'Kora',
+  }, session.access_token);
+  const qr = String(data?.totp?.qr_code || '');
+  return {
+    factorId: data?.id || '',
+    qrCode: qr.startsWith('<svg')
+      ? `data:image/svg+xml;utf8,${encodeURIComponent(qr)}` : qr,
+    secret: String(data?.totp?.secret || ''),
+    uri: String(data?.totp?.uri || ''),
+  };
+}
+
+// Confirma um codigo: na ativacao, liga as duas etapas; na entrada,
+// sobe a sessao para aal2. A sessao nova e guardada no lugar da antiga.
+export async function verifyMfa(key, factorId, code) {
+  const problem = validateMfaCode(code);
+  if (problem) throw new SupabaseError(problem);
+  const session = await requireSession(key);
+  const challenge = await authFetch(`factors/${factorId}/challenge`, {},
+    session.access_token);
+  const data = await authFetch(`factors/${factorId}/verify`, {
+    challenge_id: challenge?.id || challenge?.challenge_id || '',
+    code: String(code).trim(),
+  }, session.access_token);
+  const next = normalizeSession(data);
+  if (next) {
+    if (!next.user) next.user = session.user;
+    saveSession(key, next);
+  }
+  return next || session;
+}
+
+export async function unenrollMfa(key, factorId) {
+  const session = await requireSession(key);
+  if (sessionAal(session) !== 'aal2') {
+    throw new SupabaseError(
+      'Confirme o código do autenticador antes de desligar as duas etapas.');
+  }
+  await authFetch(`factors/${factorId}`, undefined,
+    session.access_token, 'DELETE');
   return true;
 }
 
@@ -203,12 +370,13 @@ export function validateRecoveryEmail(email) {
   return '';
 }
 
-export async function requestPasswordReset(email) {
+export async function requestPasswordReset(email, captchaToken = '') {
   const problem = validateRecoveryEmail(email);
   if (problem) throw new SupabaseError(problem);
   const redirect = encodeURIComponent(PASSWORD_RECOVERY_REDIRECT);
   await authFetch(`recover?redirect_to=${redirect}`, {
     email: String(email).trim().toLowerCase(),
+    ...captchaPayload(captchaToken),
   });
   return true;
 }

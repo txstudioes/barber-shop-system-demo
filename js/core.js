@@ -2200,6 +2200,7 @@ export function masterListShops(db, token) {
     segment: shop.segment || '', city: shop.city || '', mode: modeOf(shop),
     products: (db.products || []).filter(p => p.shopId === shop.id).length,
     subscription: subscriptionState(shop),
+    ownerId: shop.ownerId || '',
     ownerEmail: db.users.find(u => u.id === shop.ownerId)?.email || '',
     clientPath: encodeURIComponent(shop.slug),
     professionals: db.barbers.filter(b => b.shopId === shop.id).length,

@@ -1458,3 +1458,16 @@ html[data-theme="light"] .product-modal-sheet { box-shadow: 0 18px 50px rgba(20,
 .shipped-banner strong { color: var(--accent-text); font-size: 1.05rem; }
 .shipped-banner span { color: var(--text); }
 .service-photo { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; display: block; }
+
+/* Anti-robo e duas etapas (15/12/2026) */
+.captcha-slot { margin: 14px 0 4px; min-height: 0; }
+.captcha-notice {
+  margin: 0; padding: 10px 12px; border: 1px dashed var(--border, #3a3a4a);
+  border-radius: 12px; font-size: .85rem; line-height: 1.45; opacity: .85;
+}
+.mfa-qr {
+  display: block; margin: 12px auto; background: #fff; padding: 10px;
+  border-radius: 16px; max-width: 100%; height: auto;
+}
+.mfa-secret { word-break: break-all; font-size: .9rem; }
+.settings-sep { border: 0; border-top: 1px solid var(--border, #3a3a4a); margin: 22px 0; }

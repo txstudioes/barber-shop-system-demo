@@ -335,8 +335,48 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 }
 .site-brand { display: flex; align-items: center; gap: 12px; min-width: 0; margin-right: auto; text-decoration: none; color: var(--text); }
 .site-brand img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid var(--purple-2); }
-.site-brand .brand-name { font-weight: 800; letter-spacing: .02em; line-height: 1.15; }
+.site-brand .brand-name { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; font-weight: 800; letter-spacing: .02em; line-height: 1.15; }
+.site-brand .brand-company { font-size: 1.08rem; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .site-brand .brand-name small { display: block; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: .66rem; color: var(--purple-2); }
+/* Parceria com a Kora (14/12/2026): selo discreto no roxo ametista da
+   Kora, fixo de proposito (nao usa --purple, que na vitrine vira a cor
+   da empresa). Aparece no topo, no resumo e no rodape de toda vitrine. */
+.kora-partnership {
+  display: inline-flex; align-items: center; gap: 6px; width: fit-content;
+  padding: 2px 9px 2px 3px; border-radius: 999px;
+  background: rgba(109, 40, 217, .16); border: 1px solid rgba(139, 92, 246, .5);
+  color: var(--muted); font-size: .68rem; font-weight: 600;
+  letter-spacing: .01em; line-height: 1.35; white-space: nowrap;
+}
+.kora-partnership strong { color: #a78bfa; font-weight: 800; }
+.kora-partnership-mark {
+  width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #6d28d9, #8b5cf6); color: #fff;
+  font-size: .62rem; font-weight: 800; line-height: 1;
+}
+html[data-theme="light"] .kora-partnership { background: rgba(109, 40, 217, .08); border-color: rgba(109, 40, 217, .4); }
+html[data-theme="light"] .kora-partnership strong { color: #6d28d9; }
+/* Empresa em destaque no resumo do agendamento/pedido: quem compra ou
+   agenda sabe de qual empresa e a pagina em qualquer ponto. */
+.summary-company {
+  display: flex; align-items: center; gap: 12px; margin: 12px 0 6px;
+  padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px;
+  background: var(--surface-2);
+}
+.summary-company img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid var(--purple-2); flex-shrink: 0; }
+.summary-company .avatar { width: 44px; height: 44px; flex-shrink: 0; }
+.summary-company-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.summary-company-text strong { font-size: 1.02rem; line-height: 1.2; overflow-wrap: break-word; }
+.summary-company-text small { color: var(--muted); font-size: .8rem; }
+.footer-partnership { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .site-header-inner { gap: 12px; }
+  .site-brand { gap: 9px; }
+  .site-brand img, .site-brand .avatar { width: 38px; height: 38px; }
+  .site-brand .brand-company { font-size: 1rem; max-width: 36vw; }
+  .kora-partnership { font-size: .62rem; padding-right: 7px; }
+}
 .site-nav { display: flex; gap: 26px; }
 .site-nav a {
   color: var(--muted); text-decoration: none; font-size: .82rem; font-weight: 700;

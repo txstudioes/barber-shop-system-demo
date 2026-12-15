@@ -712,7 +712,7 @@ export function vitrineOf(shop) {
     banners: sanitizeBanners(shop.banners, { lenient: true }),
     logoImage: shop.logoImage || '',
     units: Array.isArray(shop.units)
-      ? shop.units.map(u => ({ name: u.name || '', address: u.address || '' }))
+      ? shop.units.map(u => ({ name: u?.name || '', address: u?.address || '' }))
       : [],
   };
 }

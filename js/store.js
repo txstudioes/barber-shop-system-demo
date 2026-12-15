@@ -5,14 +5,81 @@ import {
   seedDemo, hashPassword, DEMO_BENEFITS, demoSubscription,
   BHRISA_PRODUCTS, BHRISA_DEMO_EMAIL, BHRISA_DEMO_PASSWORD, bhrisaShop,
   permanentSubscription, DEFAULT_BRAND_COLOR, BHRISA_BRAND_COLOR,
-  DEMO_BOOKING_PRODUCTS, BHRISA_BANNERS,
-} from './core.js?v=20261214n';
+  DEMO_BOOKING_PRODUCTS, BHRISA_BANNERS, normalizeBrandColor,
+  sanitizeBanners, SUBSCRIPTION_STATUSES,
+} from './core.js?v=20261214q';
 
 const KEY = 'kora-demo-v2';
 
-// Migra dados salvos por versoes anteriores (sem slug/whatsapp/clube/master)
-// sem apagar o que ja foi testado no navegador.
-async function migrate(db) {
+// Dados salvos por versoes antigas (ou parciais/corrompidos) NUNCA podem
+// deixar a tela branca: qualquer formato estranho e saneado aqui, campo a
+// campo, aproveitando o que der. So o que nao e objeto/lista utilizavel
+// e descartado; o resto da demonstracao e recriado pela migracao abaixo.
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+const str = (v, fallback = '') => (typeof v === 'string' ? v : fallback);
+const strList = (v, max = 20) => (Array.isArray(v)
+  ? v.filter(x => typeof x === 'string').slice(0, max) : []);
+const COLLECTIONS = ['users', 'shops', 'barbers', 'services', 'hours',
+  'clubPlans', 'subscriptions', 'auditLog', 'customerAccounts', 'products',
+  'clients', 'appointments', 'sessions', 'blocks'];
+
+function sanitizeDb(db) {
+  if (!isObj(db)) throw new Error('DB_INVALIDO');
+  for (const k of COLLECTIONS) {
+    db[k] = Array.isArray(db[k]) ? db[k].filter(isObj) : [];
+  }
+  db.users.forEach((u, i) => {
+    if (typeof u.id !== 'string' || !u.id) u.id = `usr_migrado_${i}`;
+    u.email = str(u.email).trim().toLowerCase();
+    if (!['owner', 'master', 'customer'].includes(u.role)) u.role = 'owner';
+    u.salt = str(u.salt); u.passwordHash = str(u.passwordHash);
+  });
+  db.shops.forEach((s, i) => {
+    if (typeof s.id !== 'string' || !s.id) s.id = `shop_migrada_${i}`;
+    s.name = str(s.name, 'Empresa') || 'Empresa';
+    if (typeof s.slug !== 'string' || !/^[a-z0-9-]+$/.test(s.slug)) delete s.slug;
+    for (const fld of ['segment', 'city', 'description', 'promoTitle',
+      'promoText', 'instagram', 'coverImage', 'logoImage', 'heroTitle',
+      'whatsapp']) s[fld] = str(s[fld]);
+    s.units = (Array.isArray(s.units) ? s.units.filter(isObj) : [])
+      .map(u => ({ name: str(u.name), address: str(u.address) }));
+    s.benefits = Array.isArray(s.benefits)
+      ? s.benefits.filter(isObj).map(b => ({ title: str(b.title), text: str(b.text) }))
+      : undefined;
+    s.banners = Array.isArray(s.banners) ? sanitizeBanners(s.banners, { lenient: true }) : undefined;
+    s.brandColor = normalizeBrandColor(s.brandColor) || undefined;
+    if (isObj(s.subscription) && !SUBSCRIPTION_STATUSES.includes(s.subscription.status)) {
+      delete s.subscription;
+    }
+  });
+  db.products.forEach((p, i) => {
+    if (typeof p.id !== 'string' || !p.id) p.id = `prod_migrado_${i}`;
+    p.shopId = str(p.shopId); p.name = str(p.name, 'Produto') || 'Produto';
+    p.category = str(p.category); p.description = str(p.description);
+    p.priceLabel = str(p.priceLabel, 'Consultar valor') || 'Consultar valor';
+    p.priceCents = Number.isFinite(p.priceCents) && p.priceCents >= 0
+      ? Math.round(p.priceCents) : 0;
+    p.sizes = strList(p.sizes); p.colors = strList(p.colors);
+    p.photos = strList(p.photos, 5);
+    p.photoUrl = str(p.photoUrl) || p.photos[0] || '';
+    p.videoUrl = str(p.videoUrl);
+    if (typeof p.available !== 'boolean') p.available = true;
+  });
+  for (const k of ['barbers', 'services', 'clients', 'clubPlans']) {
+    db[k].forEach((x, i) => {
+      if (typeof x.id !== 'string' || !x.id) x.id = `${k}_migrado_${i}`;
+      x.shopId = str(x.shopId); x.name = str(x.name);
+      if (typeof x.active !== 'boolean') x.active = true;
+    });
+  }
+  db.hours = db.hours.filter(h => Number.isInteger(h.weekday)
+    && h.weekday >= 0 && h.weekday <= 6 && typeof h.shopId === 'string');
+  db.sessions = db.sessions.filter(s => typeof s.token === 'string' && s.token);
+  return db;
+}
+
+export async function migrateDb(db) {
+  db = sanitizeDb(db);
   db.clubPlans = db.clubPlans || [];
   db.subscriptions = db.subscriptions || [];
   db.auditLog = db.auditLog || [];
@@ -179,14 +246,23 @@ async function migrate(db) {
 }
 
 export async function loadDb() {
-  const raw = localStorage.getItem(KEY);
-  if (raw) { try { return await migrate(JSON.parse(raw)); } catch { /* recria abaixo */ } }
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch { /* sem storage: seed */ }
+  if (raw) {
+    try {
+      const db = await migrateDb(JSON.parse(raw));
+      saveDb(db); // regrava ja saneado/migrado
+      return db;
+    } catch { /* dado irrecuperavel: recria a demonstracao abaixo */ }
+  }
   const db = await seedDemo();
   saveDb(db);
-
   return db;
 }
 
 export function saveDb(db) {
-  localStorage.setItem(KEY, JSON.stringify(db));
+  // Cota cheia (fotos grandes) ou storage bloqueado nao pode derrubar a
+  // pagina: a demonstracao segue em memoria nesta visita.
+  try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
+  catch { return false; }
 }

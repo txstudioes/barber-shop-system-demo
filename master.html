@@ -6,7 +6,7 @@
 <title>Kora Master · Painel do CEO</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261215o">
+<link rel="stylesheet" href="css/style.css?v=20261215p">
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
   .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
@@ -247,18 +247,24 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261215o';
-import { loadDb, saveDb } from './js/store.js?v=20261215o';
+} from './js/core.js?v=20261215p';
+import { loadDb, saveDb } from './js/store.js?v=20261215p';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261215o';
-import { mountCaptcha } from './js/captcha.js?v=20261215o';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261215o';
+} from './js/real.js?v=20261215p';
+import { mountCaptcha } from './js/captcha.js?v=20261215p';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261215p';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
-} from './js/supabase.js?v=20261215o';
-import { applyCleanUrl } from './js/routes.js?v=20261215o';
+  parseRecoveryReturn,
+} from './js/supabase.js?v=20261215p';
+import { applyCleanUrl } from './js/routes.js?v=20261215p';
+// Link de recuperacao que cair no Master vai para a entrada, onde a
+// senha nova e criada, sem perder hash/query do Auth.
+if (parseRecoveryReturn(location.search, location.hash)) {
+  location.replace(`./${location.search || ''}${location.hash || ''}`);
+}
 applyCleanUrl('painel');
 
 const $ = id => document.getElementById(id);

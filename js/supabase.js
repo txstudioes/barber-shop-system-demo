@@ -381,11 +381,50 @@ export async function requestPasswordReset(email, captchaToken = '') {
   return true;
 }
 
-// Ao voltar pelo link do e-mail, o Auth entrega a sessao de recuperacao
-// no fragmento da URL (#access_token=...&type=recovery). So aceita esse
-// tipo; link vencido ou adulterado nao abre a tela de senha nova.
+// Ao voltar pelo link do e-mail, o Auth pode entregar a recuperacao de
+// tres jeitos conforme template/fluxo: sessao no fragmento
+// (#access_token=...&type=recovery), token_hash na query
+// (?token_hash=...&type=recovery) ou codigo PKCE (?code=...). Erro do
+// link tambem volta em hash/query (error_code=otp_expired etc.).
+// A tela precisa reconhecer todos: antes, so o fragmento era lido e
+// qualquer outro retorno caia na tela de entrar sem aviso.
+function recoveryParams(search = '', hash = '') {
+  const merged = new URLSearchParams();
+  for (const raw of [search, hash]) {
+    const clean = String(raw || '').replace(/^[?#]/, '').replace(/^\//, '');
+    for (const [k, v] of new URLSearchParams(clean)) {
+      if (!merged.has(k)) merged.set(k, v);
+    }
+  }
+  return merged;
+}
+
+export function parseRecoveryReturn(search = '', hash = '') {
+  const params = recoveryParams(search, hash);
+  const error = params.get('error_code') || params.get('error') || '';
+  if (error) {
+    return {
+      kind: 'error',
+      error,
+      message: 'Este link de recuperação venceu ou já foi usado. '
+        + 'Peça um novo em “Esqueci minha senha”.',
+    };
+  }
+  const session = parseRecoverySession(hash)
+    || parseRecoverySession(search ? `#${String(search).replace(/^\?/, '')}` : '');
+  if (session) return { kind: 'session', session };
+  const tokenHash = params.get('token_hash') || '';
+  if (tokenHash && params.get('type') === 'recovery') {
+    return { kind: 'token_hash', tokenHash };
+  }
+  const code = params.get('code') || '';
+  if (code) return { kind: 'code', code };
+  return null;
+}
+
 export function parseRecoverySession(hash) {
-  const params = new URLSearchParams(String(hash || '').replace(/^#/, ''));
+  const params = new URLSearchParams(
+    String(hash || '').replace(/^#/, '').replace(/^\//, ''));
   if (params.get('type') !== 'recovery') return null;
   const accessToken = params.get('access_token') || '';
   if (!accessToken) return null;
@@ -396,6 +435,45 @@ export function parseRecoverySession(hash) {
       + (Number(params.get('expires_in')) || 3600),
     user: null,
   };
+}
+
+// Transforma o retorno do link em sessao de recuperacao. token_hash e
+// conferido no Auth; codigo PKCE so troca com o verificador guardado
+// no mesmo navegador que pediu o link.
+export async function resolveRecoverySession(search = '', hash = '',
+  store = null) {
+  const ret = parseRecoveryReturn(search, hash);
+  if (!ret) return null;
+  if (ret.kind === 'error') throw new SupabaseError(ret.message);
+  if (ret.kind === 'session') return ret.session;
+  if (ret.kind === 'token_hash') {
+    const data = await authFetch('verify', {
+      type: 'recovery', token_hash: ret.tokenHash,
+    });
+    const session = normalizeSession(data);
+    if (!session) throw new SupabaseError(
+      'Este link de recuperação venceu ou já foi usado. '
+      + 'Peça um novo em “Esqueci minha senha”.');
+    return session;
+  }
+  let verifier = '';
+  try {
+    verifier = (store || globalThis.sessionStorage)
+      ?.getItem('kora-pkce-code-verifier') || '';
+  } catch { verifier = ''; }
+  if (!verifier) throw new SupabaseError(
+    'Este link precisa ser aberto no mesmo navegador que pediu a '
+    + 'recuperação. Peça um novo link aqui e abra o e-mail neste aparelho.');
+  const data = await authFetch('token?grant_type=pkce', {
+    auth_code: ret.code, code_verifier: verifier,
+  });
+  const session = normalizeSession(data);
+  if (!session) throw new SupabaseError(
+    'Este link de recuperação venceu ou já foi usado. '
+    + 'Peça um novo em “Esqueci minha senha”.');
+  try { (store || globalThis.sessionStorage)
+    ?.removeItem('kora-pkce-code-verifier'); } catch {}
+  return session;
 }
 
 export function validateNewPassword(next, confirm) {

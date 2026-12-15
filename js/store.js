@@ -10,7 +10,9 @@ import {
   DEMO_PROMO_CODES, normalizePromoCode, DEFAULT_MONTHLY_CENTS,
   normalizeMonthlyCents, TX_DEMO_EMAIL, TX_DEMO_PASSWORD, txStudioShop,
   TX_SERVICES, TX_HOURS, TX_BRAND_COLOR,
-} from './core.js?v=20261214aa';
+  MARCOS_DEMO_EMAIL, MARCOS_DEMO_PASSWORD, marcosBarbeariaShop,
+  MARCOS_SERVICES, MARCOS_HOURS, MARCOS_BRAND_COLOR,
+} from './core.js?v=20261215a';
 
 const KEY = 'kora-demo-v2';
 
@@ -221,7 +223,8 @@ export async function migrateDb(db) {
     // demonstracao antiga (ficticia) ganha a data da migracao; empresa
     // criada pelo master ja nasce com a data real.
     if (!shop.createdAt && (String(shop.id).startsWith('shop_demo')
-      || shop.id === 'shop_bhrisa' || shop.id === 'shop_tx_studio')) {
+      || shop.id === 'shop_bhrisa' || shop.id === 'shop_tx_studio'
+      || shop.id === 'shop_marcos_barbearia')) {
       shop.createdAt = new Date().toISOString();
     }
     // Remodelacao 14/12/2026: campos da vitrine editavel pelo dono.
@@ -250,7 +253,9 @@ export async function migrateDb(db) {
       shop.brandColor = (shop.slug === 'bhrisa' || shop.id === 'shop_bhrisa')
         ? BHRISA_BRAND_COLOR
         : (shop.slug === 'tx-studio' || shop.id === 'shop_tx_studio')
-          ? TX_BRAND_COLOR : DEFAULT_BRAND_COLOR;
+          ? TX_BRAND_COLOR
+          : (shop.slug === 'marcos-barbearia' || shop.id === 'shop_marcos_barbearia')
+            ? MARCOS_BRAND_COLOR : DEFAULT_BRAND_COLOR;
     }
     // Fontes da vitrine (14/12/2026): empresa antiga ganha a fonte atual
     // da Kora em titulos e textos, com "mesma fonte em tudo" ligado.
@@ -392,6 +397,34 @@ export async function migrateDb(db) {
     shopTx.mode = 'agenda';
     shopTx.active = true;
     shopTx.subscription = permanentSubscription('Empresa da casa (permanente)');
+  }
+  // Marcos Barbearia dentro da Kora (teste, 15/12/2026): garante a
+  // empresa em navegadores que ja tem dados salvos, sem apagar nada e
+  // sem tocar no sistema atual do Marcos. Servicos/profissional/
+  // horarios so nascem junto com a empresa; depois, escolha do dono
+  // (inclusive excluir) nunca e sobrescrita.
+  let ownerMarcos = db.users.find(u => u.email === MARCOS_DEMO_EMAIL);
+  if (!ownerMarcos) {
+    const saltMarcos = 'salt_demo_marcos';
+    ownerMarcos = {
+      id: 'usr_demo_marcos', email: MARCOS_DEMO_EMAIL, role: 'owner',
+      salt: saltMarcos, passwordHash: await hashPassword(MARCOS_DEMO_PASSWORD, saltMarcos),
+    };
+    db.users.push(ownerMarcos);
+  }
+  let shopMarcos = db.shops.find(s => s.slug === 'marcos-barbearia');
+  if (!shopMarcos) {
+    shopMarcos = marcosBarbeariaShop(ownerMarcos.id);
+    db.shops.push(shopMarcos);
+    addIfMissing(db.barbers, { id: 'barb_marcos', shopId: shopMarcos.id, name: 'Marcos', active: true });
+    for (const service of MARCOS_SERVICES) addIfMissing(db.services, { ...service, shopId: shopMarcos.id });
+    for (const h of MARCOS_HOURS) db.hours.push({ ...h, shopId: shopMarcos.id });
+  } else {
+    // Teste permanente: garante modo agenda e assinatura permanente
+    // R$ 0, preservando o que o dono ja tiver editado na vitrine.
+    shopMarcos.mode = 'agenda';
+    shopMarcos.active = true;
+    shopMarcos.subscription = permanentSubscription('Teste (permanente)');
   }
   // Codigos promocionais demo (ficticios, etiquetados): so nas empresas
   // de demonstracao que ja existem, nunca na BHRISA (empresa real).

@@ -352,6 +352,59 @@ export function txStudioShop(ownerId) {
   };
 }
 
+// ---------- Marcos Barbearia dentro da Kora (teste, 15/12/2026) ----------
+// Decisao do Lucas: subir a barbearia do Marcos tambem, igual a BHRISA e
+// a TX Studio, so como TESTE em paralelo. O sistema atual do Marcos
+// (site/painel dele) NAO e tocado. Dados reais do site dele: nome certo
+// Marcos Barbearia (Marcos Vinicius, "Pitu", Maringa, Serra/ES), os 7
+// servicos com as duracoes reais, todos "Consultar valor" porque ele
+// nao quis preco no site (preco e confirmacao direto no WhatsApp dele),
+// WhatsApp e Instagram publicos ja usados no site dele e cor dourada da
+// identidade dele. Horarios: ele ainda nao configurou os dele, entao os
+// daqui sao de DEMONSTRACAO, etiquetados na vitrine, nao o horario real.
+// Login abaixo e FICTICIO de demonstracao; na versao com banco, conta
+// real do Marcos com senha definida por ele.
+export const MARCOS_SHOP_ID = 'shop_marcos_barbearia';
+export const MARCOS_DEMO_EMAIL = 'marcos@marcosbarbearia.demo';
+export const MARCOS_DEMO_PASSWORD = 'marcos-kora-742';
+export const MARCOS_BRAND_COLOR = '#C9A227';
+export const MARCOS_SERVICES = [
+  { id: 'serv_marcos_cabelo', shopId: MARCOS_SHOP_ID, name: 'Cabelo', durationMin: 40, priceLabel: 'Consultar valor', active: true, description: 'Só o corte, avulso: degradê, social ou o estilo que você pedir, com acabamento caprichado.' },
+  { id: 'serv_marcos_barba', shopId: MARCOS_SHOP_ID, name: 'Barba', durationMin: 30, priceLabel: 'Consultar valor', active: true, description: 'Só a barba, avulsa: alinhamento, desenho e acabamento para deixar o rosto no ponto.' },
+  { id: 'serv_marcos_sobrancelha', shopId: MARCOS_SHOP_ID, name: 'Sobrancelha', durationMin: 20, priceLabel: 'Consultar valor', active: true, description: 'Só a sobrancelha, avulsa: design e alinhamento para valorizar o olhar.' },
+  { id: 'serv_marcos_cabelo_barba', shopId: MARCOS_SHOP_ID, name: 'Cabelo + Barba', durationMin: 70, priceLabel: 'Consultar valor', active: true, description: 'Corte e barba no mesmo atendimento: o combo clássico da casa.' },
+  { id: 'serv_marcos_cabelo_sobrancelha', shopId: MARCOS_SHOP_ID, name: 'Cabelo + Sobrancelha', durationMin: 60, priceLabel: 'Consultar valor', active: true, description: 'Corte + design de sobrancelha para sair renovado.' },
+  { id: 'serv_marcos_barba_sobrancelha', shopId: MARCOS_SHOP_ID, name: 'Barba + Sobrancelha', durationMin: 50, priceLabel: 'Consultar valor', active: true, description: 'Barba alinhada e design de sobrancelha no mesmo atendimento.' },
+  { id: 'serv_marcos_pacote', shopId: MARCOS_SHOP_ID, name: 'Pacote completo', durationMin: 85, priceLabel: 'Consultar valor', active: true, description: 'Cabelo, barba e sobrancelha: o pacote completo da casa.' },
+];
+// Horarios de DEMONSTRACAO (o Marcos ainda nao configurou os dele):
+// seg-sab 9h-19h, domingo fechado. Nao apresentar como horario real.
+export const MARCOS_HOURS = [0, 1, 2, 3, 4, 5, 6].map(d => ({
+  shopId: MARCOS_SHOP_ID, weekday: d,
+  open: d === 0 ? null : '09:00',
+  close: d === 0 ? null : '19:00',
+}));
+export function marcosBarbeariaShop(ownerId) {
+  return {
+    id: MARCOS_SHOP_ID, name: 'Marcos Barbearia', slug: 'marcos-barbearia', mode: 'agenda',
+    brandColor: MARCOS_BRAND_COLOR,
+    headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
+    whatsapp: '5527981050591', active: true, createdAt: new Date().toISOString(),
+    subscription: permanentSubscription('Teste (permanente)'),
+    ownerId,
+    segment: 'Barbearia', city: 'Serra/ES', instagram: 'marcos_vinicius917',
+    coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [],
+    logoImage: '',
+    description: 'Barbearia do Marcos Vinícius, o Pitu, em Maringá, Serra/ES. Cabelo, barba e sobrancelha, feito com calma e capricho. Página de teste na Kora: os horários aqui são de demonstração, confirme preço e horário no WhatsApp.',
+    promoTitle: '', promoText: '', heroTitle: 'Cabelo, barba e sobrancelha',
+    benefits: [
+      { title: 'Preço no WhatsApp', text: 'Valor e confirmação direto com o Marcos.' },
+      { title: 'Feito com calma e capricho', text: 'Atendimento com o Marcos Vinícius, o Pitu.' },
+    ],
+    units: [{ name: 'Marcos Barbearia · Maringá', address: 'Maringá, Serra/ES' }],
+  };
+}
+
 // Produtos opcionais das empresas de AGENDA de demonstracao (14/12/2026):
 // ficticios e etiquetados, so para o Lucas testar a oferta de produtos
 // antes de finalizar o agendamento. Empresa real so mostra produto que o
@@ -400,6 +453,8 @@ export async function seedDemo() {
   const ownerBhrisa = await mkUser(BHRISA_DEMO_EMAIL, BHRISA_DEMO_PASSWORD, 'owner');
   // TX Studio dentro da Kora (teste): conta ficticia de demonstracao.
   const ownerTx = await mkUser(TX_DEMO_EMAIL, TX_DEMO_PASSWORD, 'owner');
+  // Marcos Barbearia dentro da Kora (teste): conta ficticia de demonstracao.
+  const ownerMarcos = await mkUser(MARCOS_DEMO_EMAIL, MARCOS_DEMO_PASSWORD, 'owner');
   // slug = link proprio da empresa para clientes (cliente.html?loja=<slug>).
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = {
@@ -435,9 +490,9 @@ export async function seedDemo() {
   }));
   return {
     demo: true,
-    users: [master, ownerA, ownerB, ownerRA, ownerBhrisa, ownerTx],
+    users: [master, ownerA, ownerB, ownerRA, ownerBhrisa, ownerTx, ownerMarcos],
     auditLog: [],
-    shops: [shopA, shopB, shopRA, bhrisaShop(ownerBhrisa.id), txStudioShop(ownerTx.id)],
+    shops: [shopA, shopB, shopRA, bhrisaShop(ownerBhrisa.id), txStudioShop(ownerTx.id), marcosBarbeariaShop(ownerMarcos.id)],
     barbers: [
       { id: 'barb_a1', shopId: shopA.id, name: 'Barbeiro Demo 1', active: true },
       { id: 'barb_a2', shopId: shopA.id, name: 'Barbeiro Demo 2', active: true },
@@ -445,6 +500,7 @@ export async function seedDemo() {
       { id: 'barb_ra1', shopId: shopRA.id, name: 'Profissional 1', active: true },
       { id: 'barb_ra2', shopId: shopRA.id, name: 'Profissional 2', active: true },
       { id: 'barb_tx_lucas', shopId: TX_SHOP_ID, name: 'Lucas', active: true },
+      { id: 'barb_marcos', shopId: MARCOS_SHOP_ID, name: 'Marcos', active: true },
     ],
     services: [
       { id: 'serv_a1', shopId: shopA.id, name: 'Corte (demonstração)', durationMin: 40, priceLabel: 'Consultar valor', active: true },
@@ -454,6 +510,7 @@ export async function seedDemo() {
       { id: 'serv_ra2', shopId: shopRA.id, name: 'Barba (demonstração)', durationMin: 30, priceLabel: 'Consultar valor', active: true },
       { id: 'serv_ra3', shopId: shopRA.id, name: 'Corte + Barba (demonstração)', durationMin: 70, priceLabel: 'Consultar valor', active: true },
       ...TX_SERVICES.map(x => ({ ...x })),
+      ...MARCOS_SERVICES.map(x => ({ ...x })),
     ],
     products: [...BHRISA_PRODUCTS.map(p => ({ ...p })),
       ...DEMO_BOOKING_PRODUCTS.map(p => ({ ...p }))],
@@ -463,6 +520,7 @@ export async function seedDemo() {
       ...hours().map(h => ({ ...h, shopId: shopB.id })),
       ...hours().map(h => ({ ...h, shopId: shopRA.id })),
       ...TX_HOURS.map(h => ({ ...h })),
+      ...MARCOS_HOURS.map(h => ({ ...h })),
     ],
     blocks: [],
     clients: [

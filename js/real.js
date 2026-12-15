@@ -16,6 +16,9 @@ import {
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
 export const REAL_CUSTOMER_TOKEN = 'kora-real-customer';
+// Empresa escolhida no Master para abrir no painel do dono (so vale
+// se o Master tambem for o dono dela; conferido no banco abaixo).
+export const MASTER_OPEN_SHOP_KEY = 'kora-master-open-shop';
 
 const arr = v => (Array.isArray(v) ? v : []);
 const str = v => (typeof v === 'string' ? v : '');
@@ -349,18 +352,26 @@ export async function realCompanyLogin(email, password) {
   return { role, session };
 }
 
+// Painel do dono. Dono comum abre a propria empresa. O Master que
+// tambem e dono de uma empresa (Lucas e dono da Kora e da TX Studio)
+// abre o painel dela com a mesma sessao, sem senha de novo: a busca e
+// sempre por owner_id = conta logada, entao empresa de outro dono
+// (BHRISA) nunca abre aqui, nem mexendo no navegador.
 export async function loadRealOwner() {
   const session = await ensureSession(COMPANY_SESSION_KEY);
   if (!session) return null;
   const role = await myProfile(session);
-  if (role === 'master') return { role, session, db: null };
-  if (role !== 'owner') return null;
+  if (role !== 'owner' && role !== 'master') return null;
   const shops = await selectRows('shops',
-    `select=*&owner_id=eq.${session.user.id}`, session);
+    `select=*&owner_id=eq.${session.user.id}&order=created_at.asc`, session);
   if (!shops.length) {
+    if (role === 'master') return { role, session, db: null, viaMaster: true };
     throw new Error('Conta sem empresa vinculada. Fale com a Kora.');
   }
-  const shop = shopFromRow(shops[0]);
+  let wanted = '';
+  try { wanted = sessionStorage.getItem(MASTER_OPEN_SHOP_KEY) || ''; } catch {}
+  const row = shops.find(r => r.slug === wanted || r.id === wanted) || shops[0];
+  const shop = shopFromRow(row);
   const db = emptyDb();
   db.users = [{ id: session.user.id, email: session.user.email, role: 'owner' }];
   db.shops = [shop];
@@ -369,7 +380,7 @@ export async function loadRealOwner() {
     role: 'owner', expiresAt: Date.now() + 8 * 60 * 60 * 1000,
   }];
   await loadShopData(db, session, [shop.id]);
-  return { role, session, db, shop };
+  return { role, session, db, shop, viaMaster: role === 'master' };
 }
 
 export async function loadRealMaster() {

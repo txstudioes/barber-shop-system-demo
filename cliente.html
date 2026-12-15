@@ -13,7 +13,7 @@
 <meta property="og:description" content="Agende seu horário online.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<link rel="stylesheet" href="css/style.css?v=20261214s">
+<link rel="stylesheet" href="css/style.css?v=20261214t">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -76,8 +76,8 @@ import {
   registerCustomer, loginCustomer, customerProfile, customerAppointments,
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
-} from './js/core.js?v=20261214s';
-import { loadDb, saveDb } from './js/store.js?v=20261214s';
+} from './js/core.js?v=20261214t';
+import { loadDb, saveDb } from './js/store.js?v=20261214t';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -554,7 +554,11 @@ if (pub.mode === 'catalogo') {
       if (e.target.closest('[data-related-add]')) return;
       openDetail(el.dataset.related);
     });
-    $('detailBody').querySelectorAll('[data-related-add]').forEach(el => el.onclick = () => {
+    $('detailBody').querySelectorAll('[data-related-add]').forEach(el => el.onclick = e => {
+      // Adicionar direto, sem abrir o produto recomendado: o clique no
+      // botao nunca sobe para o cartao (pedido do Lucas).
+      e.preventDefault();
+      e.stopPropagation();
       const r = pub.products.find(x => x.id === el.dataset.relatedAdd);
       if (!r || !r.available) return;
       addToCart(r.id, r.sizes[0] || '', 1);
@@ -566,7 +570,11 @@ if (pub.mode === 'catalogo') {
     const list = pub.products.filter(p => !activeCategory || p.category === activeCategory);
     $('productGrid').innerHTML = list.length ? list.map(productCard).join('')
       : '<div class="empty"><strong>Nenhum produto nesta categoria</strong>Veja o catálogo completo.</div>';
-    $('productGrid').querySelectorAll('[data-add]').forEach(el => el.onclick = () => {
+    $('productGrid').querySelectorAll('[data-add]').forEach(el => el.onclick = e => {
+      // Adicionar direto, sem abrir o detalhe: o clique no botao nunca
+      // sobe para o cartao (pedido do Lucas). O resto do cartao abre.
+      e.preventDefault();
+      e.stopPropagation();
       const productId = el.dataset.add;
       const size = document.querySelector(`[data-size="${productId}"]`)?.value || '';
       // Adicionar NAO rola a pagina (pedido do Lucas): a pessoa fica

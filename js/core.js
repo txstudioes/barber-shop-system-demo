@@ -77,6 +77,76 @@ export function brandColorOf(shop) {
   return normalizeBrandColor(shop?.brandColor) || DEFAULT_BRAND_COLOR;
 }
 
+// ---------- Fontes da vitrine da empresa (14/12/2026) ----------
+// A dona/dono escolhe separadamente a fonte dos TITULOS e a dos TEXTOS
+// na aba Vitrine, ou marca "usar a mesma fonte em tudo" e as duas andam
+// juntas. Catalogo fechado de fontes bonitas e legiveis do Google Fonts
+// (mais a atual da Kora, do aparelho, como padrao): fonte fora do
+// catalogo e recusada na escrita e cai no padrao na leitura, sem CSS
+// livre nem injecao. A pagina do cliente carrega SO as fontes escolhidas
+// por aquela empresa (googleFontsUrl), nunca o catalogo inteiro.
+// Painel do dono e login continuam na fonte da Kora.
+export const DEFAULT_FONT_ID = 'kora';
+export const FONT_CATALOG = [
+  { id: 'kora', name: 'Kora (atual)', style: 'Moderna do aparelho', family: null,
+    stack: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' },
+  { id: 'playfair-display', name: 'Playfair Display', style: 'Clássica elegante',
+    family: 'Playfair Display', stack: '"Playfair Display", Georgia, serif' },
+  { id: 'cormorant-garamond', name: 'Cormorant Garamond', style: 'Delicada e elegante',
+    family: 'Cormorant Garamond', stack: '"Cormorant Garamond", Georgia, serif' },
+  { id: 'lora', name: 'Lora', style: 'Editorial clássica',
+    family: 'Lora', stack: '"Lora", Georgia, serif' },
+  { id: 'fraunces', name: 'Fraunces', style: 'Editorial moderna',
+    family: 'Fraunces', stack: '"Fraunces", Georgia, serif' },
+  { id: 'montserrat', name: 'Montserrat', style: 'Moderna limpa',
+    family: 'Montserrat', stack: '"Montserrat", system-ui, sans-serif' },
+  { id: 'poppins', name: 'Poppins', style: 'Moderna geométrica',
+    family: 'Poppins', stack: '"Poppins", system-ui, sans-serif' },
+  { id: 'inter', name: 'Inter', style: 'Moderna e muito legível',
+    family: 'Inter', stack: '"Inter", system-ui, sans-serif' },
+  { id: 'dm-sans', name: 'DM Sans', style: 'Limpa e amigável',
+    family: 'DM Sans', stack: '"DM Sans", system-ui, sans-serif' },
+  { id: 'oswald', name: 'Oswald', style: 'Forte esportiva',
+    family: 'Oswald', stack: '"Oswald", "Arial Narrow", sans-serif' },
+  { id: 'quicksand', name: 'Quicksand', style: 'Delicada arredondada',
+    family: 'Quicksand', stack: '"Quicksand", system-ui, sans-serif' },
+  { id: 'nunito', name: 'Nunito', style: 'Arredondada amigável',
+    family: 'Nunito', stack: '"Nunito", system-ui, sans-serif' },
+];
+
+export function normalizeFontId(value) {
+  const id = String(value ?? '').trim().toLowerCase();
+  return FONT_CATALOG.some(f => f.id === id) ? id : null;
+}
+
+export function fontById(id) {
+  return FONT_CATALOG.find(f => f.id === normalizeFontId(id))
+    || FONT_CATALOG.find(f => f.id === DEFAULT_FONT_ID);
+}
+
+// Fontes efetivas da empresa: invalida/ausente cai na Kora; com
+// "mesma fonte em tudo" ligado, texto acompanha o titulo sempre.
+export function fontsOf(shop) {
+  const headingFont = normalizeFontId(shop?.headingFont) || DEFAULT_FONT_ID;
+  const sameFont = shop?.sameFont === true;
+  const bodyFont = sameFont
+    ? headingFont
+    : (normalizeFontId(shop?.bodyFont) || DEFAULT_FONT_ID);
+  return { headingFont, bodyFont, sameFont };
+}
+
+// URL do Google Fonts so com as fontes pedidas (sem repetir, sem a Kora
+// do aparelho). Nada para carregar = null, pagina nao pede fonte nenhuma.
+export function googleFontsUrl(fontIds) {
+  const families = [...new Set((Array.isArray(fontIds) ? fontIds : [])
+    .map(id => fontById(id).family).filter(Boolean))];
+  if (!families.length) return null;
+  const query = families
+    .map(name => `family=${name.replace(/ /g, '+')}:wght@400;600;700;800`)
+    .join('&');
+  return `https://fonts.googleapis.com/css2?${query}&display=swap`;
+}
+
 // ---------- Assinatura da empresa na Kora ----------
 // Empresa NAO se cadastra sozinha: a conta nasce so pelo Kora Master, ao
 // fechar a assinatura. Status possiveis: ativa, teste (com fim), atrasada
@@ -192,6 +262,7 @@ export function bhrisaShop(ownerId) {
   return {
     id: BHRISA_SHOP_ID, name: 'BHRISA', slug: 'bhrisa', mode: 'catalogo',
     brandColor: BHRISA_BRAND_COLOR,
+    headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     whatsapp: '5584999792465', active: true,
     subscription: permanentSubscription(),
     ownerId,
@@ -244,7 +315,7 @@ export async function seedDemo() {
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = {
     id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerA.id,
-    segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
+    segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Barbearia de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
     benefits: DEMO_BENEFITS.map(b => ({ ...b })),
@@ -252,7 +323,7 @@ export async function seedDemo() {
   };
   const shopB = {
     id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerB.id,
-    segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
+    segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Salão de beleza de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
     benefits: DEMO_BENEFITS.map(b => ({ ...b })),
@@ -260,7 +331,7 @@ export async function seedDemo() {
   };
   const shopRA = {
     id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerRA.id,
-    segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
+    segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
     promoTitle: '', promoText: '', heroTitle: '',
     benefits: DEMO_BENEFITS.map(b => ({ ...b })),
@@ -707,6 +778,7 @@ export function vitrineOf(shop) {
     benefits: sanitizeBenefits(shop.benefits, { lenient: true }),
     instagram: shop.instagram || '',
     brandColor: brandColorOf(shop),
+    ...fontsOf(shop),
     coverImage: shop.coverImage || '',
     // Carrossel e opcao da empresa, desligado por padrao: so aparece na
     // vitrine se a dona/dono ativar E tiver banners (ver publicShop).
@@ -824,6 +896,7 @@ export function adminUpdateShop(db, token, fields = {}) {
   const shop = db.shops.find(x => x.id === s.shopId);
   if (!shop) throw new Error('NAO_ENCONTRADO');
   const { name, slug, whatsapp, instagram, coverImage, logoImage, units, benefits, mode, brandColor,
+    headingFont, bodyFont, sameFont,
     carouselEnabled, carouselPosition, banners } = fields;
   // Valida o carrossel antes de mexer em qualquer campo: limite de
   // banners e imagem invalida recusam a escrita inteira, sem gravar
@@ -832,6 +905,15 @@ export function adminUpdateShop(db, token, fields = {}) {
   const cleanPosition = carouselPosition !== undefined
     ? normalizeCarouselPosition(carouselPosition) : undefined;
   if (carouselPosition !== undefined && !cleanPosition) throw new Error('POSICAO_INVALIDA');
+  // Fontes validadas antes de mexer em qualquer campo: fora do catalogo
+  // recusa a escrita inteira, sem gravar metade da vitrine. Vazio volta
+  // para a fonte atual da Kora.
+  const cleanFont = value => (String(value ?? '').trim() === ''
+    ? DEFAULT_FONT_ID : normalizeFontId(value));
+  const cleanHeadingFont = headingFont !== undefined ? cleanFont(headingFont) : undefined;
+  const cleanBodyFont = bodyFont !== undefined ? cleanFont(bodyFont) : undefined;
+  if ((headingFont !== undefined && !cleanHeadingFont)
+    || (bodyFont !== undefined && !cleanBodyFont)) throw new Error('FONTE_INVALIDA');
   if (mode !== undefined) {
     if (!SHOP_MODES.includes(mode)) throw new Error('MODO_INVALIDO');
     shop.mode = mode;
@@ -875,6 +957,11 @@ export function adminUpdateShop(db, token, fields = {}) {
     if (!color) throw new Error('COR_INVALIDA');
     shop.brandColor = color;
   }
+  if (cleanHeadingFont !== undefined) shop.headingFont = cleanHeadingFont;
+  if (cleanBodyFont !== undefined) shop.bodyFont = cleanBodyFont;
+  if (sameFont !== undefined) shop.sameFont = sameFont === true;
+  // Mesma fonte em tudo: o texto acompanha o titulo na hora de gravar.
+  if (shop.sameFont === true) shop.bodyFont = fontsOf(shop).headingFont;
   if (carouselEnabled !== undefined) shop.carouselEnabled = carouselEnabled === true;
   if (cleanPosition !== undefined) shop.carouselPosition = cleanPosition;
   if (cleanBanners !== undefined) shop.banners = cleanBanners;
@@ -1022,7 +1109,7 @@ export async function masterCreateShop(db, token, {
     active: subscription.status === 'permanente' || !['bloqueada', 'cancelada'].includes(subscription.status),
     mode, subscription, ownerId: owner.id,
     segment: String(segment).trim().slice(0, 60), city: String(city).trim().slice(0, 80),
-    instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
+    instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: '', promoTitle: '', promoText: '', heroTitle: '',
     benefits: DEMO_BENEFITS.map(b => ({ ...b })), units: [],
   };
@@ -1164,58 +1251,139 @@ const SCHEMA_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Fr
 
 export function buildSeo(pub, pageUrl = '') {
   const catalog = pub.mode === 'catalogo';
-  const serviceNames = (pub.services || []).map(s => s.name.replace(/\s*\(demonstração\)\s*/gi, '').trim());
-  const productNames = (pub.products || []).filter(p => p.available).map(p => p.name);
+  const cleanName = value => String(value || '')
+    .replace(/\s*\(demonstração\)\s*/gi, '').trim();
+  const serviceNames = (pub.services || []).map(s => cleanName(s.name)).filter(Boolean);
+  const products = (pub.products || []).filter(p => p?.name);
+  const productNames = products.filter(p => p.available).map(p => p.name);
   const mainService = catalog ? 'Catálogo' : (serviceNames[0] || 'Agendamento online');
   const place = pub.city ? ` em ${pub.city}` : '';
-  const title = `${pub.name} | ${mainService}${place}`;
-  const baseDesc = pub.description
+  // Titulo unico e contido: nome + oferta principal + cidade. Se ficar
+  // longo demais para a busca, corta a oferta, nunca o nome da empresa.
+  let title = `${pub.name} | ${mainService}${place}`;
+  if (title.length > 65) title = `${pub.name} | ${catalog ? 'Catálogo' : 'Agendamento'}${place}`;
+  if (title.length > 65) title = `${pub.name}${place}`;
+  const baseDesc = String(pub.description || '').replace(/\s+/g, ' ').trim()
     || `${pub.name}: ${(catalog ? productNames : serviceNames).slice(0, 3).join(', ')
       || (catalog ? 'produtos da loja' : 'serviços com horário marcado')}${place}.`;
-  let description = `${baseDesc.replace(/\s+/g, ' ').trim()} ${catalog
+  let description = `${baseDesc} ${catalog
     ? 'Veja os produtos e peça pelo WhatsApp.' : 'Agende seu horário online.'}`;
-  if (description.length > 160) description = `${description.slice(0, 157).trimEnd()}...`;
-  const image = /^https:\/\//i.test(pub.coverImage || '') ? pub.coverImage : '';
+  if (description.length > 160) {
+    // Corta em fronteira de palavra: descricao cortada no meio da
+    // palavra passa impressao de pagina quebrada na busca.
+    description = `${description.slice(0, 157).replace(/\s+\S*$/, '').trimEnd()}...`;
+  }
+  // Canonical limpo: so o link da empresa (loja=<slug>), sem parametro
+  // de cache, campanha ou ancora. Cada empresa tem uma URL canonica so.
+  let canonical = '';
+  try {
+    const url = new URL(String(pageUrl || ''));
+    canonical = `${url.origin}${url.pathname}${pub.slug
+      ? `?loja=${encodeURIComponent(pub.slug)}` : ''}`;
+  } catch { canonical = ''; }
+  const httpsImage = value => (/^https:\/\//i.test(value || '') ? value : '');
+  // Imagem de compartilhamento: capa; sem capa, logo, banner ativo ou
+  // primeira foto de produto disponivel. Sempre imagem real da empresa.
+  const image = httpsImage(pub.coverImage) || httpsImage(pub.logoImage)
+    || httpsImage((pub.banners || [])[0]?.image)
+    || httpsImage(products.find(p => p.available && httpsImage(p.photoUrl))?.photoUrl)
+    || httpsImage(products.find(p => httpsImage(p.photoUrl))?.photoUrl);
   const schemaType = SCHEMA_TYPE_BY_SEGMENT.find(([re]) => re.test(pub.segment || ''))?.[1] || 'LocalBusiness';
+  const businessId = canonical ? `${canonical}#business` : undefined;
+  // Cidade "Natal/RN" vira localidade + UF; sem UF, so localidade.
+  const [locality, region] = String(pub.city || '').split('/').map(x => x.trim());
+  const street = pub.units?.find(u => u?.address)?.address || '';
+  const openingHoursSpecification = (pub.hours || [])
+    .filter(h => Number.isInteger(h.weekday) && h.weekday >= 0 && h.weekday <= 6
+      && /^\d{2}:\d{2}$/.test(h.open || '') && /^\d{2}:\d{2}$/.test(h.close || ''))
+    .sort((a, b) => a.weekday - b.weekday)
+    .map(h => ({
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: SCHEMA_DAYS[h.weekday], opens: h.open, closes: h.close,
+    }));
+  const productOffers = products.map(p => ({
+    '@type': 'Offer',
+    url: canonical ? `${canonical}#produtos` : undefined,
+    price: Number.isFinite(p.priceCents) ? (p.priceCents / 100).toFixed(2) : undefined,
+    priceCurrency: 'BRL',
+    availability: p.available
+      ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    seller: businessId ? { '@id': businessId } : undefined,
+    itemOffered: {
+      '@type': 'Product',
+      name: p.name,
+      description: String(p.description || '').replace(/\s+/g, ' ').trim().slice(0, 300) || undefined,
+      category: p.category || undefined,
+      image: [...new Set([p.photoUrl, ...(p.photos || [])].map(httpsImage).filter(Boolean))].slice(0, 5),
+      brand: { '@type': 'Brand', name: pub.name },
+    },
+  }));
+  const serviceOffers = (pub.services || []).map(service => {
+    const name = cleanName(service.name);
+    const cents = parsePriceLabelCents(service.priceLabel);
+    return {
+      '@type': 'Offer',
+      url: canonical ? `${canonical}#agendar` : undefined,
+      // Preco so quando o dono cadastrou valor fechado; "Consultar
+      // valor" nao vira numero inventado no schema.
+      price: cents !== null ? (cents / 100).toFixed(2) : undefined,
+      priceCurrency: cents !== null ? 'BRL' : undefined,
+      itemOffered: {
+        '@type': 'Service',
+        name,
+        serviceType: name,
+        provider: businessId ? { '@id': businessId } : undefined,
+        areaServed: locality || undefined,
+      },
+    };
+  }).filter(offer => offer.itemOffered.name);
   const schema = {
     '@context': 'https://schema.org',
     '@type': schemaType,
+    '@id': businessId,
     name: pub.name,
     description: baseDesc,
-    url: pageUrl || undefined,
+    url: canonical || undefined,
     image: image || undefined,
+    logo: httpsImage(pub.logoImage) || undefined,
+    slogan: pub.heroTitle || undefined,
     telephone: pub.whatsapp ? `+${pub.whatsapp.length <= 11 ? '55' : ''}${pub.whatsapp}` : undefined,
     sameAs: pub.instagram ? [`https://www.instagram.com/${pub.instagram}/`] : undefined,
-    address: pub.units?.[0]?.address
-      ? { '@type': 'PostalAddress', streetAddress: pub.units[0].address, addressLocality: pub.city || undefined }
+    address: (street || locality)
+      ? {
+          '@type': 'PostalAddress',
+          streetAddress: street || undefined,
+          addressLocality: locality || undefined,
+          addressRegion: region || undefined,
+          addressCountry: region ? 'BR' : undefined,
+        }
       : undefined,
-    openingHoursSpecification: (pub.hours || [])
-      .filter(h => h.open && h.close)
-      .map(h => ({
-        '@type': 'OpeningHoursSpecification',
-        dayOfWeek: SCHEMA_DAYS[h.weekday], opens: h.open, closes: h.close,
-      })),
-    makesOffer: catalog
-      ? (pub.products || []).filter(p => p.available).slice(0, 19).map(p => ({
-          '@type': 'Offer', price: (p.priceCents / 100).toFixed(2), priceCurrency: 'BRL',
-          availability: 'https://schema.org/InStock',
-          itemOffered: { '@type': 'Product', name: p.name },
-        }))
-      : serviceNames.map(name => ({
-          '@type': 'Offer', itemOffered: { '@type': 'Service', name },
-        })),
+    areaServed: locality || undefined,
+    openingHoursSpecification: openingHoursSpecification.length
+      ? openingHoursSpecification : undefined,
+    makesOffer: catalog ? productOffers : serviceOffers,
   };
   return {
     title,
     description,
-    canonical: pageUrl,
+    canonical,
+    robots: 'index, follow, max-image-preview:large, max-snippet:-1',
     og: {
       'og:title': title,
       'og:description': description,
       'og:type': 'website',
-      'og:url': pageUrl,
+      'og:site_name': pub.name,
+      'og:url': canonical,
       'og:image': image,
+      'og:image:alt': image ? `Foto de capa de ${pub.name}` : '',
       'og:locale': 'pt_BR',
+    },
+    twitter: {
+      'twitter:card': image ? 'summary_large_image' : 'summary',
+      'twitter:title': title,
+      'twitter:description': description,
+      'twitter:image': image,
+      'twitter:image:alt': image ? `Foto de capa de ${pub.name}` : '',
     },
     schema,
   };

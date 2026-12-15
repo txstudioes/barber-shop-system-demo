@@ -6,8 +6,8 @@ import {
   BHRISA_PRODUCTS, BHRISA_DEMO_EMAIL, BHRISA_DEMO_PASSWORD, bhrisaShop,
   permanentSubscription, DEFAULT_BRAND_COLOR, BHRISA_BRAND_COLOR,
   DEMO_BOOKING_PRODUCTS, BHRISA_BANNERS, normalizeBrandColor,
-  sanitizeBanners, SUBSCRIPTION_STATUSES,
-} from './core.js?v=20261214r';
+  sanitizeBanners, SUBSCRIPTION_STATUSES, DEFAULT_FONT_ID, normalizeFontId,
+} from './core.js?v=20261214u';
 
 const KEY = 'kora-demo-v2';
 
@@ -48,6 +48,9 @@ function sanitizeDb(db) {
       : undefined;
     s.banners = Array.isArray(s.banners) ? sanitizeBanners(s.banners, { lenient: true }) : undefined;
     s.brandColor = normalizeBrandColor(s.brandColor) || undefined;
+    s.headingFont = normalizeFontId(s.headingFont) || undefined;
+    s.bodyFont = normalizeFontId(s.bodyFont) || undefined;
+    if (typeof s.sameFont !== 'boolean') delete s.sameFont;
     if (isObj(s.subscription) && !SUBSCRIPTION_STATUSES.includes(s.subscription.status)) {
       delete s.subscription;
     }
@@ -137,6 +140,13 @@ export async function migrateDb(db) {
       shop.brandColor = (shop.slug === 'bhrisa' || shop.id === 'shop_bhrisa')
         ? BHRISA_BRAND_COLOR : DEFAULT_BRAND_COLOR;
     }
+    // Fontes da vitrine (14/12/2026): empresa antiga ganha a fonte atual
+    // da Kora em titulos e textos, com "mesma fonte em tudo" ligado.
+    // Escolha ja feita pela dona/dono nunca e sobrescrita.
+    if (!shop.headingFont) shop.headingFont = DEFAULT_FONT_ID;
+    if (!shop.bodyFont) shop.bodyFont = shop.sameFont === false ? DEFAULT_FONT_ID : shop.headingFont;
+    if (typeof shop.sameFont !== 'boolean') shop.sameFont = shop.headingFont === shop.bodyFont;
+    if (shop.sameFont) shop.bodyFont = shop.headingFont;
     // Vitrine premium 14/12/2026: beneficios editaveis. Empresa real
     // comeca vazia (nada inventado); a demonstracao ganha os exemplos
     // factuais do sistema, que o dono edita ou remove na aba Vitrine.
@@ -175,7 +185,7 @@ export async function migrateDb(db) {
     shopRA = {
       id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)',
       slug: 'barbearia-ra', whatsapp: '', active: true, subscription: demoSubscription(), ownerId: ownerRA.id,
-      segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR,
+      segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
       description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
       promoTitle: '', promoText: '', heroTitle: '',
       benefits: DEMO_BENEFITS.map(b => ({ ...b })),

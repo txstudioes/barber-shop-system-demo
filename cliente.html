@@ -15,7 +15,7 @@
 <meta property="og:locale" content="pt_BR">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="css/style.css?v=20261215d">
+<link rel="stylesheet" href="css/style.css?v=20261215f">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -81,17 +81,20 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
   fontById, googleFontsUrl, buildWhatsAppLink,
-} from './js/core.js?v=20261215d';
-import { loadDb, saveDb } from './js/store.js?v=20261215d';
+} from './js/core.js?v=20261215f';
+import { loadDb, saveDb } from './js/store.js?v=20261215f';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
-} from './js/real.js?v=20261215d';
+} from './js/real.js?v=20261215f';
+import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261215f';
 
 const $ = id => document.getElementById(id);
-const slug = new URLSearchParams(location.search).get('loja');
+const storedRoute = takeStoredRoute();
+const slug = new URLSearchParams(location.search).get('loja') || storedRoute?.slug || null;
+if (slug) applyCleanUrl(slug);
 // Empresa real no banco tem prioridade pelo slug; slug que so existe na
 // demonstracao cai para a demo etiquetada. Nunca mistura os dois.
 let realMode = false;
@@ -1304,7 +1307,7 @@ if (pub.mode === 'catalogo') {
   <footer class="site-footer">
     <div class="footer-bottom">
       <span>© ${new Date().getFullYear()} ${escapeHtml(pub.name)}. Todos os direitos reservados.</span>
-      <span class="footer-partnership">${footerPartnershipHtml()} · <a href="index.html">Entrada</a></span>
+      <span class="footer-partnership">${footerPartnershipHtml()} · <a href="./">Entrada</a></span>
     </div>
   </footer>
   ${showBlock('catalog') ? `<div class="product-modal hidden" id="productModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
@@ -1590,7 +1593,7 @@ $('page').innerHTML = `
     </div>
     <div class="footer-bottom">
       <span>© ${new Date().getFullYear()} ${escapeHtml(pub.name)}. Todos os direitos reservados.</span>
-      <span class="footer-partnership">${footerPartnershipHtml()} · <a href="index.html">Entrada</a></span>
+      <span class="footer-partnership">${footerPartnershipHtml()} · <a href="./">Entrada</a></span>
     </div>
   </footer>
   ${accountModalHtml()}

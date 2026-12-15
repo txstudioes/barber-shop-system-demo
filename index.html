@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora — Entrar</title>
 <meta name="description" content="Kora: agenda, vitrine e painel da sua empresa num lugar só. Entre com o e-mail e a senha da sua empresa.">
-<link rel="stylesheet" href="css/style.css?v=20261215d">
+<link rel="stylesheet" href="css/style.css?v=20261215f">
 </head>
 <body>
 <main class="split">
@@ -51,7 +51,7 @@
         assinatura. Demonstração separada, com dados fictícios:
         dono@demo-a.local / demo-a-123.</p>
 
-      <p class="split-master"><a href="master.html">Acesso Kora Master</a></p>
+      <p class="split-master"><a href="painel">Acesso Kora Master</a></p>
     </div>
   </section>
 </main>
@@ -91,10 +91,12 @@ window.__koraBootTimer = setTimeout(function () {
 }, 7000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261215d';
-import { loadDb, saveDb } from './js/store.js?v=20261215d';
-import { realCompanyLogin, loadRealOwner, friendlyError } from './js/real.js?v=20261215d';
-import { isDemoEmail } from './js/supabase.js?v=20261215d';
+import { login } from './js/core.js?v=20261215f';
+import { loadDb, saveDb } from './js/store.js?v=20261215f';
+import { realCompanyLogin, loadRealOwner, friendlyError } from './js/real.js?v=20261215f';
+import { isDemoEmail } from './js/supabase.js?v=20261215f';
+import { applyCleanUrl } from './js/routes.js?v=20261215f';
+applyCleanUrl('');
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -122,11 +124,11 @@ $('loginForm').onsubmit = async e => {
       if (!res.ok) { m.textContent = res.error; m.className = 'msg err'; return; }
       sessionStorage.setItem('bss-token', res.token);
       saveDb(db);
-      location.href = res.role === 'master' ? 'master.html' : 'admin.html';
+      location.href = res.role === 'master' ? 'painel' : 'empresa';
       return;
     }
     const { role } = await realCompanyLogin(email, $('password').value);
-    if (role === 'master') { location.href = 'master.html'; return; }
+    if (role === 'master') { location.href = 'painel'; return; }
     const owner = await loadRealOwner();
     if (!owner?.db) throw new Error('Conta sem empresa vinculada. Fale com a Kora.');
     const sub = owner.shop.subscription;
@@ -135,7 +137,7 @@ $('loginForm').onsubmit = async e => {
       m.className = 'msg err';
       return;
     }
-    location.href = 'admin.html';
+    location.href = 'empresa';
   } catch (err) {
     m.textContent = friendlyError(err);
     m.className = 'msg err';

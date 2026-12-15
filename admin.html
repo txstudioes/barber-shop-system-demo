@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261215d">
+<link rel="stylesheet" href="css/style.css?v=20261215f">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -24,7 +24,7 @@
       <p class="sub" style="margin-top:14px">Empresa real: e-mail e senha da
         assinatura. Demonstração separada: dono@demo-a.local / demo-a-123.</p>
     </div>
-    <p class="page-foot">Kora · <a href="index.html">Entrada</a></p>
+    <p class="page-foot">Kora · <a href="./">Entrada</a></p>
   </div>
 </div>
 
@@ -50,6 +50,7 @@
       <button data-tab="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Clientes</button>
       <button data-tab="hours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Horários</button>
       <button data-tab="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>Link do cliente</button>
+      <button data-tab="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Configurações</button>
     </nav>
     <div class="sidebar-foot">
       <span class="demo-pill" id="modePillSide">KORA REAL</span>
@@ -118,13 +119,15 @@ import {
   FONT_CATALOG, fontById, googleFontsUrl,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261215d';
-import { loadDb, saveDb } from './js/store.js?v=20261215d';
+} from './js/core.js?v=20261215f';
+import { loadDb, saveDb } from './js/store.js?v=20261215f';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
-  REAL_COMPANY_TOKEN, friendlyError,
-} from './js/real.js?v=20261215d';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215d';
+  REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword,
+} from './js/real.js?v=20261215f';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215f';
+import { applyCleanUrl } from './js/routes.js?v=20261215f';
+applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);
 // Modo real quando ha sessao de empresa no banco; senao, demonstracao
@@ -159,6 +162,7 @@ const AREAS = {
   clients: ['Clientes', 'Nome e telefone de quem agenda'],
   hours: ['Horários', 'Funcionamento da empresa'],
   link: ['Link do cliente', 'O endereço da sua vitrine'],
+  account: ['Configurações', 'Sua conta: e-mail, loja e senha'],
 };
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -235,12 +239,12 @@ $('loginBtn').onclick = async () => {
       token = res.token;
       sessionStorage.setItem('bss-token', token);
       persist();
-      if (res.role === 'master') { location.href = 'master.html'; return; }
+      if (res.role === 'master') { location.href = 'painel'; return; }
       enterPanel();
       return;
     }
     const { role } = await realCompanyLogin(email, $('password').value);
-    if (role === 'master') { location.href = 'master.html'; return; }
+    if (role === 'master') { location.href = 'painel'; return; }
     location.reload();
   } catch (err) {
     m.textContent = friendlyError(err);
@@ -257,7 +261,7 @@ $('logoutBtn').onclick = async () => {
   }
   token = null;
   sessionStorage.removeItem('bss-token');
-  location.href = 'index.html';
+  location.href = './';
 };
 
 document.querySelectorAll('#sideNav button').forEach(btn => btn.onclick = () => goTab(btn.dataset.tab));
@@ -1511,6 +1515,62 @@ function renderOrders(body) {
   });
 }
 
+// Configuracoes da conta: e-mail do dono, nome da loja e senha
+// mascarada, com Alterar senha de verdade no modo real. A senha real
+// nunca aparece na tela. Na demonstracao, nada finge troca real.
+function renderAccountSettings(body) {
+  const shop = adminShop(db, token);
+  const owner = (db.users || []).find(u => u.id === shop.ownerId)
+    || (db.users || []).find(u => u.role === 'owner');
+  const email = owner?.email || '';
+  body.innerHTML = '<section class="card" style="max-width:560px">'
+    + '<h2>Configurações da conta</h2>'
+    + (realMode ? '' : '<p class="sub">DEMONSTRAÇÃO: conta de treino, '
+      + 'a troca de senha aqui não muda nenhuma conta real.</p>')
+    + `<label>Nome da loja</label><input value="${escapeHtml(shop.name)}" readonly>`
+    + `<label>E-mail da conta</label><input value="${escapeHtml(email)}" readonly autocomplete="username">`
+    + '<label>Senha</label><input type="password" value="••••••••••" readonly '
+    + 'aria-label="Senha atual, oculta">'
+    + '<p class="sub" style="margin-top:10px">Primeiro acesso com a senha '
+    + 'inicial? Altere aqui para uma senha só sua.</p>'
+    + '<button id="openChangePassword">Alterar senha</button>'
+    + '<div id="changePasswordArea" class="hidden">'
+    + '<label>Senha atual</label><input id="pwCurrent" type="password" autocomplete="current-password">'
+    + '<label>Senha nova (pelo menos 10 caracteres)</label>'
+    + '<input id="pwNext" type="password" autocomplete="new-password">'
+    + '<label>Confirmar senha nova</label>'
+    + '<input id="pwConfirm" type="password" autocomplete="new-password">'
+    + '<button id="savePassword">Salvar nova senha</button></div>'
+    + '<div class="msg" id="accountMsg"></div></section>';
+  const msg = (text, ok) => {
+    const m = $('accountMsg');
+    m.textContent = text;
+    m.className = `msg ${ok ? 'ok' : 'err'}`;
+  };
+  $('openChangePassword').onclick = () => {
+    $('changePasswordArea').classList.toggle('hidden');
+    $('pwCurrent').focus();
+  };
+  $('savePassword').onclick = async () => {
+    if (!realMode) {
+      msg('DEMONSTRAÇÃO: nesta conta de treino a senha não é alterada de verdade. '
+        + 'Na conta real, a troca vale na hora.', false);
+      return;
+    }
+    const btn = $('savePassword');
+    btn.disabled = true;
+    try {
+      await realChangeOwnerPassword(
+        $('pwCurrent').value, $('pwNext').value, $('pwConfirm').value);
+      $('pwCurrent').value = ''; $('pwNext').value = ''; $('pwConfirm').value = '';
+      $('changePasswordArea').classList.add('hidden');
+      msg('Senha alterada! Da próxima vez, entre com a senha nova.', true);
+    } catch (err) {
+      msg(friendlyError(err), false);
+    } finally { btn.disabled = false; }
+  };
+}
+
 function render() {
   const body = $('tabBody');
   const [title, sub] = AREAS[currentTab] || AREAS.overview;
@@ -1548,6 +1608,7 @@ function render() {
 
     if (currentTab === 'promos') renderPromoCodes(body);
     if (currentTab === 'orders') renderOrders(body);
+    if (currentTab === 'account') renderAccountSettings(body);
 
     if (currentTab === 'services') {
       renderCrud(body, 'services', 'Serviços',

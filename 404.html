@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kora</title>
+<meta name="robots" content="noindex">
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    background:#0b0b0f;color:#f4f1fa;font-family:system-ui,sans-serif;text-align:center;padding:20px}
+  a{color:#a78bfa}
+</style>
+</head>
+<body>
+<main>
+  <h1>Kora</h1>
+  <p id="msg">Abrindo…</p>
+</main>
+<script>
+// Roteador de links limpos no GitHub Pages: /painel, /empresa e /<slug>
+// caem aqui (404), a rota fica guardada e a tela certa carrega; ela
+// devolve a URL limpa com history.replaceState. Autossuficiente de
+// proposito: import relativo quebraria em caminho aninhado. A mesma
+// regra vive testada em js/routes.js; mudou aqui, muda la.
+var ROUTE_KEY = 'kora-clean-route';
+var RESERVED = ['painel','empresa','entrar','master','admin','cliente','index','api','kora','loja','vitrine'];
+function resolveRoute(pathname, hostname) {
+  var base = '/';
+  if (/\.github\.io$/i.test(hostname)) {
+    var first = String(pathname).split('/').filter(Boolean)[0];
+    base = first ? '/' + first + '/' : '/';
+  }
+  var rest = String(pathname || '/');
+  if (base !== '/' && rest.indexOf(base) === 0) rest = rest.slice(base.length);
+  rest = rest.replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (!rest || rest === 'index.html' || rest === 'entrar') return {screen:'index.html', clean:'', base:base};
+  if (rest === 'painel' || rest === 'master.html') return {screen:'master.html', clean:'painel', base:base};
+  if (rest === 'empresa' || rest === 'admin.html') return {screen:'admin.html', clean:'empresa', base:base};
+  if (rest === 'cliente.html') return {screen:'cliente.html', clean:null, base:base};
+  if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(rest) && RESERVED.indexOf(rest) === -1) {
+    return {screen:'cliente.html', clean:rest, slug:rest, base:base};
+  }
+  return null;
+}
+var route = resolveRoute(location.pathname, location.hostname);
+if (route) {
+  try {
+    sessionStorage.setItem(ROUTE_KEY, JSON.stringify({
+      screen: route.screen, clean: route.clean, slug: route.slug || null,
+    }));
+  } catch {}
+  var base = route.base || '/';
+  location.replace(`${base}${route.screen}${location.hash || ''}`);
+} else {
+  document.getElementById('msg').innerHTML =
+    'Página não encontrada. <a href="/">Ir para a entrada da Kora</a>';
+}
+</script>
+</body>
+</html>

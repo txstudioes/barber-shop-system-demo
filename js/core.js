@@ -25,7 +25,7 @@ export const ORDER_IDEMPOTENCY_WINDOW_MS = 5 * 60 * 1000;
 
 // Links que nunca podem ser de uma empresa: colidem com rotas da
 // propria Kora quando o dominio proprio entrar (koraagenda.com.br/<slug>).
-export const RESERVED_SLUGS = ['master', 'admin', 'cliente', 'index', 'api', 'kora', 'painel', 'empresa', 'entrar', 'loja', 'vitrine'];
+export const RESERVED_SLUGS = ['master', 'admin', 'cliente', 'index', 'api', 'kora', 'painel', 'empresa', 'entrar', 'loja', 'vitrine', 'vendas'];
 
 // Horario HH:MM de verdade (00:00 a 23:59). '25:99' e '9h' nao passam.
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -200,10 +200,11 @@ export function googleFontsUrl(fontIds) {
 export const SUBSCRIPTION_STATUSES = ['ativa', 'teste', 'atrasada', 'bloqueada', 'cancelada', 'permanente'];
 
 // Mensalidade da assinatura da empresa na Kora, em centavos, editavel
-// SO pelo Kora Master (painel de CEO). O Lucas ainda nao decidiu o preco
-// final: R$ 99,90 e o valor sugerido de demonstracao, etiquetado na tela
-// como editavel. Permanente (presente) e sempre R$ 0.
-export const DEFAULT_MONTHLY_CENTS = 9990;
+// SO pelo Kora Master (painel de CEO). O Lucas decidiu o preco
+// final em 15/12/2026: R$ 119,90/mes e R$ 1.199/ano, editavel pelo
+// master quando houver condicao especial. Permanente e sempre R$ 0.
+export const DEFAULT_MONTHLY_CENTS = 11990;
+export const DEFAULT_YEARLY_CENTS = 119900;
 
 export function normalizeMonthlyCents(value, fallback = DEFAULT_MONTHLY_CENTS) {
   const n = Number(value);

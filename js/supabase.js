@@ -187,6 +187,69 @@ export async function updatePassword(key, current, next, confirm) {
   return true;
 }
 
+// Esqueci minha senha (15/12/2026). O pedido vai para o Auth, que manda
+// o e-mail com link de recuperacao. A tela nunca confirma se o e-mail
+// existe: a resposta para a pessoa e sempre a mesma.
+export const PASSWORD_RECOVERY_REDIRECT = 'https://koraagenda.com.br/';
+
+export function validateRecoveryEmail(email) {
+  const e = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) {
+    return 'Digite um e-mail válido para receber o link.';
+  }
+  return '';
+}
+
+export async function requestPasswordReset(email) {
+  const problem = validateRecoveryEmail(email);
+  if (problem) throw new SupabaseError(problem);
+  const redirect = encodeURIComponent(PASSWORD_RECOVERY_REDIRECT);
+  await authFetch(`recover?redirect_to=${redirect}`, {
+    email: String(email).trim().toLowerCase(),
+  });
+  return true;
+}
+
+// Ao voltar pelo link do e-mail, o Auth entrega a sessao de recuperacao
+// no fragmento da URL (#access_token=...&type=recovery). So aceita esse
+// tipo; link vencido ou adulterado nao abre a tela de senha nova.
+export function parseRecoverySession(hash) {
+  const params = new URLSearchParams(String(hash || '').replace(/^#/, ''));
+  if (params.get('type') !== 'recovery') return null;
+  const accessToken = params.get('access_token') || '';
+  if (!accessToken) return null;
+  return {
+    access_token: accessToken,
+    refresh_token: params.get('refresh_token') || '',
+    expires_at: Math.floor(Date.now() / 1000)
+      + (Number(params.get('expires_in')) || 3600),
+    user: null,
+  };
+}
+
+export function validateNewPassword(next, confirm) {
+  if (String(next || '').length < 10) {
+    return 'Crie uma senha nova com pelo menos 10 caracteres.';
+  }
+  if (next !== confirm) return 'A confirmação não bate com a senha nova.';
+  return '';
+}
+
+// Grava a senha nova usando a sessao de recuperacao do link. Depois de
+// trocar, a sessao de recuperacao e descartada: a pessoa entra de novo
+// com a senha nova, pelo caminho normal.
+export async function completePasswordRecovery(recoverySession, next, confirm) {
+  const problem = validateNewPassword(next, confirm);
+  if (problem) throw new SupabaseError(problem);
+  if (!recoverySession?.access_token) {
+    throw new SupabaseError(
+      'Este link de recuperação venceu ou já foi usado. Peça um novo em “Esqueci minha senha”.');
+  }
+  await authFetch('user', { password: String(next) },
+    recoverySession.access_token, 'PUT');
+  return true;
+}
+
 export async function signOut(key) {
   const session = readSession(key);
   saveSession(key, null);

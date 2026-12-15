@@ -61,7 +61,7 @@ export function shopFromRow(row, { publicView = false } = {}) {
           plan: row.subscription_plan || '',
           trialEndsAt: row.trial_ends_at || null,
           dueAt: row.subscription_due_at || null,
-          monthlyCents: row.subscription_monthly_cents ?? 9990,
+          monthlyCents: row.subscription_monthly_cents ?? 11990,
         },
   };
 }
@@ -213,7 +213,7 @@ export function shopToRow(shop, { master = false } = {}) {
     row.trial_ends_at = sub.trialEndsAt || null;
     row.subscription_due_at = sub.dueAt || null;
     row.subscription_monthly_cents = sub.status === 'permanente'
-      ? 0 : (sub.monthlyCents ?? 9990);
+      ? 0 : (sub.monthlyCents ?? 11990);
   }
   return row;
 }

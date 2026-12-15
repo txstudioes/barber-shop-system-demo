@@ -6,6 +6,13 @@
 <title>Kora Master · Painel do CEO</title>
 <meta name="robots" content="noindex">
 <link rel="stylesheet" href="css/style.css?v=20261215f">
+<style>
+  .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
+  .save-shop-btn.is-dirty {
+    background: #8B5CF6; box-shadow: 0 0 0 2px rgba(139, 92, 246, .55),
+      0 10px 24px rgba(109, 40, 217, .45);
+  }
+</style>
 </head>
 <body>
 <div class="demo-tag" id="modeTag">KORA REAL · banco ligado</div>
@@ -171,7 +178,7 @@
                 <option value="catalogo">Loja / catálogo</option>
               </select></div>
           </div>
-          <button id="createBtn" style="max-width:340px">Criar empresa</button>
+          <button id="createBtn">Criar empresa</button>
           <div class="msg" id="createMsg"></div>
         </div>
       </section>
@@ -228,7 +235,7 @@ import { loadDb, saveDb } from './js/store.js?v=20261215f';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, friendlyError,
-} from './js/real.js?v=20261215f';
+} from './js/real.js?v=20261215h';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
 } from './js/supabase.js?v=20261215g';
@@ -253,17 +260,12 @@ try {
 } catch { /* sem sessao real valida: demonstracao abaixo */ }
 if (!realMode) db = await loadDb();
 
-let syncTimer = null;
-function persist() {
+// Salvar de verdade: quem chama espera o banco confirmar antes de
+// mostrar sucesso. Antes o sucesso aparecia na hora e o erro caia
+// numa aba escondida, entao parecia salvo sem estar.
+async function persist() {
   if (!realMode) { saveDb(db); return; }
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(async () => {
-    try {
-      realSnap = await syncRealMaster(db, realSnap);
-    } catch (err) {
-      show('createMsg', `Não consegui salvar no banco: ${friendlyError(err)}`, 'err');
-    }
-  }, 400);
+  realSnap = await syncRealMaster(db, realSnap);
 }
 function show(id, text, kind) { const m = $(id); m.textContent = text; m.className = `msg ${kind}`; }
 const ERRORS = {
@@ -425,7 +427,7 @@ function renderShops() {
         <div><label>Mensalidade (R$/mês)</label>
           <input id="sub-monthly-${s.id}" inputmode="decimal" value="${centsToInput(sub.monthlyCents)}"
             ${sub.permanent ? 'disabled' : ''}>
-          <small>${sub.permanent ? 'Permanente (presente): sempre R$ 0.' : 'Editável, só o CEO muda.'}</small></div>
+          <small id="sub-note-${s.id}">${sub.permanent ? 'Permanente (presente): mensalidade e datas ficam travadas em R$ 0 e sem vencimento.' : 'Editável, só o CEO muda.'}</small></div>
         <div><label>Fim do teste</label>
           <input id="sub-trial-${s.id}" type="date" value="${sub.trialEndsAt || ''}"></div>
         <div><label>Vencimento</label>
@@ -433,6 +435,7 @@ function renderShops() {
       </div>
       <label>Nova senha do dono</label>
       <input type="password" id="reset-${s.id}" placeholder="mínimo 8 caracteres">
+      <button class="save-shop-btn" id="save-shop-${s.id}" data-subsave="${s.id}">Salvar alterações</button>
     </div>
     <span class="actions">
       <button class="ghost" data-subsave="${s.id}">Salvar assinatura</button>
@@ -442,14 +445,56 @@ function renderShops() {
   }).join('')
     : '<p class="sub">Nenhuma empresa encontrada com essa busca/filtro.</p>';
 
-  document.querySelectorAll('[data-subsave]').forEach(el => el.onclick = () => {
+  // Destaque quando ha alteracao nao salva nesta empresa: compara os
+  // campos com os valores que vieram do banco e acende o botao grande.
+  shops.forEach(s => {
+    const fieldIds = [`sub-status-${s.id}`, `sub-plan-${s.id}`,
+      `sub-monthly-${s.id}`, `sub-trial-${s.id}`, `sub-due-${s.id}`];
+    const initial = fieldIds.map(id => $(id).value);
+    const btn = $(`save-shop-${s.id}`);
+    const checkDirty = () => {
+      const dirty = fieldIds.some((id, i) => $(id).value !== initial[i]);
+      btn.classList.toggle('is-dirty', dirty);
+      btn.textContent = dirty
+        ? 'Salvar alterações (não salvo)' : 'Salvar alterações';
+    };
+    fieldIds.forEach(id => {
+      $(id).addEventListener('input', checkDirty);
+      $(id).addEventListener('change', checkDirty);
+    });
+    // Permanente: mensalidade/datas nao existem no banco (trava la e
+    // aqui), entao campo travado com explicacao, sem fingir edicao.
+    const lockPermanent = () => {
+      const permanent = $(`sub-status-${s.id}`).value === 'permanente';
+      [`sub-monthly-${s.id}`, `sub-trial-${s.id}`, `sub-due-${s.id}`]
+        .forEach(id => { $(id).disabled = permanent; });
+      $(`sub-note-${s.id}`).textContent = permanent
+        ? 'Permanente (presente): mensalidade e datas ficam travadas em R$ 0 e sem vencimento.'
+        : 'Editável, só o CEO muda.';
+    };
+    $(`sub-status-${s.id}`).addEventListener('change', lockPermanent);
+    lockPermanent();
+  });
+
+  document.querySelectorAll('[data-subsave]').forEach(el => el.onclick = async () => {
     const id = el.dataset.subsave;
+    // Senha digitada aqui NAO vai junto com a assinatura: avisar em vez
+    // de fingir que salvou tudo.
+    if ($(`reset-${id}`).value) {
+      return show('shopsMsg', 'A nova senha do dono não salva junto com a assinatura. '
+        + (realMode
+          ? 'Senha de dono real só muda pelo “Esqueci a senha” do próprio dono. Apague o campo de senha e salve a assinatura.'
+          : 'Use o botão Redefinir senha para a senha, e Salvar alterações para a assinatura.'), 'err');
+    }
     const status = $(`sub-status-${id}`).value;
     const monthlyCents = status === 'permanente'
       ? 0 : parseMonthlyToCents($(`sub-monthly-${id}`).value);
     if (monthlyCents === null) {
       return show('shopsMsg', ERRORS.MENSALIDADE_INVALIDA, 'err');
     }
+    const bigBtn = $(`save-shop-${id}`);
+    bigBtn.disabled = true;
+    bigBtn.textContent = 'Salvando...';
     try {
       masterSetSubscription(db, token, id, {
         status,
@@ -458,25 +503,38 @@ function renderShops() {
         dueAt: $(`sub-due-${id}`).value || null,
         monthlyCents,
       });
-      persist(); render();
-      show('shopsMsg', 'Assinatura atualizada.', 'ok');
+      await persist();
+      render();
+      show('shopsMsg', 'Alterações salvas no banco.', 'ok');
     } catch (e) {
-      show('shopsMsg', ERRORS[e.message] || 'Não consegui salvar a assinatura.', 'err');
+      bigBtn.disabled = false;
+      bigBtn.textContent = 'Salvar alterações (não salvo)';
+      bigBtn.classList.add('is-dirty');
+      show('shopsMsg', ERRORS[e.message]
+        || `Não salvou no banco: ${friendlyError(e)} Confira e toque em Salvar alterações de novo.`, 'err');
     }
   });
-  document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => {
-    masterSetShopActive(db, token, el.dataset.toggle, el.dataset.active === '1');
-    persist(); render();
-    show('shopsMsg', 'Empresa atualizada.', 'ok');
+  document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = async () => {
+    el.disabled = true;
+    try {
+      masterSetShopActive(db, token, el.dataset.toggle, el.dataset.active === '1');
+      await persist();
+      render();
+      show('shopsMsg', 'Empresa atualizada e salva no banco.', 'ok');
+    } catch (e) {
+      el.disabled = false;
+      show('shopsMsg', `Não salvou no banco: ${friendlyError(e)}`, 'err');
+    }
   });
   document.querySelectorAll('[data-reset]').forEach(el => el.onclick = async () => {
     if (realMode) {
-      show('createMsg', 'Senha de dono real é redefinida pelo próprio dono em “Esqueci a senha” ou pelo suporte da Kora, nunca por esta tela.', 'err');
+      show('shopsMsg', 'Senha de dono real não muda por esta tela: o dono usa “Esqueci a senha” na entrada. Nada foi alterado.', 'err');
       return;
     }
     try {
       await masterResetOwnerPassword(db, token, el.dataset.reset, $(`reset-${el.dataset.reset}`).value);
-      persist(); render();
+      await persist();
+      render();
       show('shopsMsg', 'Senha do dono redefinida. Ele entra com a senha nova.', 'ok');
     } catch (e) {
       show('shopsMsg', ERRORS[e.message] || 'Não consegui redefinir.', 'err');
@@ -605,7 +663,7 @@ $('createBtn').onclick = async () => {
       dueAt: $('newDue').value || null, mode: $('newMode').value,
       monthlyCents,
     });
-    persist(); render();
+    await persist(); render();
     show('createMsg', `Empresa criada. Link do cliente: koraagenda.com.br/${shop.clientPath}`, 'ok');
   } catch (e) {
     show('createMsg', ERRORS[e.message] || 'Não consegui criar a empresa.', 'err');

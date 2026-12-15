@@ -178,6 +178,8 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 .center-wrap { width: 100%; max-width: 480px; margin: 0 auto; padding: 40px 20px 56px; }
 .wide-wrap { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
 .page-foot { text-align: center; color: var(--faint); font-size: .88rem; padding: 18px; }
+.page-foot a, .page-support a { color: var(--muted); }
+.support-email { overflow-wrap: anywhere; }
 
 /* ---------- Painel da empresa: dashboard tela cheia ---------- */
 .app { display: grid; grid-template-columns: 264px minmax(0, 1fr); min-height: 100dvh; }

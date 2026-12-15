@@ -15,7 +15,7 @@
 <meta property="og:locale" content="pt_BR">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="css/style.css?v=20261214w">
+<link rel="stylesheet" href="css/style.css?v=20261214x">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -76,12 +76,13 @@ window.__koraBootTimer = setTimeout(function () {
 import {
   publicShopBySlug, publicAvailability, publicBook, buildSeo, escapeHtml,
   registerCustomer, loginCustomer, customerProfile, customerAppointments,
+  customerOrders, customerPromoUses, customerRecommendations,
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
   fontById, googleFontsUrl,
-} from './js/core.js?v=20261214w';
-import { loadDb, saveDb } from './js/store.js?v=20261214w';
+} from './js/core.js?v=20261214x';
+import { loadDb, saveDb } from './js/store.js?v=20261214x';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -388,6 +389,258 @@ const ICONS = {
 const BENEFIT_ICONS = [ICONS.calendar, ICONS.shield, ICONS.zap, ICONS.heart];
 
 
+// ---- Conta/perfil do cliente, universal (pedido do Lucas, 14/12/2026) ----
+// Vale para qualquer empresa, catalogo ou agenda: botao Entrar/Perfil no
+// topo, ao lado do claro/escuro. Criar conta aqui ja deixa a pessoa
+// cadastrada naquela empresa, com pedidos/agendamentos, codigos usados
+// e indicacoes no perfil. Codigo restrito (um uso por cliente / primeira
+// compra) fica vinculado a esta conta.
+const CUSTOMER_TOKEN_KEY = 'kora-customer-token';
+let customerToken = null;
+let customer = null;
+try { customerToken = localStorage.getItem(CUSTOMER_TOKEN_KEY); } catch {}
+try { customer = customerToken ? customerProfile(db, customerToken) : null; }
+catch {
+  customerToken = null;
+  try { localStorage.removeItem(CUSTOMER_TOKEN_KEY); } catch {}
+}
+// Cada modo registra o que atualizar quando a conta muda (carrinho ou
+// resumo do agendamento recalculam codigo restrito, por exemplo).
+let onCustomerChanged = () => {};
+let onRecommendAdd = () => {};
+let accountAuthMode = 'register';
+const fmtDateTime = iso => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? ''
+    : `${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+};
+const fmtDate = iso => {
+  const d = new Date(`${iso}T12:00:00`);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('pt-BR');
+};
+function accountButtonHtml() {
+  return `<button type="button" class="account-btn" id="accountBtn"
+    aria-label="${customer ? `Perfil de ${escapeHtml(customer.name)}` : 'Entrar ou criar conta'}">
+    ${ICONS.user}<span>${customer ? 'Perfil' : 'Entrar'}</span>
+  </button>`;
+}
+function updateAccountButton() {
+  const btn = $('accountBtn');
+  if (!btn) return;
+  btn.innerHTML = `${ICONS.user}<span>${customer ? 'Perfil' : 'Entrar'}</span>`;
+  btn.setAttribute('aria-label',
+    customer ? `Perfil de ${customer.name}` : 'Entrar ou criar conta');
+}
+function accountModalHtml() {
+  return `
+  <div class="product-modal hidden" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <div class="product-modal-backdrop" id="accountBackdrop"></div>
+    <div class="product-modal-sheet account-sheet">
+      <button type="button" class="detail-close" id="accountClose" aria-label="Fechar conta">×</button>
+      <div class="detail-body account-body" id="accountBody"></div>
+    </div>
+  </div>`;
+}
+function openAccount() {
+  renderAccountModal();
+  $('accountModal').classList.remove('hidden');
+  document.body.classList.add('modal-open');
+  $('accountClose').focus();
+}
+function closeAccount() {
+  $('accountModal').classList.add('hidden');
+  document.body.classList.remove('modal-open');
+}
+function setCustomerSession(res) {
+  customerToken = res.token;
+  customer = res.customer;
+  try { localStorage.setItem(CUSTOMER_TOKEN_KEY, customerToken); } catch {}
+  saveDb(db);
+  updateAccountButton();
+  onCustomerChanged();
+}
+function clearCustomerSession() {
+  if (customerToken) logout(db, customerToken);
+  saveDb(db);
+  customer = null;
+  customerToken = null;
+  try { localStorage.removeItem(CUSTOMER_TOKEN_KEY); } catch {}
+  updateAccountButton();
+  onCustomerChanged();
+}
+function renderAccountModal(welcome = '') {
+  const body = $('accountBody');
+  if (!customer) {
+    body.innerHTML = `
+      <h2 id="accountTitle">Sua conta na ${escapeHtml(pub.name)}</h2>
+      <p class="sub">Crie sua conta e fique cadastrado: seus pedidos, agendamentos
+        e códigos ficam guardados aqui no seu perfil.</p>
+      <div class="auth-tabs" role="tablist" aria-label="Conta de cliente">
+        <button type="button" role="tab" data-acc-mode="login"
+          class="${accountAuthMode === 'login' ? 'sel' : ''}"
+          aria-selected="${accountAuthMode === 'login'}">Já tenho conta</button>
+        <button type="button" role="tab" data-acc-mode="register"
+          class="${accountAuthMode === 'register' ? 'sel' : ''}"
+          aria-selected="${accountAuthMode === 'register'}">Criar conta</button>
+      </div>
+      <div id="accRegisterFields" class="${accountAuthMode === 'register' ? '' : 'hidden'}">
+        <label for="accName">Seu nome</label>
+        <input id="accName" autocomplete="name" placeholder="Nome completo">
+        <label for="accPhone">Seu WhatsApp</label>
+        <input id="accPhone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000">
+      </div>
+      <label for="accEmail">E-mail</label>
+      <input id="accEmail" type="email" autocomplete="email" placeholder="voce@email.com">
+      <label for="accPassword">Senha</label>
+      <input id="accPassword" type="password"
+        autocomplete="${accountAuthMode === 'register' ? 'new-password' : 'current-password'}"
+        placeholder="Sua senha">
+      <button type="button" id="accSubmit">
+        ${accountAuthMode === 'register' ? 'Criar conta' : 'Entrar'}</button>
+      <div class="msg" id="accMsg" role="status"></div>
+      <p class="secure-note">${ICONS.lock} Seus dados ficam só com a empresa.</p>`;
+    body.querySelectorAll('[data-acc-mode]').forEach(el => el.onclick = () => {
+      accountAuthMode = el.dataset.accMode;
+      renderAccountModal();
+    });
+    const submit = async () => {
+      const res = accountAuthMode === 'register'
+        ? await registerCustomer(db, {
+            name: $('accName').value, phone: $('accPhone').value,
+            email: $('accEmail').value, password: $('accPassword').value,
+          })
+        : await loginCustomer(db, $('accEmail').value, $('accPassword').value);
+      if (!res.ok) {
+        const m = $('accMsg');
+        m.textContent = res.error; m.className = 'msg err';
+        return;
+      }
+      setCustomerSession(res);
+      renderAccountModal(`Olá, ${customer.name.split(' ')[0]}! Você está cadastrado.`);
+    };
+    $('accSubmit').onclick = submit;
+    body.querySelectorAll('input').forEach(el => el.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); submit(); }
+    }));
+    return;
+  }
+  // Perfil: dados, ultimas compras, agendamentos, codigos usados e
+  // indicacoes. Universal: secao so aparece quando faz sentido naquela
+  // empresa (pedido/entrega no catalogo, agendamento no servico).
+  const orders = customerOrders(db, customerToken, pub.id);
+  const appts = customerAppointments(db, customerToken, pub.id);
+  const uses = customerPromoUses(db, customerToken, pub.id);
+  const recs = customerRecommendations(db, customerToken, pub.id);
+  const shipped = orders.find(o => o.status === 'enviado');
+  const statusSteps = ['recebido', 'preparando', 'enviado', 'entregue'];
+  const statusLabels = { recebido: 'Recebido', preparando: 'Preparando', enviado: 'Enviado', entregue: 'Entregue' };
+  body.innerHTML = `
+    <h2 id="accountTitle">Meu perfil</h2>
+    ${welcome ? `<div class="msg ok" role="status">${escapeHtml(welcome)}</div>` : ''}
+    ${shipped ? `<div class="shipped-banner" role="status">
+      <strong>Seu pedido foi enviado</strong>
+      <span>${escapeHtml(shipped.delivery.label)}${shipped.delivery.from && shipped.delivery.to
+        ? ` · previsão entre ${fmtDate(shipped.delivery.from)} e ${fmtDate(shipped.delivery.to)}` : ''}.</span>
+    </div>` : ''}
+    <div class="logged-card">
+      <span class="avatar">${escapeHtml(initials(customer.name))}</span>
+      <span><strong>${escapeHtml(customer.name)}</strong>
+        <small>${escapeHtml(customer.email)} · ${escapeHtml(customer.phone)}</small></span>
+      <button type="button" class="ghost" id="accLogout">Sair</button>
+    </div>
+    ${orders.length || pub.mode === 'catalogo' ? `
+    <section class="profile-section" aria-label="Últimas compras">
+      <h3>Últimas compras</h3>
+      ${orders.length ? orders.slice(0, 5).map(o => `
+        <article class="profile-order">
+          <div class="row"><span><strong>${o.items.map(i =>
+            `${i.qty}x ${escapeHtml(i.name)}${i.size ? ` (${escapeHtml(i.size)})` : ''}`).join(', ')}</strong>
+            <small>${fmtDateTime(o.createdAt)}${o.promoCode
+              ? ` · código ${escapeHtml(o.promoCode)}` : ''}</small></span>
+            <strong>${formatBRL(o.totalCents)}</strong></div>
+          ${o.discountCents ? `<small>Subtotal ${formatBRL(o.subtotalCents)}
+            · desconto de ${formatBRL(o.discountCents)}</small>` : ''}
+          <div class="order-status" aria-label="Status do pedido: ${escapeHtml(o.statusLabel)}">
+            ${statusSteps.map(st => `<span class="${statusSteps.indexOf(st) <= statusSteps.indexOf(o.status) ? 'done' : ''}">${statusLabels[st]}</span>`).join('')}
+          </div>
+          <small>${escapeHtml(o.delivery.label)}${o.delivery.from && o.delivery.to
+            ? ` · previsão entre ${fmtDate(o.delivery.from)} e ${fmtDate(o.delivery.to)}` : ''}</small>
+        </article>`).join('')
+        : '<p class="sub">Você ainda não fez pedido nesta loja. Suas compras aparecem aqui.</p>'}
+    </section>` : ''}
+    ${appts.length || pub.mode !== 'catalogo' ? `
+    <section class="profile-section" aria-label="Meus agendamentos">
+      <h3>Meus agendamentos</h3>
+      ${appts.length ? appts.slice().reverse().slice(0, 5).map(a => `
+        <div class="my-appt"><span><strong>${clean(a.serviceName)}</strong>
+          <small>${escapeHtml(a.date.split('-').reverse().join('/'))} às ${escapeHtml(a.time)}
+            · ${escapeHtml(a.barberName)} · ${a.status === 'cancelado' ? 'Cancelado' : 'Confirmado'}</small>
+          ${a.promoCode ? `<small>Código ${escapeHtml(a.promoCode)}</small>` : ''}</span>
+          ${a.status === 'confirmado'
+            ? `<button type="button" class="ghost danger" data-acc-cancel="${a.id}">Cancelar</button>` : ''}
+        </div>`).join('')
+        : '<p class="sub">Você ainda não tem agendamento nesta empresa.</p>'}
+    </section>` : ''}
+    ${uses.length ? `
+    <section class="profile-section" aria-label="Códigos que você usou">
+      <h3>Códigos que você usou</h3>
+      ${uses.slice(0, 5).map(u => `<div class="row"><span>
+        <strong>${escapeHtml(u.code)}</strong>
+        <small>${fmtDateTime(u.createdAt)} · ${u.kind === 'agendamento' ? 'Agendamento' : 'Pedido'}</small></span>
+        <span><small>desconto de ${formatBRL(u.discountCents)}</small></span></div>`).join('')}
+    </section>` : ''}
+    ${recs.length ? `
+    <section class="profile-section" aria-label="Indicações para você">
+      <h3>Indicações para você</h3>
+      <div class="related-row">${recs.map(r => `
+        <article class="related-card">
+          ${r.photoUrl ? `<img src="${escapeHtml(r.photoUrl)}" alt="${escapeHtml(r.name)}" loading="lazy" decoding="async">`
+            : `<div class="product-no-photo">${escapeHtml(initials(r.name))}</div>`}
+          <div class="related-info">
+            <strong>${clean(r.name)}</strong>
+            <div class="product-buy">
+              <span class="price">${escapeHtml(r.priceLabel)}</span>
+              <button type="button" class="add-icon-btn" data-rec-add="${r.id}"
+                aria-label="Adicionar ${escapeHtml(r.name)}"
+                title="Adicionar">${CART_ICON}</button>
+            </div>
+          </div>
+        </article>`).join('')}</div>
+    </section>` : ''}`;
+  $('accLogout').onclick = () => {
+    clearCustomerSession();
+    closeAccount();
+  };
+  body.querySelectorAll('[data-acc-cancel]').forEach(el => el.onclick = () => {
+    try {
+      cancelCustomerAppointment(db, customerToken, el.dataset.accCancel);
+      saveDb(db);
+      onCustomerChanged();
+      renderAccountModal('Agendamento cancelado. O horário foi liberado.');
+    } catch {
+      renderAccountModal('Não foi possível cancelar esse agendamento.');
+    }
+  });
+  body.querySelectorAll('[data-rec-add]').forEach(el => el.onclick = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    onRecommendAdd(el.dataset.recAdd, el);
+  });
+}
+function bindAccount() {
+  const btn = $('accountBtn');
+  if (btn) btn.onclick = openAccount;
+  const close = $('accountClose');
+  if (close) close.onclick = closeAccount;
+  const backdrop = $('accountBackdrop');
+  if (backdrop) backdrop.onclick = closeAccount;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('accountModal')?.classList.contains('hidden')) {
+      closeAccount();
+    }
+  });
+}
+
 // ---------- Modo catalogo / loja (ex.: BHRISA) ----------
 // Empresa de loja nao agenda: vitrine com produtos (foto, nome, preco,
 // esgotado), carrinho salvo no aparelho e pedido pelo WhatsApp da loja.
@@ -632,7 +885,7 @@ if (pub.mode === 'catalogo') {
 
   function renderCart(pulse = false) {
     if (!cart.length) { appliedPromo = ''; promoMsg = ''; }
-    const order = previewCatalogOrder(db, pub.id, cart, appliedPromo);
+    const order = previewCatalogOrder(db, pub.id, cart, appliedPromo, new Date(), { customerToken });
     const items = order.items || [];
     if (appliedPromo && order.promoError) {
       promoMsg = order.promoError; promoMsgKind = 'err'; appliedPromo = '';
@@ -710,9 +963,11 @@ if (pub.mode === 'catalogo') {
         promoMsg = 'Digite o código para aplicar.'; promoMsgKind = 'err';
         renderCart(); return;
       }
-      const check = previewCatalogOrder(db, pub.id, cart, typed);
+      const check = previewCatalogOrder(db, pub.id, cart, typed, new Date(), { customerToken });
       if (check.promoError) {
         appliedPromo = ''; promoMsg = check.promoError; promoMsgKind = 'err';
+        // Codigo restrito deslogado: abre a conta na hora para cadastrar.
+        if (check.promoReason === 'precisa_entrar') setTimeout(openAccount, 350);
       } else {
         appliedPromo = check.promo.code; promoInput = '';
         promoMsg = `Código ${check.promo.code} aplicado: desconto de ${check.discountLabel}.`;
@@ -735,10 +990,12 @@ if (pub.mode === 'catalogo') {
         window.open(order.whatsappUrl, '_blank', 'noopener');
         return;
       }
-      const done = finalizeCatalogOrder(db, pub.id, cart, appliedPromo);
+      const done = finalizeCatalogOrder(db, pub.id, cart, appliedPromo, { customerToken });
       if (!done.ok) {
         appliedPromo = ''; promoMsg = done.error; promoMsgKind = 'err';
-        renderCart(); return;
+        renderCart();
+        if (done.reason === 'precisa_entrar') setTimeout(openAccount, 350);
+        return;
       }
       finalizedSignature = signature;
       saveDb(db);
@@ -772,7 +1029,7 @@ if (pub.mode === 'catalogo') {
         <a href="#carrinho">Carrinho</a><a href="#contato">Contato</a>
       </nav>
       ${themeToggleHtml()}
-      <a class="btnlink" href="#produtos">Ver catálogo</a>
+      ${accountButtonHtml()}
     </div>
   </header>
   <main class="site-main" id="conteudo" tabindex="-1">
@@ -846,7 +1103,8 @@ if (pub.mode === 'catalogo') {
       <button type="button" class="detail-close" id="detailClose" aria-label="Fechar detalhe do produto">×</button>
       <div class="detail-body" id="detailBody"></div>
     </div>
-  </div>`;
+  </div>
+  ${accountModalHtml()}`;
 
   $('detailClose').onclick = closeDetail;
   $('detailBackdrop').onclick = closeDetail;
@@ -863,6 +1121,14 @@ if (pub.mode === 'catalogo') {
     renderProducts();
   });
   bindThemeToggle();
+  bindAccount();
+  onCustomerChanged = () => renderCart();
+  onRecommendAdd = (productId, el) => {
+    const prod = pub.products.find(x => x.id === productId);
+    if (!prod || !prod.available) return;
+    addToCart(prod.id, prod.sizes[0] || '', 1);
+    flashAdded(el, CART_ICON);
+  };
   initHeroCarousel();
   renderProducts();
   renderCart();
@@ -887,7 +1153,7 @@ $('page').innerHTML = `
         ${navLinks.map(([href, label]) => `<a href="${href}">${label}</a>`).join('')}
       </nav>
       ${themeToggleHtml()}
-      <a class="btnlink" href="#agendar">Agendar</a>
+      ${accountButtonHtml()}
     </div>
   </header>
 
@@ -1004,9 +1270,14 @@ $('page').innerHTML = `
       <p class="sub">Escolha o serviço e já caia no agendamento com ele selecionado.</p>
       ${pub.services.length ? `<div class="service-grid">${pub.services.map(s => `
         <article class="service-card">
+          ${s.photos?.[0] ? `<img class="service-photo" src="${escapeHtml(s.photos[0])}"
+            alt="${escapeHtml(clean(s.name))}" loading="lazy" decoding="async">` : ''}
           <h3>${clean(s.name)}</h3>
           <small>Duração de ${s.durationMin} min</small>
+          ${s.description ? `<p class="sub" style="margin:0">${escapeHtml(s.description)}</p>` : ''}
           <span class="price">${escapeHtml(s.priceLabel)}</span>
+          ${s.videoUrl ? `<a class="btnlink ghostlink pick-compact" target="_blank" rel="noopener"
+            href="${escapeHtml(s.videoUrl)}">Ver vídeo</a>` : ''}
           <button class="ghost pick-compact" data-pick-service="${s.id}">Agendar este serviço</button>
         </article>`).join('')}</div>`
       : '<div class="empty" style="margin-top:22px"><strong>Serviços em breve</strong>A empresa ainda não cadastrou os serviços.</div>'}
@@ -1102,7 +1373,15 @@ $('page').innerHTML = `
       <span>© ${new Date().getFullYear()} ${escapeHtml(pub.name)}. Todos os direitos reservados.</span>
       <span>Agendamento pela Kora · <a href="index.html">Entrada</a></span>
     </div>
-  </footer>`;
+  </footer>
+  ${accountModalHtml()}
+  <div class="product-modal hidden" id="bookingProductModal" role="dialog" aria-modal="true" aria-labelledby="bpDetailTitle">
+    <div class="product-modal-backdrop" id="bpDetailBackdrop"></div>
+    <div class="product-modal-sheet">
+      <button type="button" class="detail-close" id="bpDetailClose" aria-label="Fechar detalhe do produto">×</button>
+      <div class="detail-body" id="bpDetailBody"></div>
+    </div>
+  </div>`;
 
 // ---- Agendamento em passos ----
 const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1140,12 +1419,8 @@ const dateLabel = iso => {
 
 function show(text, kind) { const m = $('msg'); m.textContent = text; m.className = `msg ${kind}`; }
 
-// ---- Conta do cliente (so no passo final) ----
-const CUSTOMER_TOKEN_KEY = 'kora-customer-token';
-let customerToken = localStorage.getItem(CUSTOMER_TOKEN_KEY);
-let customer = null;
-try { customer = customerToken ? customerProfile(db, customerToken) : null; }
-catch { customerToken = null; localStorage.removeItem(CUSTOMER_TOKEN_KEY); }
+// ---- Conta do cliente no passo final (estado compartilhado com o
+// botao Entrar/Perfil do topo, definido acima para os dois modos) ----
 let authRevealed = false;
 let authMode = 'register';
 let authIntent = 'booking'; // 'booking' confirma agendamento; 'view' so entra
@@ -1256,7 +1531,8 @@ $('customerLogout').onclick = () => {
   saveDb(db);
   customer = null;
   customerToken = null;
-  localStorage.removeItem(CUSTOMER_TOKEN_KEY);
+  try { localStorage.removeItem(CUSTOMER_TOKEN_KEY); } catch {}
+  updateAccountButton();
   authRevealed = false;
   authIntent = 'booking';
   $('whatsArea').innerHTML = '';
@@ -1401,7 +1677,8 @@ function renderBookingProducts() {
           <small>${escapeHtml(p.priceLabel)}${p.category ? ` · ${escapeHtml(p.category)}` : ''}</small>
           ${p.sizes.length ? `<select data-bp-size="${p.id}" aria-label="Tamanho de ${escapeHtml(p.name)}">
             ${p.sizes.map(sz => `<option value="${escapeHtml(sz)}"${sz === sel.size ? ' selected' : ''}>${escapeHtml(sz)}</option>`).join('')}
-          </select>` : ''}</span>
+          </select>` : ''}
+          <button type="button" class="ghost detail-link" data-bp-detail="${p.id}">Ver detalhes</button></span>
         <span class="qty-ctrl">
           <button type="button" data-bp-qty="${p.id}|-1" aria-label="Tirar ${escapeHtml(p.name)}">−</button>
           <strong>${sel.qty}</strong>
@@ -1418,11 +1695,139 @@ function renderBookingProducts() {
     bookingProductQty.set(id, sel);
     renderBookingProducts(); renderSummary();
   });
+  area.querySelectorAll('[data-bp-detail]').forEach(el => el.onclick = () => {
+    openBookingProductDetail(el.dataset.bpDetail);
+  });
   area.querySelectorAll('[data-bp-size]').forEach(el => el.onchange = () => {
     const sel = bookingProductQty.get(el.dataset.bpSize) || { size: '', qty: 0 };
     sel.size = el.value;
     bookingProductQty.set(el.dataset.bpSize, sel);
     renderSummary();
+  });
+}
+
+// Detalhe do produto opcional na agenda: mesma experiencia do catalogo
+// (galeria ate 5 fotos + 1 video, descricao, tamanho, quantidade e
+// recomendacoes), adicionando ao resumo do agendamento.
+let bpDetailState = null;
+function openBookingProductDetail(productId) {
+  const prod = pub.products.find(x => x.id === productId);
+  if (!prod) return;
+  bpDetailState = { productId, size: prod.sizes[0] || '', qty: 1, media: 0 };
+  renderBookingProductDetail();
+  $('bookingProductModal').classList.remove('hidden');
+  document.body.classList.add('modal-open');
+  $('bpDetailClose').focus();
+}
+function closeBookingProductDetail() {
+  $('bookingProductModal').classList.add('hidden');
+  document.body.classList.remove('modal-open');
+  bpDetailState = null;
+}
+function addBookingExtra(productId, size, qty) {
+  const sel = bookingProductQty.get(productId) || { size: size || '', qty: 0 };
+  sel.size = size || sel.size;
+  sel.qty = Math.min(10, sel.qty + qty);
+  bookingProductQty.set(productId, sel);
+  renderBookingProducts();
+  renderSummary();
+}
+function renderBookingProductDetail() {
+  const prod = pub.products.find(x => x.id === bpDetailState.productId);
+  if (!prod) return closeBookingProductDetail();
+  const photos = prod.photos.length ? prod.photos : (prod.photoUrl ? [prod.photoUrl] : []);
+  const media = [
+    ...photos.map(src => ({ type: 'photo', src })),
+    ...(prod.videoUrl ? [{ type: 'video', src: prod.videoUrl }] : []),
+  ];
+  if (bpDetailState.media >= media.length) bpDetailState.media = 0;
+  const current = media[bpDetailState.media];
+  const related = relatedProducts(pub, prod.id);
+  $('bpDetailBody').innerHTML = `
+    <div class="detail-media">
+      ${current
+        ? (current.type === 'video'
+          ? `<video class="detail-photo" src="${escapeHtml(current.src)}" controls playsinline preload="metadata"></video>`
+          : `<img class="detail-photo" src="${escapeHtml(current.src)}" alt="${escapeHtml(prod.name)}" decoding="async">`)
+        : `<div class="product-no-photo detail-photo">${escapeHtml(initials(prod.name))}</div>`}
+      ${media.length > 1 ? `
+        <button type="button" class="detail-nav prev" data-bp-media-nav="-1" aria-label="Foto anterior">‹</button>
+        <button type="button" class="detail-nav next" data-bp-media-nav="1" aria-label="Próxima foto">›</button>
+        <span class="detail-counter">${bpDetailState.media + 1}/${media.length}</span>
+        <div class="detail-thumbs">${media.map((m, i) =>
+          `<button type="button" data-bp-media="${i}" class="${i === bpDetailState.media ? 'sel' : ''}"
+            aria-label="${m.type === 'video' ? 'Vídeo' : `Foto ${i + 1}`} de ${escapeHtml(prod.name)}">
+            ${m.type === 'video' ? '<span class="thumb-video">▶</span>'
+              : `<img src="${escapeHtml(m.src)}" alt="">`}
+          </button>`).join('')}</div>` : ''}
+    </div>
+    <div class="detail-info">
+      ${prod.category ? `<small class="detail-cat">${escapeHtml(prod.category)}</small>` : ''}
+      <h2 id="bpDetailTitle">${clean(prod.name)}</h2>
+      <span class="price detail-price">${escapeHtml(prod.priceLabel)}</span>
+      ${prod.description ? `<p class="detail-desc">${escapeHtml(prod.description)}</p>` : ''}
+      ${prod.sizes.length ? `<div class="detail-field"><span>Tamanho</span>
+        <div class="size-chips">${prod.sizes.map(sz =>
+          `<button type="button" data-bp-detail-size="${escapeHtml(sz)}"
+            class="${sz === bpDetailState.size ? 'sel' : ''}">${escapeHtml(sz)}</button>`).join('')}</div></div>` : ''}
+      <div class="detail-field"><span>Quantidade</span>
+        <span class="qty-ctrl">
+          <button type="button" data-bp-detail-qty="-1" aria-label="Diminuir quantidade">−</button>
+          <strong>${bpDetailState.qty}</strong>
+          <button type="button" data-bp-detail-qty="1" aria-label="Aumentar quantidade">+</button>
+        </span></div>
+      <button type="button" id="bpDetailAdd">Adicionar ao agendamento · ${formatBRL(prod.priceCents * bpDetailState.qty)}</button>
+    </div>
+    ${related.length ? `<section class="detail-related" aria-label="Recomendações">
+      <h3>Você também pode gostar</h3>
+      <div class="related-row">${related.map(r => `
+        <article class="related-card${r.available ? '' : ' sold-out'}">
+          ${r.photoUrl ? `<img src="${escapeHtml(r.photoUrl)}" alt="${escapeHtml(r.name)}" loading="lazy" decoding="async">`
+            : `<div class="product-no-photo">${escapeHtml(initials(r.name))}</div>`}
+          <div class="related-info">
+            <strong>${clean(r.name)}</strong>
+            <div class="product-buy">
+              <span class="price">${escapeHtml(r.priceLabel)}</span>
+              ${r.available
+                ? `<button type="button" class="add-icon-btn" data-bp-related-add="${r.id}"
+                     aria-label="Adicionar ${escapeHtml(r.name)} ao agendamento"
+                     title="Adicionar ao agendamento">${CART_ICON}</button>`
+                : '<small>Esgotado</small>'}
+            </div>
+          </div>
+        </article>`).join('')}</div>
+    </section>` : ''}`;
+  const body = $('bpDetailBody');
+  body.querySelectorAll('[data-bp-media]').forEach(el => el.onclick = () => {
+    bpDetailState.media = Number(el.dataset.bpMedia);
+    renderBookingProductDetail();
+  });
+  body.querySelectorAll('[data-bp-media-nav]').forEach(el => el.onclick = () => {
+    bpDetailState.media = (bpDetailState.media + Number(el.dataset.bpMediaNav) + media.length) % media.length;
+    renderBookingProductDetail();
+  });
+  body.querySelectorAll('[data-bp-detail-size]').forEach(el => el.onclick = () => {
+    bpDetailState.size = el.dataset.bpDetailSize;
+    renderBookingProductDetail();
+  });
+  body.querySelectorAll('[data-bp-detail-qty]').forEach(el => el.onclick = () => {
+    bpDetailState.qty = Math.max(1, Math.min(10, bpDetailState.qty + Number(el.dataset.bpDetailQty)));
+    renderBookingProductDetail();
+  });
+  $('bpDetailAdd').onclick = e => {
+    addBookingExtra(prod.id, bpDetailState.size, bpDetailState.qty);
+    e.currentTarget.textContent = 'Adicionado ✓';
+    setTimeout(closeBookingProductDetail, 650);
+  };
+  body.querySelectorAll('[data-bp-related-add]').forEach(el => el.onclick = ev => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const r = pub.products.find(x => x.id === el.dataset.bpRelatedAdd);
+    if (!r || !r.available) return;
+    addBookingExtra(r.id, r.sizes[0] || '', 1);
+    el.innerHTML = ICONS.check;
+    el.classList.add('added');
+    setTimeout(() => { el.innerHTML = CART_ICON; el.classList.remove('added'); }, 1300);
   });
 }
 
@@ -1440,6 +1845,7 @@ function renderSummary() {
     promoPreview = previewBookingPromo(db, {
       shopId: pub.id, serviceId: s.id,
       products: bookingProductItems(), promoCode: appliedBookingPromo,
+      customerToken,
     });
     if (!promoPreview.ok) promoPreview = null;
   }
@@ -1516,11 +1922,12 @@ function renderBookingPromo() {
     }
     const check = previewBookingPromo(db, {
       shopId: pub.id, serviceId: selectedServiceId,
-      products: bookingProductItems(), promoCode: typed,
+      products: bookingProductItems(), promoCode: typed, customerToken,
     });
     if (!check.ok) {
       appliedBookingPromo = '';
       bookingPromoMsg = check.error; bookingPromoMsgKind = 'err';
+      if (check.reason === 'precisa_entrar') setTimeout(openAccount, 350);
     } else {
       appliedBookingPromo = check.promo.code; bookingPromoInput = '';
       bookingPromoMsg = check.promo.applied && check.discountCents > 0
@@ -1578,7 +1985,8 @@ $('book').onclick = async () => {
     if (!res.ok) return show(res.error, 'err');
     customerToken = res.token;
     customer = res.customer;
-    localStorage.setItem(CUSTOMER_TOKEN_KEY, customerToken);
+    try { localStorage.setItem(CUSTOMER_TOKEN_KEY, customerToken); } catch {}
+    updateAccountButton();
     saveDb(db);
     authRevealed = false;
     renderAccount();
@@ -1609,7 +2017,8 @@ $('book').onclick = async () => {
     if (!res.ok) return show(res.error, 'err');
     customerToken = res.token;
     customer = res.customer;
-    localStorage.setItem(CUSTOMER_TOKEN_KEY, customerToken);
+    try { localStorage.setItem(CUSTOMER_TOKEN_KEY, customerToken); } catch {}
+    updateAccountButton();
     authRevealed = false;
     renderAccount();
   }
@@ -1646,6 +2055,30 @@ $('book').onclick = async () => {
 };
 
 bindThemeToggle();
+bindAccount();
+$('bpDetailClose').onclick = closeBookingProductDetail;
+$('bpDetailBackdrop').onclick = closeBookingProductDetail;
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && bpDetailState) closeBookingProductDetail();
+});
+onCustomerChanged = () => {
+  renderAccount();
+  renderMyAppointments();
+  renderSummary();
+  renderBookingPromo();
+};
+onRecommendAdd = (productId, el) => {
+  const prod = pub.products.find(x => x.id === productId);
+  if (!prod || !prod.available) return;
+  const sel = bookingProductQty.get(prod.id) || { size: prod.sizes[0] || '', qty: 0 };
+  sel.qty = Math.min(10, sel.qty + 1);
+  bookingProductQty.set(prod.id, sel);
+  renderBookingProducts();
+  renderSummary();
+  el.innerHTML = ICONS.check;
+  el.classList.add('added');
+  setTimeout(() => { el.innerHTML = CART_ICON; el.classList.remove('added'); }, 1300);
+};
 initHeroCarousel();
 renderAccount();
 renderBooking();

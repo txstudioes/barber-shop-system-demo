@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261214w">
+<link rel="stylesheet" href="css/style.css?v=20261214x">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -42,6 +42,7 @@
       <button data-tab="vitrine"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>Vitrine</button>
       <button data-tab="agenda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Agenda</button>
       <button data-tab="products" class="hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Produtos</button>
+      <button data-tab="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-2-4H5L3 8v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1z"/><path d="M3 8h18"/><path d="M9 12h6"/></svg>Pedidos</button>
       <button data-tab="promos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>Códigos</button>
       <button data-tab="services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>Serviços</button>
       <button data-tab="barbers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Profissionais</button>
@@ -116,8 +117,9 @@ import {
   BANNER_WIDTH, BANNER_HEIGHT, bannerCropRect,
   FONT_CATALOG, fontById, googleFontsUrl,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
-} from './js/core.js?v=20261214w';
-import { loadDb, saveDb } from './js/store.js?v=20261214w';
+  adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
+} from './js/core.js?v=20261214x';
+import { loadDb, saveDb } from './js/store.js?v=20261214x';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
@@ -132,6 +134,7 @@ const AREAS = {
   services: ['Serviços', 'O que a sua empresa oferece'],
   products: ['Produtos', 'Produtos da empresa: foto, vídeo, preço e disponibilidade'],
   promos: ['Códigos promocionais', 'Códigos de desconto e quanto cada um vendeu'],
+  orders: ['Pedidos', 'Pedidos recebidos e status de entrega'],
   barbers: ['Profissionais', 'Quem atende na sua empresa'],
   club: ['Clube/Assinatura', 'Planos e assinantes'],
   clients: ['Clientes', 'Nome e telefone de quem agenda'],
@@ -1142,7 +1145,9 @@ function renderPromoCodes(body) {
           </div>
           <small>${discountLabel(p)}${p.ownerName ? ` · ${escapeHtml(p.ownerName)}` : ''}
             ${p.expiresAt ? ` · vale até ${dateBR(p.expiresAt)}` : ' · sem validade'}
-            ${p.usageLimit ? ` · limite de ${p.usageLimit} uso(s)` : ' · sem limite de usos'}</small>
+            ${p.usageLimit ? ` · limite de ${p.usageLimit} uso(s)` : ' · sem limite de usos'}
+            ${p.onePerCustomer ? ' · um uso por cliente' : ''}
+            ${p.firstPurchase ? ' · só primeira compra' : ''}</small>
           <div class="promo-stats">
             <span><strong>${p.stats.uses}</strong><small>vez(es) usado</small></span>
             <span><strong>${formatBRL(p.stats.totalSoldCents)}</strong><small>total vendido com o código</small></span>
@@ -1152,7 +1157,8 @@ function renderPromoCodes(body) {
             <small><strong>Usos recentes</strong></small>
             ${p.stats.recentUses.map(u => `<div class="row"><span>
               <small>${useDate(u.createdAt)} · ${u.kind === 'agendamento' ? 'Agendamento' : 'Pedido'}
-              ${u.customerName ? ` · ${escapeHtml(u.customerName)}` : ''}</small></span>
+              ${u.customerName ? ` · ${escapeHtml(u.customerName)}` : ''}
+              ${u.customerPhone ? ` · ${escapeHtml(u.customerPhone)}` : ''}</small></span>
               <span><small>${formatBRL(u.subtotalCents)} − ${formatBRL(u.discountCents)} =
               <strong>${formatBRL(u.finalCents)}</strong></small></span></div>`).join('')}
           </div>` : '<small>Ainda não foi usado. Divulgue o código para começar a contabilizar.</small>'}
@@ -1189,6 +1195,14 @@ function renderPromoCodes(body) {
       <label for="promoLimit">Limite de usos (opcional)</label>
       <input id="promoLimit" type="number" min="1" inputmode="numeric"
         placeholder="Sem limite" value="${editing?.usageLimit || ''}">
+      <label class="check-row"><input type="checkbox" id="promoOnePerCustomer"
+        ${editing?.onePerCustomer ? 'checked' : ''}>
+        <span>Um uso por cliente (vinculado à conta de quem compra)</span></label>
+      <label class="check-row"><input type="checkbox" id="promoFirstPurchase"
+        ${editing?.firstPurchase ? 'checked' : ''}>
+        <span>Só primeira compra (quem já comprou/agendou não usa)</span></label>
+      <small class="sub">Código com qualquer uma dessas opções só funciona com o
+        cliente logado na conta dele na vitrine.</small>
       <label class="check-row"><input type="checkbox" id="promoActive"
         ${!editing || editing.active ? 'checked' : ''}>
         <span>Código ativo (o cliente consegue usar)</span></label>
@@ -1237,6 +1251,8 @@ function renderPromoCodes(body) {
         expiresAt: $('promoExpires').value || null,
         usageLimit: $('promoLimit').value ? Number($('promoLimit').value) : null,
         active: $('promoActive').checked,
+        onePerCustomer: $('promoOnePerCustomer').checked,
+        firstPurchase: $('promoFirstPurchase').checked,
       });
       editingId = null;
       persist(); render();
@@ -1253,6 +1269,65 @@ function renderPromoCodes(body) {
       m.className = 'msg err';
     }
   };
+}
+
+// Pedidos recebidos (universal: catalogo gera pedido, agenda tambem ve
+// os dela se houver). Dono muda o status: Recebido -> Preparando ->
+// Enviado -> Entregue. Ao marcar Enviado, o cliente ve o aviso de
+// destaque no perfil dele ao abrir a vitrine.
+function renderOrders(body) {
+  const orders = adminOrders(db, token);
+  const dateTime = iso => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? ''
+      : `${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+  };
+  body.innerHTML = `<section class="card">
+    <div class="section-head"><h2>Pedidos recebidos</h2>
+      <small>${orders.length} pedido(s) · prazo informado ao cliente: entrega em 10 a 25 dias</small></div>
+    ${orders.length ? orders.map(o => `
+      <article class="promo-card">
+        <div class="promo-head">
+          <span><strong>${o.items.map(i =>
+            `${i.qty}x ${escapeHtml(i.name)}${i.size ? ` (${escapeHtml(i.size)})` : ''}`).join(', ')}</strong>
+            <small>${dateTime(o.createdAt)}
+              ${o.customerName ? ` · ${escapeHtml(o.customerName)}` : ' · cliente sem cadastro'}
+              ${o.customerPhone ? ` · ${escapeHtml(o.customerPhone)}` : ''}
+              ${o.promoCode ? ` · código ${escapeHtml(o.promoCode)}` : ''}</small></span>
+          <span class="demo-pill">${escapeHtml(o.statusLabel)}</span>
+        </div>
+        <div class="row"><span><small>Subtotal ${formatBRL(o.subtotalCents)}
+          ${o.discountCents ? `· desconto de ${formatBRL(o.discountCents)}` : ''}
+          · ${escapeHtml(o.delivery.label)}</small></span>
+          <strong>${formatBRL(o.totalCents)}</strong></div>
+        <label for="orderStatus-${o.id}">Status do pedido</label>
+        <select id="orderStatus-${o.id}" data-order-status="${o.id}">
+          ${ORDER_STATUSES.map(st => `<option value="${st}"
+            ${st === o.status ? 'selected' : ''}>${ORDER_STATUS_LABELS[st]}</option>`).join('')}
+        </select>
+      </article>`).join('')
+    : `<div class="empty"><strong>Nenhum pedido ainda</strong>
+        Quando um cliente finalizar um pedido na vitrine, ele aparece aqui
+        para você acompanhar e mudar o status.</div>`}
+    <div class="msg" id="ordersMsg" role="status"></div>
+  </section>`;
+  body.querySelectorAll('[data-order-status]').forEach(el => el.onchange = () => {
+    try {
+      const updated = adminSetOrderStatus(db, token, el.dataset.orderStatus, el.value);
+      persist();
+      render();
+      const m = $('ordersMsg');
+      if (m) {
+        m.textContent = updated.status === 'enviado'
+          ? 'Pedido marcado como enviado. O cliente vê o aviso no perfil dele.'
+          : `Status atualizado para ${updated.statusLabel}.`;
+        m.className = 'msg ok';
+      }
+    } catch {
+      const m = $('ordersMsg');
+      if (m) { m.textContent = 'Não consegui mudar o status.'; m.className = 'msg err'; }
+    }
+  });
 }
 
 function render() {
@@ -1291,10 +1366,14 @@ function render() {
     if (currentTab === 'products') renderProducts(body);
 
     if (currentTab === 'promos') renderPromoCodes(body);
+    if (currentTab === 'orders') renderOrders(body);
 
     if (currentTab === 'services') {
       renderCrud(body, 'services', 'Serviços',
-        [['name', 'Nome do serviço'], ['durationMin', 'Duração (min)'], ['priceLabel', 'Valor exibido (ex.: Consultar valor)']],
+        [['name', 'Nome do serviço'], ['durationMin', 'Duração (min)'], ['priceLabel', 'Valor exibido (ex.: Consultar valor)'],
+         ['description', 'Descrição do serviço (opcional)'],
+         ['photoUrl', 'Foto do serviço, link https (opcional)'],
+         ['videoUrl', 'Vídeo do serviço, link https (opcional)']],
         i => `${i.priceLabel || ''} · ${i.durationMin} min`);
     }
 

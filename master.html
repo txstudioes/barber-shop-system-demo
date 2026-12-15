@@ -6,7 +6,7 @@
 <title>Kora Master · Painel do CEO</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261215n">
+<link rel="stylesheet" href="css/style.css?v=20261215o">
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
   .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
@@ -57,7 +57,7 @@
         <div class="msg" id="recoveryMsg" role="alert"></div>
       </form>
     </div>
-    <p class="page-foot">Kora · <a href="./">Entrada</a></p>
+    <p class="page-foot">Kora · <a href="./">Entrada</a> · Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
   </div>
 </div>
 
@@ -206,7 +206,7 @@
           <div id="audit"></div>
         </div>
       </section>
-      <p class="page-foot">Kora</p>
+      <p class="page-foot">Kora · Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
     </main>
   </div>
 </div>
@@ -247,18 +247,18 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261215n';
-import { loadDb, saveDb } from './js/store.js?v=20261215n';
+} from './js/core.js?v=20261215o';
+import { loadDb, saveDb } from './js/store.js?v=20261215o';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261215n';
-import { mountCaptcha } from './js/captcha.js?v=20261215n';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261215n';
+} from './js/real.js?v=20261215o';
+import { mountCaptcha } from './js/captcha.js?v=20261215o';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261215o';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
-} from './js/supabase.js?v=20261215n';
-import { applyCleanUrl } from './js/routes.js?v=20261215n';
+} from './js/supabase.js?v=20261215o';
+import { applyCleanUrl } from './js/routes.js?v=20261215o';
 applyCleanUrl('painel');
 
 const $ = id => document.getElementById(id);

@@ -6,7 +6,7 @@
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261215n">
+<link rel="stylesheet" href="css/style.css?v=20261215o">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -35,7 +35,7 @@
       <p class="sub" style="margin-top:14px">Empresa real: e-mail e senha da
         assinatura. Demonstração separada: dono@demo-a.local / demo-a-123.</p>
     </div>
-    <p class="page-foot">Kora · <a href="./">Entrada</a></p>
+    <p class="page-foot">Kora · <a href="./">Entrada</a> · Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
   </div>
 </div>
 
@@ -85,6 +85,7 @@
     </header>
     <div class="sub-banner hidden" id="subscriptionBanner" role="alert"></div>
     <main class="content" id="tabBody"></main>
+    <p class="page-foot">Kora · Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
   </div>
   <!-- Salvar flutuante da edicao da vitrine (pedido do Lucas,
        15/12/2026): pequeno, sempre a mao no celular, acima da barra
@@ -141,16 +142,16 @@ import {
   FONT_CATALOG, fontById, googleFontsUrl,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261215n';
-import { loadDb, saveDb } from './js/store.js?v=20261215n';
+} from './js/core.js?v=20261215o';
+import { loadDb, saveDb } from './js/store.js?v=20261215o';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
-} from './js/real.js?v=20261215n';
-import { mountCaptcha } from './js/captcha.js?v=20261215n';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261215n';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215n';
-import { applyCleanUrl } from './js/routes.js?v=20261215n';
+} from './js/real.js?v=20261215o';
+import { mountCaptcha } from './js/captcha.js?v=20261215o';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261215o';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215o';
+import { applyCleanUrl } from './js/routes.js?v=20261215o';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);

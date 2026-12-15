@@ -6,7 +6,7 @@
 <title>Kora — Entrar</title>
 <meta name="description" content="Kora: agenda, vitrine e painel da sua empresa num lugar só. Entre com o e-mail e a senha da sua empresa.">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261215n">
+<link rel="stylesheet" href="css/style.css?v=20261215o">
 </head>
 <body>
 <main class="split">
@@ -92,6 +92,7 @@
 
       <p class="split-master"><a href="vendas">Conhecer a Kora e ver o preço</a></p>
       <p class="split-master"><a href="painel">Acesso Kora Master</a></p>
+      <p class="split-master page-support">Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
     </div>
   </section>
 </main>
@@ -131,17 +132,17 @@ window.__koraBootTimer = setTimeout(function () {
 }, 7000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261215n';
-import { loadDb, saveDb } from './js/store.js?v=20261215n';
+import { login } from './js/core.js?v=20261215o';
+import { loadDb, saveDb } from './js/store.js?v=20261215o';
 import {
   realCompanyLogin, loadRealOwner, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261215n';
+} from './js/real.js?v=20261215o';
 import {
   isDemoEmail, requestPasswordReset, parseRecoverySession,
   completePasswordRecovery,
-} from './js/supabase.js?v=20261215n';
-import { mountCaptcha } from './js/captcha.js?v=20261215n';
-import { applyCleanUrl } from './js/routes.js?v=20261215n';
+} from './js/supabase.js?v=20261215o';
+import { mountCaptcha } from './js/captcha.js?v=20261215o';
+import { applyCleanUrl } from './js/routes.js?v=20261215o';
 applyCleanUrl('');
 
 const $ = id => document.getElementById(id);

@@ -8,7 +8,7 @@ import {
   DEMO_BOOKING_PRODUCTS, BHRISA_BANNERS, normalizeBrandColor,
   sanitizeBanners, SUBSCRIPTION_STATUSES, DEFAULT_FONT_ID, normalizeFontId,
   DEMO_PROMO_CODES, normalizePromoCode,
-} from './core.js?v=20261214w';
+} from './core.js?v=20261214x';
 
 const KEY = 'kora-demo-v2';
 
@@ -105,6 +105,9 @@ function sanitizeDb(db) {
     p.usageLimit = Number.isFinite(p.usageLimit) && p.usageLimit >= 1
       ? Math.round(p.usageLimit) : null;
     if (typeof p.active !== 'boolean') p.active = true;
+    // Codigo restrito: so true de verdade liga a restricao.
+    p.onePerCustomer = p.onePerCustomer === true;
+    p.firstPurchase = p.firstPurchase === true;
     p.usesCount = cents(p.usesCount);
     p.createdAt = str(p.createdAt);
   });
@@ -117,6 +120,7 @@ function sanitizeDb(db) {
     u.refId = str(u.refId);
     u.customerName = str(u.customerName).slice(0, 80);
     u.customerPhone = str(u.customerPhone).slice(0, 30);
+    u.customerAccountId = str(u.customerAccountId) || null;
     u.subtotalCents = cents(u.subtotalCents);
     u.discountCents = Math.min(u.subtotalCents, cents(u.discountCents));
     u.finalCents = cents(u.finalCents);
@@ -132,9 +136,27 @@ function sanitizeDb(db) {
     o.promoCode = normalizePromoCode(o.promoCode) || '';
     o.customerName = str(o.customerName).slice(0, 80);
     o.customerPhone = str(o.customerPhone).slice(0, 30);
-    o.status = str(o.status, 'enviado_whatsapp');
+    o.customerAccountId = str(o.customerAccountId) || null;
+    // Status antigo 'enviado_whatsapp' vira 'recebido' (fluxo novo:
+    // recebido -> preparando -> enviado -> entregue).
+    o.status = ['recebido', 'preparando', 'enviado', 'entregue'].includes(o.status)
+      ? o.status : 'recebido';
+    o.shippedAt = str(o.shippedAt) || null;
     o.createdAt = str(o.createdAt);
   });
+  db.customerAccounts.forEach((a, i) => {
+    if (typeof a.id !== 'string' || !a.id) a.id = `cus_migrado_${i}`;
+    a.name = str(a.name).slice(0, 80); a.phone = str(a.phone).slice(0, 30);
+    a.email = str(a.email).trim().toLowerCase();
+    a.salt = str(a.salt); a.passwordHash = str(a.passwordHash);
+  });
+  for (const k of ['clients', 'appointments']) {
+    db[k].forEach(x => {
+      if (typeof x.customerAccountId !== 'string' || !x.customerAccountId) {
+        delete x.customerAccountId;
+      }
+    });
+  }
   db.hours = db.hours.filter(h => Number.isInteger(h.weekday)
     && h.weekday >= 0 && h.weekday <= 6 && typeof h.shopId === 'string');
   db.sessions = db.sessions.filter(s => typeof s.token === 'string' && s.token);
@@ -324,6 +346,18 @@ export async function migrateDb(db) {
         addIfMissing(db.promoCodes, { ...promo });
       }
     }
+  }
+  // Codigo restrito demo BEMVINDO15 (14/12/2026): navegador que ja tinha
+  // codigos ganha o novo uma unica vez (flag), so nas empresas demo e
+  // nunca na BHRISA. Se o dono excluir depois, nao ressuscita.
+  if (!db.demoPromoBemVindoV1) {
+    for (const promo of DEMO_PROMO_CODES.filter(x => x.code === 'BEMVINDO15')) {
+      if (db.shops.some(x => x.id === promo.shopId)
+        && !db.promoCodes.some(x => x.shopId === promo.shopId && x.code === promo.code)) {
+        addIfMissing(db.promoCodes, { ...promo });
+      }
+    }
+    db.demoPromoBemVindoV1 = true;
   }
   return db;
 }

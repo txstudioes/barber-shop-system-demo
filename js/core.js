@@ -302,9 +302,14 @@ export const DEMO_BOOKING_PRODUCTS = [
 // DEMO10 nas tres empresas demo mostra que codigo e unico POR EMPRESA.
 // BHRISA e empresa real de presente: nenhum codigo/promocao inventado nela.
 export const DEMO_PROMO_CODES = [
-  { id: 'promo_demo_a_demo10', shopId: 'shop_demo_a', code: 'DEMO10', ownerName: 'Código de demonstração', discountType: 'percent', discountPercent: 10, discountAmountCents: 0, expiresAt: null, usageLimit: null, active: true },
-  { id: 'promo_demo_b_demo10', shopId: 'shop_demo_b', code: 'DEMO10', ownerName: 'Código de demonstração', discountType: 'percent', discountPercent: 10, discountAmountCents: 0, expiresAt: null, usageLimit: null, active: true },
-  { id: 'promo_demo_ra_demo10', shopId: 'shop_demo_ra', code: 'DEMO10', ownerName: 'Código de demonstração', discountType: 'percent', discountPercent: 10, discountAmountCents: 0, expiresAt: null, usageLimit: null, active: true },
+  { id: 'promo_demo_a_demo10', shopId: 'shop_demo_a', code: 'DEMO10', ownerName: 'Código de demonstração', discountType: 'percent', discountPercent: 10, discountAmountCents: 0, expiresAt: null, usageLimit: null, active: true, onePerCustomer: false, firstPurchase: false },
+  { id: 'promo_demo_b_demo10', shopId: 'shop_demo_b', code: 'DEMO10', ownerName: 'Código de demonstração', discountType: 'percent', discountPercent: 10, discountAmountCents: 0, expiresAt: null, usageLimit: null, active: true, onePerCustomer: false, firstPurchase: false },
+  { id: 'promo_demo_ra_demo10', shopId: 'shop_demo_ra', code: 'DEMO10', ownerName: 'Código de demonstração', discountType: 'percent', discountPercent: 10, discountAmountCents: 0, expiresAt: null, usageLimit: null, active: true, onePerCustomer: false, firstPurchase: false },
+  // Codigo restrito de demonstracao (14/12/2026): primeira compra, um
+  // uso por cliente, vinculado a conta. So nas empresas demo.
+  { id: 'promo_demo_a_bemvindo15', shopId: 'shop_demo_a', code: 'BEMVINDO15', ownerName: 'Primeira compra (demonstração)', discountType: 'percent', discountPercent: 15, discountAmountCents: 0, expiresAt: null, usageLimit: null, active: true, onePerCustomer: true, firstPurchase: true },
+  { id: 'promo_demo_b_bemvindo15', shopId: 'shop_demo_b', code: 'BEMVINDO15', ownerName: 'Primeira compra (demonstração)', discountType: 'percent', discountPercent: 15, discountAmountCents: 0, expiresAt: null, usageLimit: null, active: true, onePerCustomer: true, firstPurchase: true },
+  { id: 'promo_demo_ra_bemvindo15', shopId: 'shop_demo_ra', code: 'BEMVINDO15', ownerName: 'Primeira compra (demonstração)', discountType: 'percent', discountPercent: 15, discountAmountCents: 0, expiresAt: null, usageLimit: null, active: true, onePerCustomer: true, firstPurchase: true },
 ];
 
 // ---------- Banco de demonstracao (ficticio, etiquetado) ----------
@@ -545,6 +550,114 @@ export function customerAppointments(db, token, shopId) {
       finalTotalCents: a.finalTotalCents ?? null,
       productsFinalCents: a.productsFinalCents ?? null,
     }));
+}
+
+// Status do pedido (pedido do Lucas, 14/12/2026): Recebido -> Preparando
+// -> Enviado -> Entregue. So o dono da empresa muda, so nos pedidos
+// dela; o cliente ve no perfil, com destaque quando e enviado. Prazo de
+// entrega informado ao cliente: 10 a 25 dias.
+export const ORDER_STATUSES = ['recebido', 'preparando', 'enviado', 'entregue'];
+export const ORDER_STATUS_LABELS = {
+  recebido: 'Recebido', preparando: 'Preparando',
+  enviado: 'Enviado', entregue: 'Entregue',
+};
+export const DELIVERY_MIN_DAYS = 10;
+export const DELIVERY_MAX_DAYS = 25;
+export function orderStatusOf(order) {
+  return ORDER_STATUSES.includes(order?.status) ? order.status : 'recebido';
+}
+export function deliveryEstimateFor(order) {
+  const base = new Date(order?.createdAt || Date.now());
+  const addDays = n => {
+    const d = new Date(base.getTime() + n * 864e5);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
+  };
+  return {
+    minDays: DELIVERY_MIN_DAYS, maxDays: DELIVERY_MAX_DAYS,
+    label: `Entrega em ${DELIVERY_MIN_DAYS} a ${DELIVERY_MAX_DAYS} dias`,
+    from: addDays(DELIVERY_MIN_DAYS), to: addDays(DELIVERY_MAX_DAYS),
+  };
+}
+function publicOrder(o) {
+  const status = orderStatusOf(o);
+  return {
+    id: o.id, shopId: o.shopId, createdAt: o.createdAt,
+    status, statusLabel: ORDER_STATUS_LABELS[status],
+    shippedAt: o.shippedAt || null,
+    delivery: deliveryEstimateFor(o),
+    items: Array.isArray(o.items) ? o.items : [],
+    subtotalCents: o.subtotalCents || 0,
+    discountCents: o.discountCents || 0,
+    totalCents: o.totalCents || 0,
+    promoCode: o.promoCode || '',
+    customerName: o.customerName || '',
+    customerPhone: o.customerPhone || '',
+    customerAccountId: o.customerAccountId || null,
+  };
+}
+
+// Pedidos do catalogo do proprio cliente, so naquela empresa.
+export function customerOrders(db, token, shopId) {
+  const { account } = requireCustomer(db, token);
+  promoCollections(db);
+  return db.orders
+    .filter(o => o.shopId === shopId && o.customerAccountId === account.id)
+    .sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)))
+    .map(publicOrder);
+}
+
+// Codigos que a propria conta ja usou naquela empresa (perfil).
+export function customerPromoUses(db, token, shopId) {
+  const { account } = requireCustomer(db, token);
+  promoCollections(db);
+  return db.promoUses
+    .filter(u => u.shopId === shopId && u.customerAccountId === account.id)
+    .sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)))
+    .map(u => ({
+      id: u.id, code: u.code, kind: u.kind, createdAt: u.createdAt,
+      subtotalCents: u.subtotalCents || 0,
+      discountCents: u.discountCents || 0,
+      finalCents: u.finalCents || 0,
+    }));
+}
+
+// Indicacoes para o cliente logado (pedido do Lucas, 14/12/2026):
+// baseadas no que ele ja comprou naquela empresa (categorias e colecoes
+// dos pedidos e dos produtos levados junto do agendamento), sem repetir
+// o que ja comprou, ate 6 e so disponivel (tem botao de adicionar). Sem
+// historico, indica produtos disponiveis/destaque da loja.
+export function customerRecommendations(db, token, shopId, limit = 6) {
+  const { account } = requireCustomer(db, token);
+  promoCollections(db);
+  const pub = publicShop(db, shopId);
+  const purchasedIds = new Set();
+  for (const o of db.orders) {
+    if (o.shopId !== shopId || o.customerAccountId !== account.id) continue;
+    for (const i of Array.isArray(o.items) ? o.items : []) {
+      if (i?.productId) purchasedIds.add(i.productId);
+    }
+  }
+  for (const a of db.appointments) {
+    if (a.shopId !== shopId || a.customerAccountId !== account.id
+      || a.status === 'cancelado') continue;
+    for (const i of Array.isArray(a.products) ? a.products : []) {
+      if (i?.productId) purchasedIds.add(i.productId);
+    }
+  }
+  const purchased = (pub.products || []).filter(pr => purchasedIds.has(pr.id));
+  const categories = new Set(purchased.map(pr => pr.category).filter(Boolean));
+  const tokens = new Set(purchased.flatMap(pr => nameTokens(pr.name)));
+  return (pub.products || [])
+    .filter(pr => pr.available && !purchasedIds.has(pr.id))
+    .map(pr => {
+      const shared = nameTokens(pr.name).filter(t => tokens.has(t)).length;
+      const sameCategory = !!(pr.category && categories.has(pr.category));
+      const score = shared * 3 + (sameCategory ? 2 : 0) + (pr.featured ? 0.5 : 0);
+      return { pr, score, sameCategory, sameCollection: shared > 0 };
+    })
+    .sort((a, b) => (b.score - a.score) || a.pr.name.localeCompare(b.pr.name))
+    .slice(0, Math.max(0, limit))
+    .map(x => ({ ...x.pr, sameCategory: x.sameCategory, sameCollection: x.sameCollection }));
 }
 
 export function cancelCustomerAppointment(db, token, appointmentId) {
@@ -815,6 +928,8 @@ function publicPromo(promo) {
     discountPercent: promo.discountType === 'percent' ? promo.discountPercent : null,
     discountAmountCents: promo.discountType === 'fixed' ? promo.discountAmountCents : null,
     expiresAt: promo.expiresAt || null,
+    onePerCustomer: promo.onePerCustomer === true,
+    firstPurchase: promo.firstPurchase === true,
   };
 }
 
@@ -827,9 +942,29 @@ export function computePromoDiscount(promo, baseCents) {
   return Math.max(0, Math.min(base, raw)); // total nunca negativo
 }
 
+// A conta de cliente da sessao, ou null. Token forjado/expirado/de outro
+// papel nao vira cliente: codigo restrito trata como deslogado.
+function customerAccountFromToken(db, token) {
+  if (!token) return null;
+  try { return requireCustomer(db, token).account; } catch { return null; }
+}
+
+// Ja comprou/agendou antes naquela empresa? Pedido registrado ou
+// agendamento nao cancelado vinculado a conta contam como compra.
+function customerHasPurchase(db, shopId, accountId) {
+  promoCollections(db);
+  return db.orders.some(o => o.shopId === shopId && o.customerAccountId === accountId)
+    || db.appointments.some(a => a.shopId === shopId
+      && a.customerAccountId === accountId && a.status !== 'cancelado');
+}
+
 // Valida o codigo NAQUELA empresa: existe, ativo, dentro da validade e
 // abaixo do limite de usos. Codigo de outra empresa nao existe aqui.
-export function validatePromoCode(db, shopId, rawCode, now = new Date()) {
+// Codigo restrito (um uso por cliente e/ou so primeira compra, pedido do
+// Lucas em 14/12/2026) so vale com a conta de cliente logada e vinculada:
+// deslogado, quem ja usou e quem ja comprou sao recusados com mensagem
+// clara. Uso em uma empresa nao bloqueia o mesmo codigo em outra.
+export function validatePromoCode(db, shopId, rawCode, now = new Date(), { customerToken = null, customerAccountId = null } = {}) {
   promoCollections(db);
   const code = normalizePromoCode(rawCode);
   if (!code) {
@@ -849,18 +984,41 @@ export function validatePromoCode(db, shopId, rawCode, now = new Date()) {
   if (promo.usageLimit != null && promoUsesOf(db, promo.id).length >= promo.usageLimit) {
     return { ok: false, reason: 'esgotado', error: 'Esse código já atingiu o limite de usos.' };
   }
+  if (promo.onePerCustomer === true || promo.firstPurchase === true) {
+    const account = customerAccountId
+      ? customerAccounts(db).find(a => a.id === customerAccountId) || null
+      : customerAccountFromToken(db, customerToken);
+    if (!account) {
+      return {
+        ok: false, reason: 'precisa_entrar',
+        error: 'Esse código é só para clientes cadastrados. Entre ou crie sua conta para usar.',
+      };
+    }
+    if (promo.onePerCustomer === true && db.promoUses.some(u =>
+      u.shopId === shopId && u.promoId === promo.id
+      && u.customerAccountId === account.id)) {
+      return { ok: false, reason: 'ja_usou', error: 'Você já usou este código.' };
+    }
+    if (promo.firstPurchase === true
+      && customerHasPurchase(db, shopId, account.id)) {
+      return {
+        ok: false, reason: 'nao_primeira_compra',
+        error: 'Esse código é só para a primeira compra nesta empresa.',
+      };
+    }
+  }
   return { ok: true, promo, code };
 }
 
 // Aplica o codigo sobre uma base JA calculada dos precos cadastrados.
 // Retorna o desconto do nucleo; valor forjado da tela nao entra aqui
 // porque quem chama monta a base do cadastro (produtos/servico).
-function applyPromo(db, shopId, rawCode, baseCents, now = new Date()) {
+function applyPromo(db, shopId, rawCode, baseCents, now = new Date(), context = {}) {
   const base = Math.max(0, Math.round(Number(baseCents) || 0));
   if (!String(rawCode ?? '').trim()) {
     return { ok: true, promo: null, baseCents: base, discountCents: 0, finalCents: base };
   }
-  const checked = validatePromoCode(db, shopId, rawCode, now);
+  const checked = validatePromoCode(db, shopId, rawCode, now, context);
   if (!checked.ok) return checked;
   const discountCents = computePromoDiscount(checked.promo, base);
   return {
@@ -878,7 +1036,7 @@ function applyPromo(db, shopId, rawCode, baseCents, now = new Date()) {
 // dono editar ou excluir o codigo depois, o historico fica.
 function recordPromoUse(db, {
   promo, shopId, kind, refId = '', customerName = '', customerPhone = '',
-  subtotalCents, discountCents, finalCents,
+  customerAccountId = null, subtotalCents, discountCents, finalCents,
 }) {
   promoCollections(db);
   const use = {
@@ -886,6 +1044,7 @@ function recordPromoUse(db, {
     ownerName: promo.ownerName || '', kind, refId,
     customerName: String(customerName || '').slice(0, 80),
     customerPhone: String(customerPhone || '').slice(0, 30),
+    customerAccountId: customerAccountId || null,
     subtotalCents: Math.max(0, Math.round(subtotalCents) || 0),
     discountCents: Math.max(0, Math.round(discountCents) || 0),
     finalCents: Math.max(0, Math.round(finalCents) || 0),
@@ -896,15 +1055,34 @@ function recordPromoUse(db, {
   return use;
 }
 
+// Cadastro do cliente naquela empresa, vinculado a conta dele (mesma
+// regra do agendamento): reaproveita cadastro antigo sem conta pelo
+// telefone; cadastro ligado a OUTRA conta nunca e tomado.
+function linkClientToAccount(db, shopId, account) {
+  const phoneDigits = account.phone.replace(/\D/g, '');
+  let client = db.clients.find(c => c.shopId === shopId && c.customerAccountId === account.id)
+    || db.clients.find(c => c.shopId === shopId && !c.customerAccountId
+      && String(c.phone || '').replace(/\D/g, '') === phoneDigits);
+  if (!client) {
+    client = { id: uid('cli'), shopId, name: account.name, phone: account.phone, notes: '' };
+    db.clients.push(client);
+  }
+  client.name = account.name;
+  client.phone = account.phone;
+  client.customerAccountId = account.id;
+  return client;
+}
+
 // Previa do pedido do catalogo com codigo: valida e calcula o desconto
 // dos precos cadastrados, SEM registrar uso (so aplicar nao consome).
-export function previewCatalogOrder(db, shopId, cartItems, promoCode = '', now = new Date()) {
+// Codigo restrito exige a sessao do cliente (customerToken) ja na previa.
+export function previewCatalogOrder(db, shopId, cartItems, promoCode = '', now = new Date(), { customerToken = null } = {}) {
   let pub;
   try { pub = publicShop(db, shopId); }
   catch { return { ok: false, error: 'Empresa não encontrada ou indisponível.', items: [], totalCents: 0 }; }
   const plain = buildCatalogOrder(pub, cartItems);
   if (!plain.ok || !String(promoCode ?? '').trim()) return { ...plain, promoError: '' };
-  const applied = applyPromo(db, shopId, promoCode, plain.subtotalCents, now);
+  const applied = applyPromo(db, shopId, promoCode, plain.subtotalCents, now, { customerToken });
   if (!applied.ok) {
     return { ...plain, promo: null, promoError: applied.error, promoReason: applied.reason };
   }
@@ -917,21 +1095,27 @@ export function previewCatalogOrder(db, shopId, cartItems, promoCode = '', now =
 // clara, sem registrar nada. Na demonstracao o registro acontece ao tocar
 // em finalizar pelo WhatsApp; confirmacao de pagamento e da versao real.
 export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
-  customerName = '', customerPhone = '',
+  customerName = '', customerPhone = '', customerToken = null,
 } = {}, now = new Date()) {
-  const order = previewCatalogOrder(db, shopId, cartItems, promoCode, now);
+  const order = previewCatalogOrder(db, shopId, cartItems, promoCode, now, { customerToken });
   if (!order.ok) return order;
   if (order.promoError) {
     return { ok: false, error: order.promoError, reason: order.promoReason, items: order.items };
   }
   promoCollections(db);
+  // Logado, o pedido fica vinculado a conta (perfil "Meus pedidos" e
+  // painel do dono com nome/telefone da conta, nunca de campo da tela).
+  // Deslogado compra como sempre, exceto codigo restrito (barrado acima).
+  const account = customerAccountFromToken(db, customerToken);
+  if (account) linkClientToAccount(db, shopId, account);
   const record = {
     id: uid('ord'), shopId, items: order.items,
     subtotalCents: order.subtotalCents, discountCents: order.discountCents,
     totalCents: order.totalCents, promoCode: order.promo?.code || '',
-    customerName: String(customerName || '').slice(0, 80),
-    customerPhone: String(customerPhone || '').slice(0, 30),
-    status: 'enviado_whatsapp', createdAt: new Date().toISOString(),
+    customerAccountId: account?.id || null,
+    customerName: String(account?.name ?? customerName ?? '').slice(0, 80),
+    customerPhone: String(account?.phone ?? customerPhone ?? '').slice(0, 30),
+    status: 'recebido', createdAt: new Date().toISOString(),
   };
   db.orders.push(record);
   if (order.promo) {
@@ -940,6 +1124,7 @@ export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
       recordPromoUse(db, {
         promo, shopId, kind: 'pedido', refId: record.id,
         customerName: record.customerName, customerPhone: record.customerPhone,
+        customerAccountId: record.customerAccountId,
         subtotalCents: order.subtotalCents, discountCents: order.discountCents,
         finalCents: order.totalCents,
       });
@@ -960,12 +1145,12 @@ function bookingPromoBase(pub, serviceId, rawProducts) {
 }
 
 // Previa do codigo no resumo do agendamento, sem registrar uso.
-export function previewBookingPromo(db, { shopId, serviceId, products, promoCode } = {}, now = new Date()) {
+export function previewBookingPromo(db, { shopId, serviceId, products, promoCode, customerToken = null } = {}, now = new Date()) {
   let pub;
   try { pub = publicShop(db, shopId); }
   catch { return { ok: false, error: 'Empresa não encontrada ou indisponível.' }; }
   const { extras, servicePriceCents, baseCents } = bookingPromoBase(pub, serviceId, products);
-  const applied = applyPromo(db, shopId, promoCode, baseCents, now);
+  const applied = applyPromo(db, shopId, promoCode, baseCents, now, { customerToken });
   if (!applied.ok) return { ...applied, extras, servicePriceCents, baseCents };
   return {
     ok: true,
@@ -1024,6 +1209,8 @@ function sanitizePromoInput(item) {
     ownerName: String(item.ownerName || '').trim().slice(0, 60),
     discountType, discountPercent, discountAmountCents,
     expiresAt, usageLimit, active: item.active !== false,
+    onePerCustomer: item.onePerCustomer === true,
+    firstPurchase: item.firstPurchase === true,
   };
 }
 
@@ -1045,6 +1232,8 @@ export function adminPromoCodes(db, token) {
           recentUses: uses.slice(0, 10).map(u => ({
             id: u.id, createdAt: u.createdAt, kind: u.kind,
             customerName: u.customerName || '',
+            customerPhone: u.customerPhone || '',
+            customerAccountId: u.customerAccountId || null,
             subtotalCents: u.subtotalCents || 0,
             discountCents: u.discountCents || 0,
             finalCents: u.finalCents || 0,
@@ -1084,6 +1273,32 @@ export function adminDeletePromoCode(db, token, id) {
   if (db.promoCodes.length === before) throw new Error('NAO_ENCONTRADO');
   // Usos ja registrados ficam no historico (snapshot), so o codigo some.
   return { ok: true };
+}
+
+// Pedidos recebidos no painel do dono (so os da propria empresa) e
+// mudanca de status: Recebido -> Preparando -> Enviado -> Entregue.
+// Cliente/master nao mudam status; pedido de outra empresa nao existe.
+export function adminOrders(db, token) {
+  const s = requireSession(db, token);
+  promoCollections(db);
+  return db.orders
+    .filter(o => o.shopId === s.shopId)
+    .sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt)))
+    .map(publicOrder);
+}
+
+export function adminSetOrderStatus(db, token, orderId, status) {
+  const s = requireSession(db, token);
+  if (!ORDER_STATUSES.includes(status)) throw new Error('STATUS_INVALIDO');
+  promoCollections(db);
+  const order = db.orders.find(o => o.id === orderId && o.shopId === s.shopId);
+  if (!order) throw new Error('NAO_ENCONTRADO');
+  order.status = status;
+  order.statusUpdatedAt = new Date().toISOString();
+  if (status === 'enviado' && !order.shippedAt) {
+    order.shippedAt = order.statusUpdatedAt;
+  }
+  return publicOrder(order);
 }
 
 // ---------- Painel do dono (tudo filtrado pela barbearia da sessao) ----------
@@ -1354,8 +1569,12 @@ export function adminUpsert(db, token, collection, item) {
   if (!allowed.includes(collection)) throw new Error('COLECAO_INVALIDA');
   const clean = { ...item, shopId: s.shopId }; // shopId da tela e ignorado de proposito
   if (collection === 'products') Object.assign(clean, sanitizeProduct(clean));
-  if (collection === 'services' && (clean.photos !== undefined || clean.videoUrl !== undefined || clean.videos !== undefined)) {
-    const rawPhotos = Array.isArray(clean.photos) ? clean.photos.filter(Boolean) : [];
+  if (collection === 'services') {
+    // Midia do servico com o mesmo limite do produto (5 fotos, 1 video):
+    // paridade entre modos, servico tambem tem foto/video/descricao.
+    clean.description = String(clean.description || '').trim().slice(0, 900);
+    const rawPhotos = Array.isArray(clean.photos) ? clean.photos.filter(Boolean)
+      : (clean.photoUrl ? [String(clean.photoUrl).trim()].filter(Boolean) : []);
     if (rawPhotos.length > MAX_PRODUCT_PHOTOS) throw new Error('LIMITE_FOTOS');
     if (rawPhotos.some(x => !isSafeImage(x))) throw new Error('IMAGEM_INVALIDA');
     const rawVideos = Array.isArray(clean.videos) ? clean.videos.filter(Boolean)
@@ -1363,6 +1582,7 @@ export function adminUpsert(db, token, collection, item) {
     if (rawVideos.length > MAX_PRODUCT_VIDEOS) throw new Error('LIMITE_VIDEO');
     if (!isSafeVideo(rawVideos[0] || '')) throw new Error('VIDEO_INVALIDO');
     clean.photos = rawPhotos;
+    clean.photoUrl = rawPhotos[0] || '';
     clean.videoUrl = rawVideos[0] || '';
     delete clean.videos;
   }
@@ -1590,7 +1810,10 @@ export function publicShop(db, shopId) {
     services: db.services.filter(s => s.shopId === shopId && s.active)
       .map(s => ({
         id: s.id, name: s.name, durationMin: s.durationMin, priceLabel: s.priceLabel,
-        photos: Array.isArray(s.photos) ? s.photos.slice(0, MAX_PRODUCT_PHOTOS) : [],
+        description: s.description || '',
+        photos: (Array.isArray(s.photos) && s.photos.length
+          ? s.photos : (s.photoUrl ? [s.photoUrl] : []))
+          .filter(x => isSafeImage(x)).slice(0, MAX_PRODUCT_PHOTOS),
         videoUrl: isSafeVideo(s.videoUrl) ? (s.videoUrl || '') : '',
       })),
     clubPlans: (db.clubPlans || []).filter(p => p.shopId === shopId && p.active)
@@ -1863,7 +2086,6 @@ export function publicBook(db, { shopId, barberId, serviceId, date, time, custom
     return { ok: false, error: 'Entre ou crie sua conta de cliente para confirmar o agendamento.' };
   }
   const name = account.name;
-  const phone = account.phone.replace(/\D/g, '');
   let slots;
   try { slots = publicAvailability(db, shopId, barberId, serviceId, date, now); }
   catch (e) {
@@ -1879,7 +2101,7 @@ export function publicBook(db, { shopId, barberId, serviceId, date, time, custom
   // consome uso. Desconto sai dos precos cadastrados, nunca da tela.
   const pub = publicShop(db, shopId);
   const { extras, servicePriceCents, baseCents } = bookingPromoBase(pub, serviceId, products);
-  const applied = applyPromo(db, shopId, promoCode, baseCents, now);
+  const applied = applyPromo(db, shopId, promoCode, baseCents, now, { customerAccountId: account.id });
   if (!applied.ok) return { ok: false, error: applied.error, reason: applied.reason };
   const promoApplied = Boolean(applied.promo) && baseCents > 0;
   const discountCents = promoApplied ? applied.discountCents : 0;
@@ -1893,16 +2115,7 @@ export function publicBook(db, { shopId, barberId, serviceId, date, time, custom
   // Cliente da empresa vinculado a conta: reaproveita o cadastro daquela
   // empresa (inclusive um antigo sem conta, pelo telefone) e atualiza
   // nome/telefone. Cadastro ligado a OUTRA conta nunca e tomado.
-  let client = db.clients.find(c => c.shopId === shopId && c.customerAccountId === account.id)
-    || db.clients.find(c => c.shopId === shopId && !c.customerAccountId
-      && c.phone.replace(/\D/g, '') === phone);
-  if (!client) {
-    client = { id: uid('cli'), shopId, name, phone: account.phone, notes: '' };
-    db.clients.push(client);
-  }
-  client.name = name;
-  client.phone = account.phone;
-  client.customerAccountId = account.id;
+  const client = linkClientToAccount(db, shopId, account);
   const productsFinalCents = servicePriceCents === null
     ? Math.max(0, extras.totalCents - discountCents) : null;
   const finalTotalCents = servicePriceCents === null
@@ -1926,6 +2139,7 @@ export function publicBook(db, { shopId, barberId, serviceId, date, time, custom
     recordPromoUse(db, {
       promo: applied.promoRecord, shopId, kind: 'agendamento', refId: appt.id,
       customerName: name, customerPhone: account.phone,
+      customerAccountId: account.id,
       subtotalCents: baseCents, discountCents,
       finalCents: Math.max(0, baseCents - discountCents),
     });

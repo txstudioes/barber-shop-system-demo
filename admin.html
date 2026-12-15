@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261214n">
+<link rel="stylesheet" href="css/style.css?v=20261214p">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -77,9 +77,9 @@
 import {
   login, logout, adminList, adminUpsert, adminDelete, adminSetHours,
   adminSetAppointmentStatus, adminBarberAgenda, adminShop, adminUpdateShop, escapeHtml, formatBRL,
-  BRAND_COLOR_PRESETS, normalizeBrandColor,
-} from './js/core.js?v=20261214n';
-import { loadDb, saveDb } from './js/store.js?v=20261214n';
+  BRAND_COLOR_PRESETS, normalizeBrandColor, MAX_CAROUSEL_BANNERS,
+} from './js/core.js?v=20261214p';
+import { loadDb, saveDb } from './js/store.js?v=20261214p';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
@@ -602,6 +602,13 @@ function renderVitrine(body) {
   // Cor da vitrine: a dona/dono escolhe e a previa muda na hora; ao salvar,
   // a pagina do cliente passa a usar essa cor nos botoes e destaques.
   let brandColor = shop.brandColor;
+  // Carrossel de banners: opcao da empresa, DESLIGADO por padrao. So
+  // aparece na vitrine se ativar aqui e tiver banners; desligado, a
+  // vitrine mostra a capa unica de sempre (banners ficam guardados).
+  let carouselEnabled = shop.carouselEnabled === true;
+  let carouselPosition = ['topo', 'meio', 'baixo'].includes(shop.carouselPosition)
+    ? shop.carouselPosition : 'topo';
+  let banners = (shop.banners || []).map(b => ({ ...b }));
 
   body.innerHTML = `
   <div class="vitrine-grid">
@@ -650,6 +657,32 @@ function renderVitrine(body) {
           <input type="text" id="vColorHex" value="${escapeHtml(shop.brandColor)}"
             maxlength="7" aria-label="Código da cor" spellcheck="false">
         </div>
+      </section>
+
+      <section class="card">
+        <h2>Carrossel de banners</h2>
+        <p class="sub">Opcional: até 5 fotos rodando sozinhas na vitrine, um
+          banner depois do outro, sem vídeo. Você escolhe a posição.
+          Desligado, a sua página mostra a foto de capa única, como sempre.</p>
+        <label class="switch-row" for="vCarouselEnabled">
+          <span><strong>Mostrar carrossel na vitrine</strong>
+            <small id="carouselStatus"></small></span>
+          <input type="checkbox" id="vCarouselEnabled"${carouselEnabled ? ' checked' : ''}>
+        </label>
+        <label>Posição do carrossel na vitrine</label>
+        <div class="position-picker" role="radiogroup" aria-label="Posição do carrossel">
+          ${[['topo', 'Em cima', 'No topo da página'],
+             ['meio', 'No meio', 'Depois dos destaques'],
+             ['baixo', 'Embaixo', 'Antes do rodapé']].map(([value, label, hint]) => `
+          <label class="position-option">
+            <input type="radio" name="vCarouselPosition" value="${value}"${carouselPosition === value ? ' checked' : ''}>
+            <span><strong>${label}</strong><small>${hint}</small></span>
+          </label>`).join('')}
+        </div>
+        <div id="bannersArea"></div>
+        <label>Adicionar banners (até ${MAX_CAROUSEL_BANNERS} fotos, sem vídeo)</label>
+        <input type="file" id="bannerFiles" accept="image/*" multiple>
+        <small id="bannersCount"></small>
       </section>
 
       <section class="card">
@@ -702,8 +735,10 @@ function renderVitrine(body) {
     preview.style.setProperty('--purple-2', brandColor);
     preview.style.setProperty('--brand-on', brandOnColor(brandColor));
     $('vitrinePreview').innerHTML = `
-      <div class="preview-hero${cover ? ' has-cover' : ''}">
-        ${cover ? `<img class="preview-cover" src="${escapeHtml(cover)}" alt="Prévia da foto de capa">`
+      <div class="preview-hero${(carouselEnabled && carouselPosition === 'topo' && banners.length) || cover ? ' has-cover' : ''}">
+        ${carouselEnabled && carouselPosition === 'topo' && banners.length
+          ? `<img class="preview-cover" src="${escapeHtml(banners[0].image)}" alt="Prévia do primeiro banner do carrossel">`
+          : cover ? `<img class="preview-cover" src="${escapeHtml(cover)}" alt="Prévia da foto de capa">`
           : `${kicker ? `<span class="preview-kicker">${escapeHtml(kicker)}</span>` : ''}
              <strong>${escapeHtml($('vHeroTitle').value || $('vName').value || shop.name)}</strong>`}
       </div>
@@ -724,6 +759,55 @@ function renderVitrine(body) {
     const rc = $('removeCover'); if (rc) rc.onclick = () => { cover = ''; drawPreview(); };
     const rl = $('removeLogo'); if (rl) rl.onclick = () => { logo = ''; drawPreview(); };
   }
+
+  function drawBanners() {
+    $('carouselStatus').textContent = carouselEnabled
+      ? (banners.length
+        ? `Ligado: ${banners.length} banner(s) rodando ${{ topo: 'no topo', meio: 'no meio', baixo: 'embaixo' }[carouselPosition]} da vitrine.`
+        : 'Ligado, mas sem banners: a vitrine mostra a capa única até você adicionar.')
+      : 'Desligado: a vitrine mostra a foto de capa única.';
+    $('bannersCount').textContent =
+      `${banners.length}/${MAX_CAROUSEL_BANNERS} banner(s) · título curto opcional em cada um`;
+    $('bannerFiles').disabled = banners.length >= MAX_CAROUSEL_BANNERS;
+    $('bannersArea').innerHTML = banners.map((b, i) => `
+      <div class="banner-row">
+        <img class="thumb" src="${escapeHtml(b.image)}" alt="Banner ${i + 1}">
+        <input data-banner-title="${i}" maxlength="80"
+          placeholder="Título curto do banner (opcional)" value="${escapeHtml(b.title)}">
+        <span class="banner-actions">
+          <button type="button" class="ghost" data-banner-up="${i}" ${i === 0 ? 'disabled' : ''}>Subir</button>
+          <button type="button" class="ghost" data-banner-down="${i}" ${i === banners.length - 1 ? 'disabled' : ''}>Descer</button>
+          <button type="button" class="danger" data-banner-del="${i}">Remover</button>
+        </span>
+      </div>`).join('');
+    $('bannersArea').querySelectorAll('[data-banner-title]').forEach(el =>
+      el.oninput = () => { banners[Number(el.dataset.bannerTitle)].title = el.value; });
+    $('bannersArea').querySelectorAll('[data-banner-del]').forEach(el =>
+      el.onclick = () => { banners.splice(Number(el.dataset.bannerDel), 1); drawBanners(); drawPreview(); });
+    const move = (from, to) => {
+      const [row] = banners.splice(from, 1);
+      banners.splice(to, 0, row);
+      drawBanners(); drawPreview();
+    };
+    $('bannersArea').querySelectorAll('[data-banner-up]').forEach(el =>
+      el.onclick = () => move(Number(el.dataset.bannerUp), Number(el.dataset.bannerUp) - 1));
+    $('bannersArea').querySelectorAll('[data-banner-down]').forEach(el =>
+      el.onclick = () => move(Number(el.dataset.bannerDown), Number(el.dataset.bannerDown) + 1));
+  }
+  $('vCarouselEnabled').onchange = () => {
+    carouselEnabled = $('vCarouselEnabled').checked;
+    drawBanners(); drawPreview();
+  };
+  document.querySelectorAll('input[name="vCarouselPosition"]').forEach(el =>
+    el.onchange = () => { carouselPosition = el.value; drawBanners(); drawPreview(); });
+  $('bannerFiles').onchange = async () => {
+    for (const file of $('bannerFiles').files) {
+      if (banners.length >= MAX_CAROUSEL_BANNERS) break;
+      banners.push({ image: await readImage(file, 1600), title: '' });
+    }
+    $('bannerFiles').value = '';
+    drawBanners(); drawPreview();
+  };
 
   function drawUnits() {
     $('unitsArea').innerHTML = units.map((u, i) => `
@@ -810,6 +894,9 @@ function renderVitrine(body) {
         whatsapp: $('vWhats').value,
         instagram: $('vInstagram').value,
         coverImage: cover,
+        carouselEnabled,
+        carouselPosition,
+        banners,
         logoImage: logo,
         brandColor,
         units,
@@ -832,12 +919,17 @@ function renderVitrine(body) {
         UNIDADES_INVALIDAS: 'Confira as unidades cadastradas.',
         BENEFICIOS_INVALIDOS: 'Confira os benefícios cadastrados.',
         COR_INVALIDA: 'Essa cor não foi aceita. Escolha uma cor da paleta ou uma personalizada válida.',
+        LIMITE_BANNERS: `O carrossel aceita até ${MAX_CAROUSEL_BANNERS} banners. Remova um para adicionar outro.`,
+        BANNERS_INVALIDOS: 'Confira os banners do carrossel.',
+        POSICAO_INVALIDA: 'Escolha a posição do carrossel: em cima, no meio ou embaixo.',
+        VIDEO_NAO_PERMITIDO: 'O carrossel aceita só fotos, sem vídeo.',
       }[e.message] || 'Não consegui salvar. Confira os dados.';
       m.className = 'msg err';
     }
   };
 
   drawSwatches();
+  drawBanners();
   drawPreview();
   drawUnits();
   drawBenefits();

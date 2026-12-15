@@ -13,7 +13,7 @@
 <meta property="og:description" content="Agende seu horário online.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<link rel="stylesheet" href="css/style.css?v=20261214n">
+<link rel="stylesheet" href="css/style.css?v=20261214p">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -26,7 +26,6 @@ try {
 </head>
 <body>
 <div class="vitrine-page" id="page"></div>
-<a class="sticky-cta hidden" id="stickyCta" href="#agendar">Agendar horário</a>
 <!-- Botao flutuante universal (pedido do Lucas, 14/12/2026): no catalogo
      de qualquer empresa vira carrinho com a quantidade de itens; no
      agendamento de qualquer empresa vira resumo com quantas escolhas a
@@ -43,8 +42,8 @@ import {
   registerCustomer, loginCustomer, customerProfile, customerAppointments,
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
-} from './js/core.js?v=20261214n';
-import { loadDb, saveDb } from './js/store.js?v=20261214n';
+} from './js/core.js?v=20261214p';
+import { loadDb, saveDb } from './js/store.js?v=20261214p';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -118,46 +117,124 @@ function bindThemeToggle() {
   };
 }
 
-// ---- Botao fixo inferior do celular (pedido do Lucas, 14/12/2026) ----
-// "Ver catalogo" / "Agendar horario" leva ate a secao, mas some com
-// transicao suave quando a pessoa ja chegou nela, apertando o botao ou
-// rolando com o dedo. Volta a aparecer ao subir para antes da secao (e
-// tambem depois de passar dela, como atalho de volta). O botao do topo
-// nao muda. No catalogo, o destino acompanha o rotulo: sem itens e o
-// catalogo; com itens vira "Ver carrinho" e some na area do carrinho,
-// para nao cobrir produtos nem o resumo do pedido.
-let stickyCtaTargetId = null;
-function updateStickyCta() {
-  const cta = $('stickyCta');
-  const target = stickyCtaTargetId ? $(stickyCtaTargetId) : null;
-  if (!cta || !target) return;
-  const rect = target.getBoundingClientRect();
-  // Chegou: a secao ocupa a faixa util da tela (abaixo do topo fixo e
-  // acima da parte de baixo), nao so encostou na borda inferior.
-  const arrived = rect.top <= window.innerHeight * 0.6 && rect.bottom >= 90;
-  cta.classList.toggle('cta-away', arrived);
-  cta.setAttribute('aria-hidden', String(arrived));
-  cta.tabIndex = arrived ? -1 : 0;
+
+// ---- Carrossel de banners do topo (opcao da empresa, 14/12/2026) ----
+// Desligado por padrao: sem ativar na aba Vitrine (ou sem banners), a
+// vitrine mostra a capa unica de sempre. Ativado com banners, roda
+// AUTOMATICO a cada poucos segundos, com transicao suave e indicadores;
+// pausa ao tocar/passar o mouse, quando a aba nao esta visivel e para
+// quem prefere menos movimento (prefers-reduced-motion). Arrastar
+// tambem funciona. Altura fixa nos dois formatos: trocar de banner nao
+// empurra o conteudo.
+const carouselBanners = pub.carouselEnabled && Array.isArray(pub.banners) ? pub.banners : [];
+// Posicao escolhida pela empresa: 'topo' (hero), 'meio' (depois dos
+// destaques, antes do catalogo/agendamento) ou 'baixo' (antes do
+// rodape). Fora do topo, o hero volta a capa unica de sempre.
+const carouselPosition = ['topo', 'meio', 'baixo'].includes(pub.carouselPosition)
+  ? pub.carouselPosition : 'topo';
+const heroBanners = carouselPosition === 'topo' ? carouselBanners : [];
+function carouselMarkup() {
+  return `
+      <div class="hero-carousel" id="heroCarousel" role="region"
+        aria-roledescription="carrossel" aria-label="Banners de ${escapeHtml(pub.name)}">
+        ${carouselBanners.map((b, i) => `
+        <figure class="hero-slide${i === 0 ? ' is-active' : ''}" aria-hidden="${i !== 0}">
+          <img class="hero-cover" src="${escapeHtml(b.image)}"
+            alt="${escapeHtml(b.title || `Banner de ${pub.name}`)}" ${i === 0 ? '' : 'loading="lazy"'}>
+          ${b.title ? `<figcaption class="hero-banner-title">${escapeHtml(b.title)}</figcaption>` : ''}
+        </figure>`).join('')}
+        ${carouselBanners.length > 1 ? `<div class="hero-dots" role="group" aria-label="Escolher banner">
+          ${carouselBanners.map((b, i) => `<button type="button" class="hero-dot${i === 0 ? ' is-active' : ''}"
+            data-hero-dot="${i}" aria-label="Ir para o banner ${i + 1} de ${carouselBanners.length}"
+            ${i === 0 ? 'aria-current="true"' : ''}></button>`).join('')}
+        </div>` : ''}
+      </div>`;
 }
-function watchStickyCta(targetIds, initialTargetId) {
-  stickyCtaTargetId = initialTargetId;
-  if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver(updateStickyCta, {
-      rootMargin: '-90px 0px -40% 0px', threshold: 0,
+function carouselSectionHtml(position) {
+  if (!carouselBanners.length || carouselPosition !== position) return '';
+  return `
+    <section class="carousel-section" aria-label="Banners de ${escapeHtml(pub.name)}">
+      <div class="carousel-frame">${carouselMarkup()}
+      </div>
+    </section>`;
+}
+function heroSectionHtml(actionsHtml) {
+  const media = heroBanners.length ? `${carouselMarkup()}
+      <div class="hero-shade"></div>`
+    : (pub.coverImage ? `<img class="hero-cover" src="${escapeHtml(pub.coverImage)}" alt="Foto de capa de ${escapeHtml(pub.name)}">
+        <div class="hero-shade"></div>` : '');
+  return `
+    <section class="hero${heroBanners.length || pub.coverImage ? '' : ' no-cover'}" id="inicio">
+      ${media}
+      <div class="hero-inner">
+        <span class="demo-pill">DEMONSTRAÇÃO</span>
+        ${pub.segment || pub.city ? `<p class="hero-kicker">${escapeHtml([pub.segment, pub.city].filter(Boolean).join(' · '))}</p>` : ''}
+        <h1>${escapeHtml(pub.heroTitle || pub.name)}</h1>
+        ${pub.description ? `<p class="hero-desc">${escapeHtml(pub.description)}</p>` : ''}
+        <div class="hero-actions">${actionsHtml}
+        </div>
+      </div>
+    </section>`;
+}
+function initHeroCarousel() {
+  const root = $('heroCarousel');
+  if (!root) return;
+  const slides = [...root.querySelectorAll('.hero-slide')];
+  const dots = [...root.querySelectorAll('[data-hero-dot]')];
+  if (slides.length < 2) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let index = 0;
+  let timer = null;
+  let resumeTimer = null;
+  let hovering = false;
+  let touching = false;
+  function show(next) {
+    index = (next + slides.length) % slides.length;
+    slides.forEach((el, i) => {
+      el.classList.toggle('is-active', i === index);
+      el.setAttribute('aria-hidden', String(i !== index));
     });
-    targetIds.forEach(id => { const el = $(id); if (el) observer.observe(el); });
+    dots.forEach((el, i) => {
+      el.classList.toggle('is-active', i === index);
+      if (i === index) el.setAttribute('aria-current', 'true');
+      else el.removeAttribute('aria-current');
+    });
   }
-  // Reforco para rolagem com o dedo, ancora e troca de destino do botao.
-  let ticking = false;
-  const schedule = () => {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(() => { ticking = false; updateStickyCta(); });
-  };
-  window.addEventListener('scroll', schedule, { passive: true });
-  window.addEventListener('resize', schedule);
-  updateStickyCta();
-  return id => { stickyCtaTargetId = id; updateStickyCta(); };
+  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+  function start() {
+    stop();
+    if (reduced || hovering || touching || document.hidden) return;
+    timer = setInterval(() => show(index + 1), 4500);
+  }
+  function pauseThenResume(ms = 6000) {
+    stop();
+    clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(start, ms);
+  }
+  dots.forEach(el => el.onclick = () => { show(Number(el.dataset.heroDot)); pauseThenResume(); });
+  root.addEventListener('mouseenter', () => { hovering = true; stop(); });
+  root.addEventListener('mouseleave', () => { hovering = false; start(); });
+  root.addEventListener('focusin', () => { hovering = true; stop(); });
+  root.addEventListener('focusout', () => { hovering = false; start(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop(); else start();
+  });
+  // Arrastar (dedo ou mouse): passou do limiar, troca; tocar pausa e
+  // volta a rodar sozinho depois de alguns segundos.
+  let startX = null;
+  root.addEventListener('pointerdown', e => {
+    touching = true; startX = e.clientX; stop(); clearTimeout(resumeTimer);
+  });
+  root.addEventListener('pointerup', e => {
+    touching = false;
+    if (startX !== null && Math.abs(e.clientX - startX) > 40) {
+      show(index + (e.clientX < startX ? 1 : -1));
+    }
+    startX = null;
+    pauseThenResume();
+  });
+  root.addEventListener('pointercancel', () => { touching = false; startX = null; pauseThenResume(); });
+  start();
 }
 
 // ---- Botao flutuante universal: carrinho ou resumo (14/12/2026) ----
@@ -262,7 +339,6 @@ if (pub.mode === 'catalogo') {
 
   const saveCart = () => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch {} };
   const cartCount = () => cart.reduce((n, i) => n + i.qty, 0);
-  let setStickyCtaTarget = null;
 
   function addToCart(productId, size, qty) {
     const found = cart.find(i => i.productId === productId && (i.size || '') === (size || ''));
@@ -270,12 +346,15 @@ if (pub.mode === 'catalogo') {
     else cart.push({ productId, size: size || '', qty: Math.min(10, qty) });
     saveCart(); renderCart(true);
   }
-  function flashAdded(el, label) {
-    el.textContent = 'Adicionado ✓';
+  // Retorno discreto ao adicionar: no botao compacto de icone vira um
+  // check por um instante; no botao largo do detalhe, texto curto.
+  function flashAdded(el, restoreHtml) {
+    const compact = el.classList.contains('add-icon-btn');
+    el.innerHTML = compact ? ICONS.check : 'Adicionado ✓';
     el.classList.add('added');
     clearTimeout(el._addedTimer);
     el._addedTimer = setTimeout(() => {
-      el.textContent = label;
+      el.innerHTML = restoreHtml;
       el.classList.remove('added');
     }, 1300);
   }
@@ -289,14 +368,19 @@ if (pub.mode === 'catalogo') {
         ${p.category ? `<small>${escapeHtml(p.category)}</small>` : ''}
         <h3>${escapeHtml(p.name)}</h3>
         ${p.colors.length ? `<small>${escapeHtml(p.colors.join(', '))}</small>` : ''}
-        <span class="price">${escapeHtml(p.priceLabel)}</span>
         ${p.sizes.length && p.available ? `<label class="size-label">Tamanho
           <select data-size="${p.id}">${p.sizes.map(sz =>
             `<option value="${escapeHtml(sz)}">${escapeHtml(sz)}</option>`).join('')}</select></label>` : ''}
-        ${p.available
-          ? `<button data-add="${p.id}">Adicionar ao carrinho</button>`
-          : '<button disabled>Esgotado</button>'}
-        <button type="button" class="ghost" data-open-detail="${p.id}">Ver detalhes</button>
+        <div class="product-buy">
+          <span class="price">${escapeHtml(p.priceLabel)}</span>
+          ${p.available
+            ? `<button type="button" class="add-icon-btn" data-add="${p.id}"
+                 aria-label="Adicionar ${escapeHtml(p.name)} ao carrinho"
+                 title="Adicionar ao carrinho">${CART_ICON}</button>`
+            : `<button type="button" class="add-icon-btn" disabled
+                 aria-label="${escapeHtml(p.name)} esgotado" title="Esgotado">${CART_ICON}</button>`}
+        </div>
+        <button type="button" class="ghost detail-link" data-open-detail="${p.id}">Ver detalhes</button>
       </div>
     </article>`;
   }
@@ -389,10 +473,14 @@ if (pub.mode === 'catalogo') {
               : `<div class="product-no-photo">${escapeHtml(initials(r.name))}</div>`}
             <div class="related-info">
               <strong>${escapeHtml(r.name)}</strong>
-              <span class="price">${escapeHtml(r.priceLabel)}</span>
-              ${r.available
-                ? `<button type="button" data-related-add="${r.id}" aria-label="Adicionar ${escapeHtml(r.name)} ao carrinho">Adicionar +</button>`
-                : '<small>Esgotado</small>'}
+              <div class="product-buy">
+                <span class="price">${escapeHtml(r.priceLabel)}</span>
+                ${r.available
+                  ? `<button type="button" class="add-icon-btn" data-related-add="${r.id}"
+                       aria-label="Adicionar ${escapeHtml(r.name)} ao carrinho"
+                       title="Adicionar ao carrinho">${CART_ICON}</button>`
+                  : '<small>Esgotado</small>'}
+              </div>
             </div>
           </article>`).join('')}</div>
       </section>` : ''}`;
@@ -430,7 +518,7 @@ if (pub.mode === 'catalogo') {
       const r = pub.products.find(x => x.id === el.dataset.relatedAdd);
       if (!r || !r.available) return;
       addToCart(r.id, r.sizes[0] || '', 1);
-      flashAdded(el, 'Adicionar +');
+      flashAdded(el, CART_ICON);
     });
   }
 
@@ -445,7 +533,7 @@ if (pub.mode === 'catalogo') {
       // onde esta, o selo do carrinho flutuante sobe e o proprio botao
       // confirma por um instante.
       addToCart(productId, size, 1);
-      flashAdded(el, 'Adicionar ao carrinho');
+      flashAdded(el, CART_ICON);
     });
     $('productGrid').querySelectorAll('[data-detail]').forEach(el => el.onclick = e => {
       // Tocar no produto abre o detalhe; botoes e seletor de tamanho
@@ -498,13 +586,9 @@ if (pub.mode === 'catalogo') {
     });
     const clear = $('clearCart');
     if (clear) clear.onclick = () => { cart = []; saveCart(); renderCart(); };
-    const cta = $('stickyCta');
-    cta.textContent = cartCount() ? `Ver carrinho (${cartCount()})` : 'Ver catálogo';
-    cta.href = cartCount() ? '#carrinho' : '#produtos';
-    if (setStickyCtaTarget) setStickyCtaTarget(cartCount() ? 'carrinho' : 'produtos');
     // Carrinho flutuante no canto: selo soma as unidades; tocar leva ao
-    // carrinho/resumo; esvaziar esconde. Fica acima do botao fixo
-    // inferior enquanto ele estiver visivel (CSS coordena os dois).
+    // carrinho/resumo; esvaziar esconde. E o unico elemento fixo
+    // inferior da vitrine (minimalista, pedido do Lucas em 14/12/2026).
     setFloatFab({
       icon: 'cart',
       badge: cartCount(),
@@ -533,21 +617,10 @@ if (pub.mode === 'catalogo') {
     </div>
   </header>
   <main class="site-main">
-    <section class="hero${pub.coverImage ? '' : ' no-cover'}" id="inicio">
-      ${pub.coverImage ? `<img class="hero-cover" src="${escapeHtml(pub.coverImage)}" alt="Foto de capa de ${escapeHtml(pub.name)}">
-        <div class="hero-shade"></div>` : ''}
-      <div class="hero-inner">
-        <span class="demo-pill">DEMONSTRAÇÃO</span>
-        ${pub.segment || pub.city ? `<p class="hero-kicker">${escapeHtml([pub.segment, pub.city].filter(Boolean).join(' · '))}</p>` : ''}
-        <h1>${escapeHtml(pub.heroTitle || pub.name)}</h1>
-        ${pub.description ? `<p class="hero-desc">${escapeHtml(pub.description)}</p>` : ''}
-        <div class="hero-actions">
+    ${heroSectionHtml(`
           <a class="btnlink" href="#produtos">Ver catálogo</a>
           ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
-          ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}
-        </div>
-      </div>
-    </section>
+          ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}`)}
     ${pub.promoTitle || pub.promoText ? `
     <section class="site-section" aria-label="Promoção em destaque">
       <div class="promo-card">
@@ -569,6 +642,7 @@ if (pub.mode === 'catalogo') {
           </div>`).join('')}
       </div>
     </section>` : ''}
+    ${carouselSectionHtml('meio')}
     <section class="site-section" id="produtos" aria-label="Produtos">
       <h2>Catálogo</h2>
       <p class="sub">Escolha os produtos, monte o carrinho e finalize o pedido pelo WhatsApp da loja.</p>
@@ -599,6 +673,7 @@ if (pub.mode === 'catalogo') {
         </article>
       </div>
     </section>
+    ${carouselSectionHtml('baixo')}
   </main>
   <footer class="site-footer">
     <div class="footer-bottom">
@@ -625,10 +700,8 @@ if (pub.mode === 'catalogo') {
       x.classList.toggle('sel', x.dataset.cat === activeCategory));
     renderProducts();
   });
-  $('stickyCta').classList.remove('hidden');
-  setStickyCtaTarget = watchStickyCta(
-    ['produtos', 'carrinho'], cartCount() ? 'carrinho' : 'produtos');
   bindThemeToggle();
+  initHeroCarousel();
   renderProducts();
   renderCart();
 } else {
@@ -656,21 +729,10 @@ $('page').innerHTML = `
   </header>
 
   <main class="site-main">
-    <section class="hero${pub.coverImage ? '' : ' no-cover'}" id="inicio">
-      ${pub.coverImage ? `<img class="hero-cover" src="${escapeHtml(pub.coverImage)}" alt="Foto de capa de ${escapeHtml(pub.name)}">
-        <div class="hero-shade"></div>` : ''}
-      <div class="hero-inner">
-        <span class="demo-pill">DEMONSTRAÇÃO</span>
-        ${pub.segment || pub.city ? `<p class="hero-kicker">${escapeHtml([pub.segment, pub.city].filter(Boolean).join(' · '))}</p>` : ''}
-        <h1>${escapeHtml(pub.heroTitle || pub.name)}</h1>
-        ${pub.description ? `<p class="hero-desc">${escapeHtml(pub.description)}</p>` : ''}
-        <div class="hero-actions">
+    ${heroSectionHtml(`
           <a class="btnlink" href="#agendar">Agendar agora</a>
           ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
-          ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}
-        </div>
-      </div>
-    </section>
+          ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}`)}
 
     ${pub.promoTitle || pub.promoText ? `
     <section class="site-section" aria-label="Promoção em destaque">
@@ -684,6 +746,7 @@ $('page').innerHTML = `
       </div>
     </section>` : ''}
 
+    ${carouselSectionHtml('meio')}
     <section class="site-section" id="agendar" aria-label="Agendar horário">
       <div class="card booking-card">
         <div class="booking-head">
@@ -780,7 +843,7 @@ $('page').innerHTML = `
           <h3>${clean(s.name)}</h3>
           <small>Duração de ${s.durationMin} min</small>
           <span class="price">${escapeHtml(s.priceLabel)}</span>
-          <button class="ghost" data-pick-service="${s.id}" style="align-self:flex-start">Agendar este serviço</button>
+          <button class="ghost pick-compact" data-pick-service="${s.id}">Agendar este serviço</button>
         </article>`).join('')}</div>`
       : '<div class="empty" style="margin-top:22px"><strong>Serviços em breve</strong>A empresa ainda não cadastrou os serviços.</div>'}
     </section>
@@ -793,7 +856,7 @@ $('page').innerHTML = `
           <span class="avatar">${escapeHtml(initials(b.name))}</span>
           <span><strong>${escapeHtml(b.name)}</strong><br>
           <small>${escapeHtml(pub.segment || 'Profissional da empresa')}</small><br>
-          <button class="ghost" data-pick-barber="${b.id}" style="margin-top:8px">Agendar com ${escapeHtml(b.name.split(' ')[0])}</button></span>
+          <button class="ghost pick-compact" data-pick-barber="${b.id}">Agendar com ${escapeHtml(b.name.split(' ')[0])}</button></span>
         </article>`).join('')}</div>`
       : '<div class="empty" style="margin-top:22px"><strong>Equipe em breve</strong>A empresa ainda não cadastrou os profissionais.</div>'}
     </section>
@@ -832,6 +895,7 @@ $('page').innerHTML = `
         </article>
       </div>
     </section>
+    ${carouselSectionHtml('baixo')}
   </main>
 
   <footer class="site-footer">
@@ -875,9 +939,6 @@ $('page').innerHTML = `
       <span>Agendamento pela Kora · <a href="index.html">Entrada</a></span>
     </div>
   </footer>`;
-
-$('stickyCta').classList.remove('hidden');
-watchStickyCta(['agendar'], 'agendar');
 
 // ---- Agendamento em passos ----
 const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -1318,6 +1379,7 @@ $('book').onclick = async () => {
 };
 
 bindThemeToggle();
+initHeroCarousel();
 renderAccount();
 renderBooking();
 renderMyAppointments();

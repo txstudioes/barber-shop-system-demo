@@ -1,8 +1,9 @@
-# Kora (demonstração): vitrines públicas podem ser rastreadas;
-# janela da empresa e Kora Master, nunca.
+# Kora: vitrines publicas (/<slug>) podem ser rastreadas;
+# entrada, painel do dono e Kora Master, nunca.
 User-agent: *
-Allow: /cliente.html
+Disallow: /painel
+Disallow: /empresa
 Disallow: /admin.html
 Disallow: /master.html
 
-Sitemap: https://txstudioes.github.io/barber-shop-system-demo/sitemap.xml
+Sitemap: https://koraagenda.com.br/sitemap.xml

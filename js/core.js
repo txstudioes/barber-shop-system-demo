@@ -597,10 +597,12 @@ export function validateProductItems(pub, rawItems) {
   return { items, totalCents, totalLabel: formatBRL(totalCents) };
 }
 
-// Produtos relacionados do detalhe ("combina com" / "da mesma colecao"):
-// mesma categoria e nome de colecao em comum (ex.: Conjunto Duda Branco e
-// Conjunto Duda Preto; Camisa Summer Rosa e Short Summer Rosa). Disponivel
-// vem antes de esgotado. So produtos da propria empresa (pub ja e dela).
+// Recomendacoes do detalhe, sempre ate 6 (decisao do Lucas em 14/12/2026):
+// primeiro a mesma colecao (nome em comum, ex.: Conjunto Duda Branco e
+// Conjunto Duda Preto; Camisa Summer Rosa e Short Summer Rosa), depois a
+// mesma categoria e, para nunca ficar vazio, outros produtos da loja ate
+// completar o limite. Disponivel vem antes de esgotado em cada grupo.
+// So produtos da propria empresa (pub ja e dela), nunca o proprio produto.
 const RELATED_STOPWORDS = new Set(['para', 'com', 'sem', 'demonstração', 'demonstracao',
   'branco', 'branca', 'preto', 'preta', 'rosa', 'azul', 'verde', 'vermelho', 'vermelha',
   'marrom', 'bordo', 'bordô', 'bebe', 'bebê', 'marinho', 'off', 'white', 'longa', 'longo',
@@ -617,16 +619,17 @@ export function relatedProducts(pub, productId, limit = 6) {
     .filter(p => p.id !== base.id)
     .map(p => {
       const shared = nameTokens(p.name).filter(t => baseTokens.has(t)).length;
-      const score = shared * 3
-        + (base.category && p.category === base.category ? 2 : 0)
-        + (p.featured ? 0.5 : 0);
-      return { p, score, shared };
+      const sameCategory = !!(base.category && p.category === base.category);
+      // Grupo: 0 mesma colecao, 1 mesma categoria, 2 outros da loja.
+      const tier = shared > 0 ? 0 : (sameCategory ? 1 : 2);
+      const score = shared * 3 + (sameCategory ? 2 : 0) + (p.featured ? 0.5 : 0);
+      return { p, score, shared, sameCategory, tier };
     })
-    .filter(x => x.shared > 0 || (base.category && x.p.category === base.category))
-    .sort((a, b) => (b.p.available - a.p.available) || (b.score - a.score)
+    .sort((a, b) => (a.tier - b.tier)
+      || (b.p.available - a.p.available) || (b.score - a.score)
       || a.p.name.localeCompare(b.p.name))
     .slice(0, Math.max(0, limit))
-    .map(x => ({ ...x.p, sameCollection: x.shared > 0 }));
+    .map(x => ({ ...x.p, sameCollection: x.shared > 0, sameCategory: x.sameCategory }));
 }
 
 // Preco do servico em centavos quando o rotulo e um valor de verdade

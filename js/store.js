@@ -7,7 +7,7 @@ import {
   permanentSubscription, DEFAULT_BRAND_COLOR, BHRISA_BRAND_COLOR,
   DEMO_BOOKING_PRODUCTS, BHRISA_BANNERS, normalizeBrandColor,
   sanitizeBanners, SUBSCRIPTION_STATUSES,
-} from './core.js?v=20261214q';
+} from './core.js?v=20261214r';
 
 const KEY = 'kora-demo-v2';
 

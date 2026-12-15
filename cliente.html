@@ -15,7 +15,7 @@
 <meta property="og:locale" content="pt_BR">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="css/style.css?v=20261215f">
+<link rel="stylesheet" href="css/style.css?v=20261215i">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -374,6 +374,20 @@ document.head.appendChild(ld);
 const clean = s => escapeHtml(String(s || '').replace(/\s*\(demonstração\)\s*/gi, '').trim());
 const initials = name => String(name || '?').trim().split(/\s+/).slice(0, 2)
   .map(w => w.charAt(0).toUpperCase()).join('') || '?';
+// Produto sem foto (pedido do Lucas, 15/12/2026): placeholder caprichado
+// na cor da empresa, com as iniciais do produto e aviso discreto, para
+// nao parecer foto quebrada. Nenhuma foto e inventada.
+const noPhotoHtml = (product, extraClass = '') => `
+  <div class="product-no-photo${extraClass ? ` ${extraClass}` : ''}" role="img"
+       aria-label="${escapeHtml(product.name)}, foto em breve">
+    <span class="no-photo-badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+           stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/>
+        <circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+    </span>
+    <strong aria-hidden="true">${escapeHtml(initials(product.name))}</strong>
+    <small>Foto em breve</small>
+  </div>`;
 const whatsDigits = pub.whatsapp
   ? (pub.whatsapp.length <= 11 ? `55${pub.whatsapp}` : pub.whatsapp) : '';
 // Identidade da empresa + parceria com a Kora (pedido do Lucas,
@@ -730,7 +744,7 @@ function renderAccountModal(welcome = '') {
       <div class="related-row">${recs.map(r => `
         <article class="related-card">
           ${r.photoUrl ? `<img src="${escapeHtml(r.photoUrl)}" alt="${escapeHtml(r.name)}" loading="lazy" decoding="async">`
-            : `<div class="product-no-photo">${escapeHtml(initials(r.name))}</div>`}
+            : noPhotoHtml(r)}
           <div class="related-info">
             <strong>${clean(r.name)}</strong>
             <div class="product-buy">
@@ -832,21 +846,22 @@ if (pub.mode === 'catalogo') {
   function productCard(p) {
     return `<article class="product-card${p.available ? '' : ' sold-out'}" data-detail="${p.id}">
       ${p.photoUrl ? `<img src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async">`
-        : `<div class="product-no-photo">${escapeHtml(initials(p.name))}</div>`}
+        : noPhotoHtml(p)}
       ${p.available ? '' : '<span class="sold-out-badge">Esgotado</span>'}
       <div class="product-info">
         ${p.category ? `<small>${escapeHtml(p.category)}</small>` : ''}
         <h3>${escapeHtml(p.name)}</h3>
         ${p.colors.length ? `<small>${escapeHtml(p.colors.join(', '))}</small>` : ''}
-        ${p.sizes.length && p.available ? `<label class="size-label">Tamanho
-          <select data-size="${p.id}">${p.sizes.map(sz =>
-            `<option value="${escapeHtml(sz)}">${escapeHtml(sz)}</option>`).join('')}</select></label>` : ''}
+        ${p.sizes.length > 1 && p.available
+          ? '<small class="size-hint">Toque no produto para escolher o tamanho</small>' : ''}
         <div class="product-buy">
           <span class="price">${escapeHtml(p.priceLabel)}</span>
           ${p.available
             ? `<button type="button" class="add-icon-btn" data-add="${p.id}"
-                 aria-label="Adicionar ${escapeHtml(p.name)} ao carrinho"
-                 title="Adicionar ao carrinho">${CART_ICON}</button>`
+                 aria-label="${p.sizes.length > 1
+                   ? `Escolher o tamanho de ${escapeHtml(p.name)}`
+                   : `Adicionar ${escapeHtml(p.name)} ao carrinho`}"
+                 title="${p.sizes.length > 1 ? 'Escolher o tamanho' : 'Adicionar ao carrinho'}">${CART_ICON}</button>`
             : `<button type="button" class="add-icon-btn" disabled
                  aria-label="${escapeHtml(p.name)} esgotado" title="Esgotado">${CART_ICON}</button>`}
         </div>
@@ -898,7 +913,7 @@ if (pub.mode === 'catalogo') {
           ? (current.type === 'video'
             ? `<video class="detail-photo" src="${escapeHtml(current.src)}" controls playsinline preload="metadata"></video>`
             : `<img class="detail-photo${p.available ? '' : ' sold-out'}" src="${escapeHtml(current.src)}" alt="${escapeHtml(p.name)}" decoding="async">`)
-          : `<div class="product-no-photo detail-photo">${escapeHtml(initials(p.name))}</div>`}
+          : noPhotoHtml(p, 'detail-photo')}
         ${p.available ? '' : '<span class="sold-out-badge">Esgotado</span>'}
         ${media.length > 1 ? `
           <button type="button" class="detail-nav prev" data-media-nav="-1" aria-label="Foto anterior">‹</button>
@@ -942,7 +957,7 @@ if (pub.mode === 'catalogo') {
         <div class="related-row">${related.map(r => `
           <article class="related-card${r.available ? '' : ' sold-out'}" data-related="${r.id}">
             ${r.photoUrl ? `<img src="${escapeHtml(r.photoUrl)}" alt="${escapeHtml(r.name)}" loading="lazy" decoding="async">`
-              : `<div class="product-no-photo">${escapeHtml(initials(r.name))}</div>`}
+              : noPhotoHtml(r)}
             <div class="related-info">
               <strong>${escapeHtml(r.name)}</strong>
               <div class="product-buy">
@@ -993,6 +1008,7 @@ if (pub.mode === 'catalogo') {
       e.stopPropagation();
       const r = pub.products.find(x => x.id === el.dataset.relatedAdd);
       if (!r || !r.available) return;
+      if (r.sizes.length > 1) { openDetail(r.id); return; }
       addToCart(r.id, r.sizes[0] || '', 1);
       flashAdded(el, CART_ICON);
     });
@@ -1009,16 +1025,21 @@ if (pub.mode === 'catalogo') {
       e.preventDefault();
       e.stopPropagation();
       const productId = el.dataset.add;
-      const size = document.querySelector(`[data-size="${productId}"]`)?.value || '';
+      const product = pub.products.find(x => x.id === productId);
+      if (!product || !product.available) return;
+      // Tamanho so no detalhe (pedido do Lucas, 15/12/2026): com mais
+      // de um tamanho, o botao do card abre o produto para a pessoa
+      // escolher; com um tamanho so, usa ele direto sem friccao.
+      if (product.sizes.length > 1) { openDetail(productId); return; }
       // Adicionar NAO rola a pagina (pedido do Lucas): a pessoa fica
       // onde esta, o selo do carrinho flutuante sobe e o proprio botao
       // confirma por um instante.
-      addToCart(productId, size, 1);
+      addToCart(productId, product.sizes[0] || '', 1);
       flashAdded(el, CART_ICON);
     });
     $('productGrid').querySelectorAll('[data-detail]').forEach(el => el.onclick = e => {
-      // Tocar no produto abre o detalhe; botoes e seletor de tamanho
-      // continuam fazendo o papel deles sem abrir a janela.
+      // Tocar no produto abre o detalhe, onde fica a escolha de
+      // tamanho; o botao de adicionar faz o papel dele sem abrir.
       if (e.target.closest('button, select, label, a')) {
         if (e.target.closest('[data-open-detail]')) openDetail(el.dataset.detail);
         return;
@@ -1330,6 +1351,7 @@ if (pub.mode === 'catalogo') {
   onRecommendAdd = (productId, el) => {
     const prod = pub.products.find(x => x.id === productId);
     if (!prod || !prod.available) return;
+    if (prod.sizes.length > 1) { closeAccount(); openDetail(prod.id); return; }
     addToCart(prod.id, prod.sizes[0] || '', 1);
     flashAdded(el, CART_ICON);
   };
@@ -1986,7 +2008,7 @@ function renderBookingProductDetail() {
         ? (current.type === 'video'
           ? `<video class="detail-photo" src="${escapeHtml(current.src)}" controls playsinline preload="metadata"></video>`
           : `<img class="detail-photo" src="${escapeHtml(current.src)}" alt="${escapeHtml(prod.name)}" decoding="async">`)
-        : `<div class="product-no-photo detail-photo">${escapeHtml(initials(prod.name))}</div>`}
+        : noPhotoHtml(prod, 'detail-photo')}
       ${media.length > 1 ? `
         <button type="button" class="detail-nav prev" data-bp-media-nav="-1" aria-label="Foto anterior">‹</button>
         <button type="button" class="detail-nav next" data-bp-media-nav="1" aria-label="Próxima foto">›</button>
@@ -2020,7 +2042,7 @@ function renderBookingProductDetail() {
       <div class="related-row">${related.map(r => `
         <article class="related-card${r.available ? '' : ' sold-out'}">
           ${r.photoUrl ? `<img src="${escapeHtml(r.photoUrl)}" alt="${escapeHtml(r.name)}" loading="lazy" decoding="async">`
-            : `<div class="product-no-photo">${escapeHtml(initials(r.name))}</div>`}
+            : noPhotoHtml(r)}
           <div class="related-info">
             <strong>${clean(r.name)}</strong>
             <div class="product-buy">
@@ -2061,6 +2083,7 @@ function renderBookingProductDetail() {
     ev.stopPropagation();
     const r = pub.products.find(x => x.id === el.dataset.bpRelatedAdd);
     if (!r || !r.available) return;
+    if (r.sizes.length > 1) { openBookingProductDetail(r.id); return; }
     addBookingExtra(r.id, r.sizes[0] || '', 1);
     el.innerHTML = ICONS.check;
     el.classList.add('added');

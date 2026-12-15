@@ -15,7 +15,7 @@
 <meta property="og:locale" content="pt_BR">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="twitter:card" content="summary">
-<link rel="stylesheet" href="css/style.css?v=20261214z">
+<link rel="stylesheet" href="css/style.css?v=20261214aa">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -81,8 +81,8 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
   fontById, googleFontsUrl,
-} from './js/core.js?v=20261214z';
-import { loadDb, saveDb } from './js/store.js?v=20261214z';
+} from './js/core.js?v=20261214aa';
+import { loadDb, saveDb } from './js/store.js?v=20261214aa';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -358,6 +358,34 @@ const initials = name => String(name || '?').trim().split(/\s+/).slice(0, 2)
   .map(w => w.charAt(0).toUpperCase()).join('') || '?';
 const whatsDigits = pub.whatsapp
   ? (pub.whatsapp.length <= 11 ? `55${pub.whatsapp}` : pub.whatsapp) : '';
+// Identidade da empresa + parceria com a Kora (pedido do Lucas,
+// 14/12/2026): vale para TODAS as empresas, catalogo e agenda. O nome
+// da empresa fica bem visivel no topo e no resumo do pedido/agendamento,
+// e o selo "Em parceria com a Kora" aparece no topo, no resumo e no
+// rodape, discreto, no roxo ametista da Kora, sem roubar a cor da
+// empresa (que continua mandando em botoes, precos e destaques).
+const partnershipHtml = () => `<span class="kora-partnership"><span class="kora-partnership-mark" aria-hidden="true">K</span><span>Em parceria com a <strong>Kora</strong></span></span>`;
+const companyLogoHtml = () => pub.logoImage
+  ? `<img src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}" decoding="async">`
+  : `<span class="avatar">${escapeHtml(initials(pub.name))}</span>`;
+const headerBrandHtml = () => `
+      <a class="site-brand" href="#inicio" aria-label="${escapeHtml(pub.name)}, em parceria com a Kora">
+        ${companyLogoHtml()}
+        <span class="brand-name">
+          <span class="brand-company">${escapeHtml(pub.name)}</span>
+          ${pub.segment ? `<small>${escapeHtml(pub.segment)}</small>` : ''}
+          ${partnershipHtml()}
+        </span>
+      </a>`;
+const companySummaryHtml = () => `
+        <div class="summary-company">
+          ${companyLogoHtml()}
+          <span class="summary-company-text">
+            <strong>${escapeHtml(pub.name)}</strong>
+            ${pub.segment || pub.city ? `<small>${escapeHtml([pub.segment, pub.city].filter(Boolean).join(' · '))}</small>` : ''}
+            ${partnershipHtml()}
+          </span>
+        </div>`;
 const hoursSorted = [...pub.hours].sort((a, b) => a.weekday - b.weekday);
 const hoursRows = hoursSorted.map(h => `
   <div class="row"><strong>${WEEKDAYS[h.weekday]}</strong>
@@ -1018,12 +1046,7 @@ if (pub.mode === 'catalogo') {
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
   <header class="site-header">
     <div class="site-header-inner">
-      <a class="site-brand" href="#inicio">
-        ${pub.logoImage ? `<img src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}" decoding="async">`
-          : `<span class="avatar">${escapeHtml(initials(pub.name))}</span>`}
-        <span class="brand-name">${escapeHtml(pub.name)}
-          ${pub.segment ? `<small>${escapeHtml(pub.segment)}</small>` : ''}</span>
-      </a>
+      ${headerBrandHtml()}
       <nav class="site-nav" aria-label="Navegação da vitrine">
         <a href="#inicio">Início</a><a href="#produtos">Produtos</a>
         <a href="#carrinho">Carrinho</a><a href="#contato">Contato</a>
@@ -1071,6 +1094,7 @@ if (pub.mode === 'catalogo') {
     <section class="site-section" id="carrinho" aria-label="Carrinho">
       <div class="card">
         <h2>Seu carrinho</h2>
+        ${companySummaryHtml()}
         <div id="cartArea"></div>
       </div>
     </section>
@@ -1094,7 +1118,7 @@ if (pub.mode === 'catalogo') {
   <footer class="site-footer">
     <div class="footer-bottom">
       <span>© ${new Date().getFullYear()} ${escapeHtml(pub.name)}. Todos os direitos reservados.</span>
-      <span>Catálogo pela Kora · <a href="index.html">Entrada</a></span>
+      <span class="footer-partnership">${partnershipHtml()} · <a href="index.html">Entrada</a></span>
     </div>
   </footer>
   <div class="product-modal hidden" id="productModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
@@ -1143,12 +1167,7 @@ $('page').innerHTML = `
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
   <header class="site-header">
     <div class="site-header-inner">
-      <a class="site-brand" href="#inicio">
-        ${pub.logoImage ? `<img src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}" decoding="async">`
-          : `<span class="avatar">${escapeHtml(initials(pub.name))}</span>`}
-        <span class="brand-name">${escapeHtml(pub.name)}
-          ${pub.segment ? `<small>${escapeHtml(pub.segment)}</small>` : ''}</span>
-      </a>
+      ${headerBrandHtml()}
       <nav class="site-nav" aria-label="Navegação da vitrine">
         ${navLinks.map(([href, label]) => `<a href="${href}">${label}</a>`).join('')}
       </nav>
@@ -1204,6 +1223,7 @@ $('page').innerHTML = `
           </div>
           <div class="booking-col" id="resumoAgendamento">
             <h3>${ICONS.check} Resumo do agendamento</h3>
+            ${companySummaryHtml()}
             <div class="summary-lines" id="summaryLines"></div>
             <div id="bookingProducts"></div>
             <div id="bookingPromo"></div>
@@ -1371,7 +1391,7 @@ $('page').innerHTML = `
     </div>
     <div class="footer-bottom">
       <span>© ${new Date().getFullYear()} ${escapeHtml(pub.name)}. Todos os direitos reservados.</span>
-      <span>Agendamento pela Kora · <a href="index.html">Entrada</a></span>
+      <span class="footer-partnership">${partnershipHtml()} · <a href="index.html">Entrada</a></span>
     </div>
   </footer>
   ${accountModalHtml()}

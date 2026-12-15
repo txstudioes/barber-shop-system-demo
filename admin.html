@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261214t">
+<link rel="stylesheet" href="css/style.css?v=20261214u">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -112,8 +112,9 @@ import {
   login, logout, adminList, adminUpsert, adminDelete, adminSetHours,
   adminSetAppointmentStatus, adminBarberAgenda, adminShop, adminUpdateShop, escapeHtml, formatBRL,
   BRAND_COLOR_PRESETS, normalizeBrandColor, MAX_CAROUSEL_BANNERS,
-} from './js/core.js?v=20261214t';
-import { loadDb, saveDb } from './js/store.js?v=20261214t';
+  FONT_CATALOG, fontById, googleFontsUrl,
+} from './js/core.js?v=20261214u';
+import { loadDb, saveDb } from './js/store.js?v=20261214u';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
@@ -636,6 +637,10 @@ function renderVitrine(body) {
   // Cor da vitrine: a dona/dono escolhe e a previa muda na hora; ao salvar,
   // a pagina do cliente passa a usar essa cor nos botoes e destaques.
   let brandColor = shop.brandColor;
+  // Fontes da vitrine: titulos e textos separados, ou a mesma em tudo.
+  let headingFont = shop.headingFont;
+  let bodyFont = shop.bodyFont;
+  let sameFont = shop.sameFont === true;
   // Carrossel de banners: opcao da empresa, DESLIGADO por padrao. So
   // aparece na vitrine se ativar aqui e tiver banners; desligado, a
   // vitrine mostra a capa unica de sempre (banners ficam guardados).
@@ -690,6 +695,31 @@ function renderVitrine(body) {
           <input type="color" id="vColorCustom" value="${escapeHtml(shop.brandColor)}">
           <input type="text" id="vColorHex" value="${escapeHtml(shop.brandColor)}"
             maxlength="7" aria-label="Código da cor" spellcheck="false">
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Fontes da sua vitrine</h2>
+        <p class="sub">Escolha a fonte dos títulos e a dos textos da sua
+          página, separadas ou a mesma em tudo. A prévia muda na hora;
+          ao salvar, a vitrine do cliente inteira usa as fontes escolhidas.
+          O painel continua na fonte da Kora.</p>
+        <label class="switch-row" for="vSameFont">
+          <span><strong>Usar a mesma fonte em tudo</strong>
+            <small id="sameFontStatus"></small></span>
+          <input type="checkbox" id="vSameFont"${sameFont ? ' checked' : ''}>
+        </label>
+        <div class="two-col">
+          <div><label for="vHeadingFont">Fonte dos títulos</label>
+            <select id="vHeadingFont"></select></div>
+          <div><label for="vBodyFont">Fonte dos textos</label>
+            <select id="vBodyFont"></select></div>
+        </div>
+        <div class="font-sample" id="fontSample" aria-label="Prévia das fontes escolhidas">
+          <strong class="font-sample-title"></strong>
+          <p class="font-sample-text"></p>
+          <span class="font-sample-price"></span>
+          <span class="preview-cta font-sample-cta"></span>
         </div>
       </section>
 
@@ -768,6 +798,8 @@ function renderVitrine(body) {
     preview.style.setProperty('--purple', brandColor);
     preview.style.setProperty('--purple-2', brandColor);
     preview.style.setProperty('--brand-on', brandOnColor(brandColor));
+    preview.style.setProperty('--font-heading', fontById(headingFont).stack);
+    preview.style.setProperty('--font-body', fontById(bodyFont).stack);
     $('vitrinePreview').innerHTML = `
       <div class="preview-hero${(carouselEnabled && carouselPosition === 'topo' && banners.length) || cover ? ' has-cover' : ''}">
         ${carouselEnabled && carouselPosition === 'topo' && banners.length
@@ -790,6 +822,13 @@ function renderVitrine(body) {
     $('logoPreview').innerHTML = logo
       ? `<img class="thumb thumb-logo" src="${escapeHtml(logo)}" alt="Logo atual">
          <button class="ghost" id="removeLogo">Remover logo</button>` : '';
+    const sample = $('fontSample');
+    if (sample) {
+      sample.querySelector('.font-sample-title').textContent =
+        $('vHeroTitle').value || $('vName').value || shop.name;
+      sample.querySelector('.font-sample-text').textContent =
+        $('vDescription').value || 'Assim ficam os textos da sua vitrine para quem compra ou agenda.';
+    }
     const rc = $('removeCover'); if (rc) rc.onclick = () => { cover = ''; drawPreview(); };
     const rl = $('removeLogo'); if (rl) rl.onclick = () => { logo = ''; drawPreview(); };
   }
@@ -874,6 +913,57 @@ function renderVitrine(body) {
     $('addBenefit').style.display = benefits.length >= 4 ? 'none' : '';
   }
 
+  // Carrega so as fontes escolhidas (titulos/textos), nunca o catalogo
+  // inteiro: a previa mostra a fonte de verdade sem pesar o painel.
+  function loadChosenFonts() {
+    const url = googleFontsUrl([headingFont, bodyFont]);
+    let link = document.getElementById('koraChosenFonts');
+    if (!url) { if (link) link.remove(); return; }
+    if (!link) {
+      link = document.createElement('link');
+      link.id = 'koraChosenFonts';
+      link.rel = 'stylesheet';
+      document.head.appendChild(link);
+    }
+    if (link.href !== url) link.href = url;
+  }
+  function drawFonts() {
+    const options = selected => FONT_CATALOG.map(f =>
+      `<option value="${f.id}"${f.id === selected ? ' selected' : ''}>${escapeHtml(f.name)} · ${escapeHtml(f.style)}</option>`).join('');
+    $('vHeadingFont').innerHTML = options(headingFont);
+    $('vBodyFont').innerHTML = options(bodyFont);
+    $('vBodyFont').disabled = sameFont;
+    $('vSameFont').checked = sameFont;
+    $('sameFontStatus').textContent = sameFont
+      ? `Títulos e textos em ${fontById(headingFont).name}.`
+      : 'Títulos e textos com fontes diferentes.';
+    const sample = $('fontSample');
+    sample.style.setProperty('--font-heading', fontById(headingFont).stack);
+    sample.style.setProperty('--font-body', fontById(bodyFont).stack);
+    sample.querySelector('.font-sample-title').textContent =
+      $('vHeroTitle').value || $('vName').value || shop.name;
+    sample.querySelector('.font-sample-text').textContent =
+      $('vDescription').value || 'Assim ficam os textos da sua vitrine para quem compra ou agenda.';
+    sample.querySelector('.font-sample-price').textContent = 'R$ 99,90';
+    sample.querySelector('.font-sample-cta').textContent =
+      shop.mode === 'catalogo' ? 'Adicionar ao carrinho' : 'Agendar agora';
+    loadChosenFonts();
+  }
+  $('vHeadingFont').onchange = () => {
+    headingFont = $('vHeadingFont').value;
+    if (sameFont) bodyFont = headingFont;
+    drawFonts(); drawPreview();
+  };
+  $('vBodyFont').onchange = () => {
+    bodyFont = $('vBodyFont').value;
+    drawFonts(); drawPreview();
+  };
+  $('vSameFont').onchange = () => {
+    sameFont = $('vSameFont').checked;
+    if (sameFont) bodyFont = headingFont;
+    drawFonts(); drawPreview();
+  };
+
   function drawSwatches() {
     $('colorSwatches').innerHTML = BRAND_COLOR_PRESETS.map(c => `
       <button type="button" class="color-swatch${c.value === brandColor ? ' sel' : ''}"
@@ -933,6 +1023,9 @@ function renderVitrine(body) {
         banners,
         logoImage: logo,
         brandColor,
+        headingFont,
+        bodyFont,
+        sameFont,
         units,
         benefits,
       });
@@ -953,6 +1046,7 @@ function renderVitrine(body) {
         UNIDADES_INVALIDAS: 'Confira as unidades cadastradas.',
         BENEFICIOS_INVALIDOS: 'Confira os benefícios cadastrados.',
         COR_INVALIDA: 'Essa cor não foi aceita. Escolha uma cor da paleta ou uma personalizada válida.',
+        FONTE_INVALIDA: 'Essa fonte não foi aceita. Escolha uma fonte da lista.',
         LIMITE_BANNERS: `O carrossel aceita até ${MAX_CAROUSEL_BANNERS} banners. Remova um para adicionar outro.`,
         BANNERS_INVALIDOS: 'Confira os banners do carrossel.',
         POSICAO_INVALIDA: 'Escolha a posição do carrossel: em cima, no meio ou embaixo.',
@@ -963,6 +1057,7 @@ function renderVitrine(body) {
   };
 
   drawSwatches();
+  drawFonts();
   drawBanners();
   drawPreview();
   drawUnits();

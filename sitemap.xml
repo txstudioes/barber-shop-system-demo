@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Demonstração estática: vitrines de exemplo da Kora.
+     Na versão com servidor/banco, o sitemap é dinâmico: uma URL por
+     empresa ativa, gerada do banco, sem empresa bloqueada/cancelada. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://txstudioes.github.io/barber-shop-system-demo/cliente.html?loja=bhrisa</loc>
+    <lastmod>2026-12-14</lastmod>
+  </url>
+  <url>
+    <loc>https://txstudioes.github.io/barber-shop-system-demo/cliente.html?loja=demo-a</loc>
+    <lastmod>2026-12-14</lastmod>
+  </url>
+  <url>
+    <loc>https://txstudioes.github.io/barber-shop-system-demo/cliente.html?loja=demo-b</loc>
+    <lastmod>2026-12-14</lastmod>
+  </url>
+  <url>
+    <loc>https://txstudioes.github.io/barber-shop-system-demo/cliente.html?loja=barbearia-ra</loc>
+    <lastmod>2026-12-14</lastmod>
+  </url>
+</urlset>

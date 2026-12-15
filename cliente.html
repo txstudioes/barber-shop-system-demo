@@ -13,7 +13,9 @@
 <meta property="og:description" content="Agende seu horário online.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<link rel="stylesheet" href="css/style.css?v=20261214t">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="css/style.css?v=20261214u">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -76,8 +78,9 @@ import {
   registerCustomer, loginCustomer, customerProfile, customerAppointments,
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
-} from './js/core.js?v=20261214t';
-import { loadDb, saveDb } from './js/store.js?v=20261214t';
+  fontById, googleFontsUrl,
+} from './js/core.js?v=20261214u';
+import { loadDb, saveDb } from './js/store.js?v=20261214u';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -126,6 +129,24 @@ function brandOnColor(hex) {
   root.setProperty('--purple', pub.brandColor);
   root.setProperty('--purple-2', shade(pub.brandColor, 255, .22));
   root.setProperty('--brand-on', brandOnColor(pub.brandColor));
+  // Fontes da empresa: titulos e textos nas fontes que a dona/dono
+  // escolheu. Carrega SO essas (nunca o catalogo inteiro); fonte atual
+  // da Kora e do aparelho e nao pede nada na rede.
+  document.documentElement.classList.add('company-vitrine');
+  root.setProperty('--font-heading', fontById(pub.headingFont).stack);
+  root.setProperty('--font-body', fontById(pub.bodyFont).stack);
+  const fontsUrl = googleFontsUrl([pub.headingFont, pub.bodyFont]);
+  if (fontsUrl) {
+    for (const href of ['https://fonts.googleapis.com', 'https://fonts.gstatic.com']) {
+      const pre = document.createElement('link');
+      pre.rel = 'preconnect'; pre.href = href;
+      if (href.includes('gstatic')) pre.crossOrigin = 'anonymous';
+      document.head.appendChild(pre);
+    }
+    const fontLink = document.createElement('link');
+    fontLink.rel = 'stylesheet'; fontLink.href = fontsUrl;
+    document.head.appendChild(fontLink);
+  }
   const themeMeta = document.createElement('meta');
   themeMeta.name = 'theme-color';
   themeMeta.content = pub.brandColor;
@@ -175,7 +196,8 @@ function carouselMarkup() {
         ${carouselBanners.map((b, i) => `
         <figure class="hero-slide${i === 0 ? ' is-active' : ''}" aria-hidden="${i !== 0}">
           <img class="hero-cover" src="${escapeHtml(b.image)}"
-            alt="${escapeHtml(b.title || `Banner de ${pub.name}`)}" ${i === 0 ? '' : 'loading="lazy"'}>
+            alt="${escapeHtml(b.title || `Banner de ${pub.name}`)}" decoding="async"
+            ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>
           ${b.title ? `<figcaption class="hero-banner-title">${escapeHtml(b.title)}</figcaption>` : ''}
         </figure>`).join('')}
         ${carouselBanners.length > 1 ? `<div class="hero-dots" role="group" aria-label="Escolher banner">
@@ -196,7 +218,7 @@ function carouselSectionHtml(position) {
 function heroSectionHtml(actionsHtml) {
   const media = heroBanners.length ? `${carouselMarkup()}
       <div class="hero-shade"></div>`
-    : (pub.coverImage ? `<img class="hero-cover" src="${escapeHtml(pub.coverImage)}" alt="Foto de capa de ${escapeHtml(pub.name)}">
+    : (pub.coverImage ? `<img class="hero-cover" src="${escapeHtml(pub.coverImage)}" alt="Foto de capa de ${escapeHtml(pub.name)}" fetchpriority="high" decoding="async">
         <div class="hero-shade"></div>` : '');
   return `
     <section class="hero${heroBanners.length || pub.coverImage ? '' : ' no-cover'}" id="inicio">
@@ -310,13 +332,19 @@ const setMeta = (selector, attr, value) => {
   el.setAttribute('content', value);
 };
 setMeta('meta[name="description"]', { name: 'description' }, seo.description);
+setMeta('meta[name="robots"]', { name: 'robots' }, seo.robots);
 for (const [prop, value] of Object.entries(seo.og)) {
   if (value) setMeta(`meta[property="${prop}"]`, { property: prop }, value);
 }
-const canonical = document.createElement('link');
-canonical.rel = 'canonical';
-canonical.href = seo.canonical;
-document.head.appendChild(canonical);
+for (const [name, value] of Object.entries(seo.twitter)) {
+  if (value) setMeta(`meta[name="${name}"]`, { name }, value);
+}
+if (seo.canonical) {
+  const canonical = document.createElement('link');
+  canonical.rel = 'canonical';
+  canonical.href = seo.canonical;
+  document.head.appendChild(canonical);
+}
 const ld = document.createElement('script');
 ld.type = 'application/ld+json';
 ld.textContent = JSON.stringify(seo.schema);
@@ -399,7 +427,7 @@ if (pub.mode === 'catalogo') {
 
   function productCard(p) {
     return `<article class="product-card${p.available ? '' : ' sold-out'}" data-detail="${p.id}">
-      ${p.photoUrl ? `<img src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.name)}" loading="lazy">`
+      ${p.photoUrl ? `<img src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async">`
         : `<div class="product-no-photo">${escapeHtml(initials(p.name))}</div>`}
       ${p.available ? '' : '<span class="sold-out-badge">Esgotado</span>'}
       <div class="product-info">
@@ -465,7 +493,7 @@ if (pub.mode === 'catalogo') {
         ${current
           ? (current.type === 'video'
             ? `<video class="detail-photo" src="${escapeHtml(current.src)}" controls playsinline preload="metadata"></video>`
-            : `<img class="detail-photo${p.available ? '' : ' sold-out'}" src="${escapeHtml(current.src)}" alt="${escapeHtml(p.name)}">`)
+            : `<img class="detail-photo${p.available ? '' : ' sold-out'}" src="${escapeHtml(current.src)}" alt="${escapeHtml(p.name)}" decoding="async">`)
           : `<div class="product-no-photo detail-photo">${escapeHtml(initials(p.name))}</div>`}
         ${p.available ? '' : '<span class="sold-out-badge">Esgotado</span>'}
         ${media.length > 1 ? `
@@ -509,7 +537,7 @@ if (pub.mode === 'catalogo') {
           : 'Você também pode gostar'}</h3>
         <div class="related-row">${related.map(r => `
           <article class="related-card${r.available ? '' : ' sold-out'}" data-related="${r.id}">
-            ${r.photoUrl ? `<img src="${escapeHtml(r.photoUrl)}" alt="${escapeHtml(r.name)}" loading="lazy">`
+            ${r.photoUrl ? `<img src="${escapeHtml(r.photoUrl)}" alt="${escapeHtml(r.name)}" loading="lazy" decoding="async">`
               : `<div class="product-no-photo">${escapeHtml(initials(r.name))}</div>`}
             <div class="related-info">
               <strong>${escapeHtml(r.name)}</strong>
@@ -648,10 +676,11 @@ if (pub.mode === 'catalogo') {
   }
 
   $('page').innerHTML = `
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
   <header class="site-header">
     <div class="site-header-inner">
       <a class="site-brand" href="#inicio">
-        ${pub.logoImage ? `<img src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}">`
+        ${pub.logoImage ? `<img src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}" decoding="async">`
           : `<span class="avatar">${escapeHtml(initials(pub.name))}</span>`}
         <span class="brand-name">${escapeHtml(pub.name)}
           ${pub.segment ? `<small>${escapeHtml(pub.segment)}</small>` : ''}</span>
@@ -664,7 +693,7 @@ if (pub.mode === 'catalogo') {
       <a class="btnlink" href="#produtos">Ver catálogo</a>
     </div>
   </header>
-  <main class="site-main">
+  <main class="site-main" id="conteudo" tabindex="-1">
     ${heroSectionHtml(`
           <a class="btnlink" href="#produtos">Ver catálogo</a>
           ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
@@ -695,8 +724,8 @@ if (pub.mode === 'catalogo') {
       <h2>Catálogo</h2>
       <p class="sub">Escolha os produtos, monte o carrinho e finalize o pedido pelo WhatsApp da loja.</p>
       ${categories.length ? `<div class="cat-chips" role="group" aria-label="Categorias">
-        <button type="button" data-cat="" class="sel">Todos</button>
-        ${categories.map(c => `<button type="button" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join('')}
+        <button type="button" data-cat="" class="sel" aria-pressed="true">Todos</button>
+        ${categories.map(c => `<button type="button" data-cat="${escapeHtml(c)}" aria-pressed="false">${escapeHtml(c)}</button>`).join('')}
       </div>` : ''}
       <div class="product-grid" id="productGrid"></div>
     </section>
@@ -744,8 +773,11 @@ if (pub.mode === 'catalogo') {
   });
   document.querySelectorAll('[data-cat]').forEach(el => el.onclick = () => {
     activeCategory = el.dataset.cat;
-    document.querySelectorAll('[data-cat]').forEach(x =>
-      x.classList.toggle('sel', x.dataset.cat === activeCategory));
+    document.querySelectorAll('[data-cat]').forEach(x => {
+      const selected = x.dataset.cat === activeCategory;
+      x.classList.toggle('sel', selected);
+      x.setAttribute('aria-pressed', String(selected));
+    });
     renderProducts();
   });
   bindThemeToggle();
@@ -760,10 +792,11 @@ const navLinks = [
 ];
 
 $('page').innerHTML = `
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
   <header class="site-header">
     <div class="site-header-inner">
       <a class="site-brand" href="#inicio">
-        ${pub.logoImage ? `<img src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}">`
+        ${pub.logoImage ? `<img src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}" decoding="async">`
           : `<span class="avatar">${escapeHtml(initials(pub.name))}</span>`}
         <span class="brand-name">${escapeHtml(pub.name)}
           ${pub.segment ? `<small>${escapeHtml(pub.segment)}</small>` : ''}</span>
@@ -776,7 +809,7 @@ $('page').innerHTML = `
     </div>
   </header>
 
-  <main class="site-main">
+  <main class="site-main" id="conteudo" tabindex="-1">
     ${heroSectionHtml(`
           <a class="btnlink" href="#agendar">Agendar agora</a>
           ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
@@ -950,7 +983,7 @@ $('page').innerHTML = `
     <div class="site-footer-inner">
       <div>
         <div class="footer-brand">
-          ${pub.logoImage ? `<img src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}">`
+          ${pub.logoImage ? `<img src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}" decoding="async">`
             : `<span class="avatar">${escapeHtml(initials(pub.name))}</span>`}
           <strong>${escapeHtml(pub.name)}</strong>
         </div>
@@ -1270,7 +1303,7 @@ function renderBookingProducts() {
     ${available.map(p => {
       const sel = bookingProductQty.get(p.id) || { size: p.sizes[0] || '', qty: 0 };
       return `<div class="booking-product">
-        ${p.photoUrl ? `<img src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.name)}" loading="lazy">`
+        ${p.photoUrl ? `<img src="${escapeHtml(p.photoUrl)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async">`
           : `<span class="avatar">${escapeHtml(initials(p.name))}</span>`}
         <span class="booking-product-main"><strong>${clean(p.name)}</strong>
           <small>${escapeHtml(p.priceLabel)}${p.category ? ` · ${escapeHtml(p.category)}` : ''}</small>

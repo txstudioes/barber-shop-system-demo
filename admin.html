@@ -124,7 +124,7 @@ import { loadDb, saveDb } from './js/store.js?v=20261215f';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword,
-} from './js/real.js?v=20261215f';
+} from './js/real.js?v=20261215h';
 import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215f';
 import { applyCleanUrl } from './js/routes.js?v=20261215f';
 applyCleanUrl('empresa');
@@ -1485,7 +1485,7 @@ function renderOrders(body) {
           ${o.discountCents ? `· desconto de ${formatBRL(o.discountCents)}` : ''}
           · ${escapeHtml(o.delivery.label)}</small></span>
           <strong>${formatBRL(o.totalCents)}</strong></div>
-        <label for="orderStatus-${o.id}">Status do pedido</label>
+        <label for="orderStatus-${o.id}">Status do pedido (muda e salva na hora)</label>
         <select id="orderStatus-${o.id}" data-order-status="${o.id}">
           ${ORDER_STATUSES.map(st => `<option value="${st}"
             ${st === o.status ? 'selected' : ''}>${ORDER_STATUS_LABELS[st]}</option>`).join('')}
@@ -1737,7 +1737,7 @@ function render() {
             </div></div>`).join('')
         + '<div class="day-card"><strong>Domingo</strong>'
         + '<div class="times"><span>Fechado</span></div></div>'
-        + '</div><button id="saveHours" style="max-width:320px">Salvar horários</button>'
+        + '</div><button id="saveHours">Salvar horários</button>'
         + '<div class="msg" id="hoursMsg"></div></section>';
       $('saveHours').onclick = () => {
         // Confere a semana inteira antes de gravar: um dia inválido

@@ -13,7 +13,7 @@
 <meta property="og:description" content="Agende seu horário online.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<link rel="stylesheet" href="css/style.css?v=20261214q">
+<link rel="stylesheet" href="css/style.css?v=20261214r">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -76,8 +76,8 @@ import {
   registerCustomer, loginCustomer, customerProfile, customerAppointments,
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
-} from './js/core.js?v=20261214q';
-import { loadDb, saveDb } from './js/store.js?v=20261214q';
+} from './js/core.js?v=20261214r';
+import { loadDb, saveDb } from './js/store.js?v=20261214r';
 
 const $ = id => document.getElementById(id);
 const db = await loadDb();
@@ -503,8 +503,10 @@ if (pub.mode === 'catalogo') {
              <button type="button" class="ghost hidden" id="detailGoCart">Ver carrinho (${cartCount()})</button>`
           : '<button disabled>Esgotado</button>'}
       </div>
-      ${related.length ? `<section class="detail-related" aria-label="Produtos relacionados">
-        <h3>${related.some(r => r.sameCollection) ? 'Combina com · da mesma coleção' : 'Combina com'}</h3>
+      ${related.length ? `<section class="detail-related" aria-label="Recomendações de compra">
+        <h3>${related.every(r => r.sameCollection || r.sameCategory)
+          ? (related.some(r => r.sameCollection) ? 'Combina com · da mesma coleção' : 'Combina com')
+          : 'Você também pode gostar'}</h3>
         <div class="related-row">${related.map(r => `
           <article class="related-card${r.available ? '' : ' sold-out'}" data-related="${r.id}">
             ${r.photoUrl ? `<img src="${escapeHtml(r.photoUrl)}" alt="${escapeHtml(r.name)}" loading="lazy">`

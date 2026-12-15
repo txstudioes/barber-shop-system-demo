@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora — Entrar</title>
 <meta name="description" content="Kora: agenda, vitrine e painel da sua empresa num lugar só. Entre com o e-mail e a senha da sua empresa.">
-<link rel="stylesheet" href="css/style.css?v=20261215l">
+<link rel="stylesheet" href="css/style.css?v=20261215m">
 </head>
 <body>
 <main class="split">
@@ -117,14 +117,14 @@ window.__koraBootTimer = setTimeout(function () {
 }, 7000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261215k';
-import { loadDb, saveDb } from './js/store.js?v=20261215k';
-import { realCompanyLogin, loadRealOwner, friendlyError } from './js/real.js?v=20261215k';
+import { login } from './js/core.js?v=20261215m';
+import { loadDb, saveDb } from './js/store.js?v=20261215m';
+import { realCompanyLogin, loadRealOwner, friendlyError } from './js/real.js?v=20261215m';
 import {
   isDemoEmail, requestPasswordReset, parseRecoverySession,
   completePasswordRecovery,
-} from './js/supabase.js?v=20261215g';
-import { applyCleanUrl } from './js/routes.js?v=20261215f';
+} from './js/supabase.js?v=20261215m';
+import { applyCleanUrl } from './js/routes.js?v=20261215m';
 applyCleanUrl('');
 
 const $ = id => document.getElementById(id);

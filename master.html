@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora Master · Painel do CEO</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261215l">
+<link rel="stylesheet" href="css/style.css?v=20261215m">
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
   .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
@@ -231,16 +231,16 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261215k';
-import { loadDb, saveDb } from './js/store.js?v=20261215k';
+} from './js/core.js?v=20261215m';
+import { loadDb, saveDb } from './js/store.js?v=20261215m';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError,
-} from './js/real.js?v=20261215k';
+} from './js/real.js?v=20261215m';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
-} from './js/supabase.js?v=20261215g';
-import { applyCleanUrl } from './js/routes.js?v=20261215f';
+} from './js/supabase.js?v=20261215m';
+import { applyCleanUrl } from './js/routes.js?v=20261215m';
 applyCleanUrl('painel');
 
 const $ = id => document.getElementById(id);

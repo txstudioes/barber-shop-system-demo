@@ -1053,7 +1053,16 @@ html[data-theme="light"] .custom-text-card { box-shadow: 0 2px 14px rgba(20, 20,
 .product-card{position:relative;background:var(--surface,#15151d);border:1px solid var(--border,#262633);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
 .product-card img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block}
 .product-card.sold-out img{filter:grayscale(.7);opacity:.55}
-.product-no-photo{aspect-ratio:4/5;display:grid;place-items:center;font-size:42px;color:var(--muted,#9a9aad);background:var(--purple-soft)}
+/* Produto sem foto: placeholder na cor da empresa, sem cara de erro */
+.product-no-photo{aspect-ratio:4/5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px;color:var(--muted,#9a9aad);background:linear-gradient(150deg,color-mix(in srgb,var(--purple) 26%,var(--surface,#15151d)),var(--surface,#15151d) 72%)}
+.product-no-photo .no-photo-badge{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:var(--accent-text,var(--purple));background:color-mix(in srgb,var(--purple) 16%,transparent);border:1px solid color-mix(in srgb,var(--purple) 38%,transparent)}
+.product-no-photo .no-photo-badge svg{width:26px;height:26px}
+.product-no-photo strong{font-size:30px;letter-spacing:.08em;color:var(--text);opacity:.85}
+.product-no-photo small{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+.product-card.sold-out .product-no-photo{filter:grayscale(.7);opacity:.7}
+.related-card .product-no-photo{gap:4px;padding:10px}
+.related-card .product-no-photo .no-photo-badge{width:40px;height:40px}
+.related-card .product-no-photo strong{font-size:20px}
 .sold-out-badge{position:absolute;top:12px;left:12px;background:var(--text);color:var(--bg);border:1px solid var(--border,#262633);padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.04em}
 .product-info{padding:16px;display:flex;flex-direction:column;gap:6px;flex:1}
 .product-info h3{margin:0;font-size:17px}
@@ -1068,7 +1077,7 @@ html[data-theme="light"] .custom-text-card { box-shadow: 0 2px 14px rgba(20, 20,
 .add-icon-btn.added{background:color-mix(in srgb,var(--purple) 72%,black)}
 .add-icon-btn:disabled{opacity:.35}
 .product-info .detail-link{align-self:flex-start;width:auto;margin-top:8px;padding:6px 12px;font-size:.85rem}
-.size-label{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.size-hint{color:var(--muted,#9a9aad);font-size:12px}
 .cat-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .cat-chips button{width:auto;padding:8px 16px;border-radius:999px;background:transparent;border:1px solid var(--border,#262633);color:inherit}
 .cat-chips button.sel{background:var(--purple);border-color:var(--purple);color:var(--brand-on)}

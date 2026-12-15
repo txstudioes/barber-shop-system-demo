@@ -122,16 +122,7 @@ try {
     + `<p class="sub">${unavailable
       ? 'Esta empresa está com os agendamentos online pausados no momento. Tente de novo mais tarde ou fale direto com a empresa.'
       : 'Confira o link que a empresa te passou.'}</p></section></div>`;
-  if (realMode) {
-  const fixLabels = () => document.querySelectorAll('.demo-pill, .demo-tag')
-    .forEach(el => {
-      if (/DEMONSTRAÇÃO/.test(el.textContent)) el.textContent = 'KORA · empresa real';
-    });
-  fixLabels();
-  new MutationObserver(fixLabels).observe(document.body,
-    { childList: true, subtree: true });
-}
-window.__koraBooted = true; clearTimeout(window.__koraBootTimer);
+  window.__koraBooted = true; clearTimeout(window.__koraBootTimer);
   throw new Error('loja invalida');
 }
 
@@ -253,7 +244,7 @@ function heroSectionHtml(actionsHtml) {
     <section class="hero${heroBanners.length || pub.coverImage ? '' : ' no-cover'}" id="inicio">
       ${media}
       <div class="hero-inner">
-        <span class="demo-pill">DEMONSTRAÇÃO</span>
+        ${realMode ? '' : '<span class="demo-pill">DEMONSTRAÇÃO</span>'}
         ${pub.segment || pub.city ? `<p class="hero-kicker">${escapeHtml([pub.segment, pub.city].filter(Boolean).join(' · '))}</p>` : ''}
         <h1>${escapeHtml(pub.heroTitle || pub.name)}</h1>
         ${pub.description ? `<p class="hero-desc">${escapeHtml(pub.description)}</p>` : ''}
@@ -1564,7 +1555,7 @@ $('page').innerHTML = `
           <strong>${escapeHtml(pub.name)}</strong>
         </div>
         ${pub.description ? `<p>${escapeHtml(pub.description)}</p>` : ''}
-        <p style="margin-top:12px"><span class="demo-pill">DEMONSTRAÇÃO</span></p>
+        ${realMode ? '' : '<p style="margin-top:12px"><span class="demo-pill">DEMONSTRAÇÃO</span></p>'}
       </div>
       <div>
         <h3>Navegação</h3>

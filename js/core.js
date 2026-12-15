@@ -197,6 +197,21 @@ export function bhrisaShop(ownerId) {
   };
 }
 
+// Produtos opcionais das empresas de AGENDA de demonstracao (14/12/2026):
+// ficticios e etiquetados, so para o Lucas testar a oferta de produtos
+// antes de finalizar o agendamento. Empresa real so mostra produto que o
+// dono cadastrar na aba Produtos; sem produto, nada aparece no resumo.
+export const DEMO_BOOKING_PRODUCTS = [
+  { id: 'prod_demo_a_pomada', shopId: 'shop_demo_a', name: 'Pomada modeladora (demonstração)', category: 'Cuidados', priceCents: 3990, colors: [], sizes: [], available: true, featured: true, photoUrl: '', photos: [], description: 'Produto fictício de demonstração para testar a compra junto do agendamento.' },
+  { id: 'prod_demo_a_oleo', shopId: 'shop_demo_a', name: 'Óleo para barba (demonstração)', category: 'Cuidados', priceCents: 3490, colors: [], sizes: [], available: true, featured: false, photoUrl: '', photos: [], description: 'Produto fictício de demonstração para testar a compra junto do agendamento.' },
+  { id: 'prod_demo_a_shampoo', shopId: 'shop_demo_a', name: 'Shampoo (demonstração)', category: 'Cuidados', priceCents: 2990, colors: [], sizes: [], available: false, featured: false, photoUrl: '', photos: [], description: 'Produto fictício de demonstração, marcado como esgotado.' },
+  { id: 'prod_demo_b_mascara', shopId: 'shop_demo_b', name: 'Máscara capilar (demonstração)', category: 'Cuidados', priceCents: 4990, colors: [], sizes: [], available: true, featured: true, photoUrl: '', photos: [], description: 'Produto fictício de demonstração para testar a compra junto do agendamento.' },
+  { id: 'prod_demo_b_oleo', shopId: 'shop_demo_b', name: 'Óleo finalizador (demonstração)', category: 'Cuidados', priceCents: 4490, colors: [], sizes: [], available: true, featured: false, photoUrl: '', photos: [], description: 'Produto fictício de demonstração para testar a compra junto do agendamento.' },
+  { id: 'prod_demo_ra_pomada', shopId: 'shop_demo_ra', name: 'Pomada modeladora (demonstração)', category: 'Cuidados', priceCents: 3990, colors: [], sizes: [], available: true, featured: true, photoUrl: '', photos: [], description: 'Produto fictício de demonstração para testar a compra junto do agendamento.' },
+  { id: 'prod_demo_ra_balm', shopId: 'shop_demo_ra', name: 'Balm para barba (demonstração)', category: 'Cuidados', priceCents: 3290, colors: [], sizes: [], available: true, featured: false, photoUrl: '', photos: [], description: 'Produto fictício de demonstração para testar a compra junto do agendamento.' },
+  { id: 'prod_demo_ra_shampoo', shopId: 'shop_demo_ra', name: 'Shampoo (demonstração)', category: 'Cuidados', priceCents: 2990, colors: [], sizes: [], available: true, featured: false, photoUrl: '', photos: [], description: 'Produto fictício de demonstração para testar a compra junto do agendamento.' },
+];
+
 // ---------- Banco de demonstracao (ficticio, etiquetado) ----------
 export async function seedDemo() {
   const mkUser = async (email, password, role) => {
@@ -265,7 +280,8 @@ export async function seedDemo() {
       { id: 'serv_ra2', shopId: shopRA.id, name: 'Barba (demonstração)', durationMin: 30, priceLabel: 'Consultar valor', active: true },
       { id: 'serv_ra3', shopId: shopRA.id, name: 'Corte + Barba (demonstração)', durationMin: 70, priceLabel: 'Consultar valor', active: true },
     ],
-    products: BHRISA_PRODUCTS.map(p => ({ ...p })),
+    products: [...BHRISA_PRODUCTS.map(p => ({ ...p })),
+      ...DEMO_BOOKING_PRODUCTS.map(p => ({ ...p }))],
     hours: [
       ...hours().map(h => ({ ...h, shopId: BHRISA_SHOP_ID })),
       ...hours().map(h => ({ ...h, shopId: shopA.id })),
@@ -422,6 +438,8 @@ export function customerAppointments(db, token, shopId) {
       durationMin: a.durationMin, status: a.status,
       serviceName: db.services.find(s => s.id === a.serviceId)?.name || 'Serviço',
       barberName: db.barbers.find(b => b.id === a.barberId)?.name || 'Profissional',
+      products: Array.isArray(a.products) ? a.products : [],
+      productsTotalCents: a.productsTotalCents || 0,
     }));
 }
 
@@ -467,6 +485,23 @@ export function formatBRL(cents) {
   return `R$ ${Math.floor(v / 100).toLocaleString('pt-BR')},${String(v % 100).padStart(2, '0')}`;
 }
 
+// Limite de midia por produto (pedido do Lucas, 14/12/2026): ate 5 fotos
+// e 1 video. A primeira foto e a capa do catalogo. Passar do limite e
+// barrado aqui no nucleo, nao so na tela.
+export const MAX_PRODUCT_PHOTOS = 5;
+export const MAX_PRODUCT_VIDEOS = 1;
+
+// Video do produto: link https (arquivo de video ou pagina do video) ou,
+// na demonstracao local, upload pequeno em data:video. Sem autoplay com
+// som em lugar nenhum: o detalhe so toca quando a pessoa aperta.
+export function isSafeVideo(value) {
+  const v = String(value || '').trim();
+  if (!v) return true;
+  if (v.length > 12_000_000) return false;
+  return /^data:video\/(mp4|webm|quicktime);base64,[a-z0-9+/=\s]+$/i.test(v)
+    || /^https:\/\/[^\s"'<>]+$/i.test(v);
+}
+
 function sanitizeProduct(item) {
   const name = String(item.name || '').trim();
   if (name.length < 2) throw new Error('NOME_INVALIDO');
@@ -476,9 +511,18 @@ function sanitizeProduct(item) {
   }
   const photoUrl = String(item.photoUrl || '').trim();
   if (!isSafeImage(photoUrl)) throw new Error('IMAGEM_INVALIDA');
-  const photos = Array.isArray(item.photos)
-    ? item.photos.map(x => String(x).trim()).filter(x => x && isSafeImage(x)).slice(0, 6)
+  const rawPhotos = Array.isArray(item.photos)
+    ? item.photos.map(x => String(x).trim()).filter(Boolean)
     : (photoUrl ? [photoUrl] : []);
+  if (rawPhotos.length > MAX_PRODUCT_PHOTOS) throw new Error('LIMITE_FOTOS');
+  if (rawPhotos.some(x => !isSafeImage(x))) throw new Error('IMAGEM_INVALIDA');
+  const photos = rawPhotos;
+  const rawVideos = Array.isArray(item.videos)
+    ? item.videos.map(x => String(x).trim()).filter(Boolean)
+    : (item.videoUrl ? [String(item.videoUrl).trim()] : []);
+  if (rawVideos.length > MAX_PRODUCT_VIDEOS) throw new Error('LIMITE_VIDEO');
+  const videoUrl = rawVideos[0] || '';
+  if (!isSafeVideo(videoUrl)) throw new Error('VIDEO_INVALIDO');
   return {
     name: name.slice(0, 100),
     priceCents,
@@ -490,6 +534,7 @@ function sanitizeProduct(item) {
       ? item.sizes.map(x => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 12) : [],
     photoUrl: photos[0] || '',
     photos,
+    videoUrl,
     available: item.available !== false,
     featured: Boolean(item.featured),
   };
@@ -501,30 +546,97 @@ function publicProduct(p) {
     priceLabel: formatBRL(p.priceCents),
     category: p.category || '', description: p.description || '',
     colors: p.colors || [], sizes: p.sizes || [],
-    photoUrl: p.photoUrl || (p.photos || [])[0] || '',
-    photos: p.photos || (p.photoUrl ? [p.photoUrl] : []),
+    photoUrl: (p.photos || [])[0] || p.photoUrl || '',
+    photos: (p.photos && p.photos.length ? p.photos : (p.photoUrl ? [p.photoUrl] : []))
+      .slice(0, MAX_PRODUCT_PHOTOS),
+    videoUrl: isSafeVideo(p.videoUrl) ? (p.videoUrl || '') : '',
     available: p.available !== false, featured: Boolean(p.featured),
   };
+}
+
+// Itens de produto validados contra o cadastro publico DAQUELA empresa:
+// produto de outra empresa nao existe aqui, esgotado nao entra, tamanho
+// invalido cai no primeiro tamanho cadastrado e o preco vem sempre do
+// cadastro, nunca da tela. Linhas repetidas (mesmo produto e tamanho)
+// somam a quantidade, com teto de 10 por linha.
+export function validateProductItems(pub, rawItems) {
+  const byKey = new Map();
+  for (const raw of Array.isArray(rawItems) ? rawItems : []) {
+    const product = (pub.products || []).find(p => p.id === raw?.productId);
+    if (!product || !product.available) continue;
+    const qty = Math.max(1, Math.min(10, parseInt(raw.qty, 10) || 1));
+    const size = product.sizes.length
+      ? (product.sizes.includes(raw.size) ? raw.size : product.sizes[0]) : '';
+    const key = `${product.id}|${size}`;
+    const found = byKey.get(key);
+    if (found) found.qty = Math.min(10, found.qty + qty);
+    else byKey.set(key, {
+      productId: product.id, name: product.name, size, qty,
+      priceCents: product.priceCents, subtotalCents: 0,
+    });
+  }
+  const items = [...byKey.values()];
+  let totalCents = 0;
+  for (const item of items) {
+    item.subtotalCents = item.priceCents * item.qty;
+    totalCents += item.subtotalCents;
+  }
+  return { items, totalCents, totalLabel: formatBRL(totalCents) };
+}
+
+// Produtos relacionados do detalhe ("combina com" / "da mesma colecao"):
+// mesma categoria e nome de colecao em comum (ex.: Conjunto Duda Branco e
+// Conjunto Duda Preto; Camisa Summer Rosa e Short Summer Rosa). Disponivel
+// vem antes de esgotado. So produtos da propria empresa (pub ja e dela).
+const RELATED_STOPWORDS = new Set(['para', 'com', 'sem', 'demonstração', 'demonstracao',
+  'branco', 'branca', 'preto', 'preta', 'rosa', 'azul', 'verde', 'vermelho', 'vermelha',
+  'marrom', 'bordo', 'bordô', 'bebe', 'bebê', 'marinho', 'off', 'white', 'longa', 'longo',
+  'cropped', 'conjunto', 'vestido', 'camisa', 'short', 'saia', 'tube']);
+function nameTokens(name) {
+  return String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .split(/[^a-z0-9]+/).filter(t => t.length >= 4 && !RELATED_STOPWORDS.has(t));
+}
+export function relatedProducts(pub, productId, limit = 6) {
+  const base = (pub.products || []).find(p => p.id === productId);
+  if (!base) return [];
+  const baseTokens = new Set(nameTokens(base.name));
+  return (pub.products || [])
+    .filter(p => p.id !== base.id)
+    .map(p => {
+      const shared = nameTokens(p.name).filter(t => baseTokens.has(t)).length;
+      const score = shared * 3
+        + (base.category && p.category === base.category ? 2 : 0)
+        + (p.featured ? 0.5 : 0);
+      return { p, score, shared };
+    })
+    .filter(x => x.shared > 0 || (base.category && x.p.category === base.category))
+    .sort((a, b) => (b.p.available - a.p.available) || (b.score - a.score)
+      || a.p.name.localeCompare(b.p.name))
+    .slice(0, Math.max(0, limit))
+    .map(x => ({ ...x.p, sameCollection: x.shared > 0 }));
+}
+
+// Preco do servico em centavos quando o rotulo e um valor de verdade
+// ("R$ 50,00"). "Consultar valor" retorna null: total nao e inventado.
+export function parsePriceLabelCents(label) {
+  const m = /R\$\s*([\d.]+)(?:,(\d{2}))?/.exec(String(label || ''));
+  if (!m) return null;
+  const cents = parseInt(m[1].replace(/\./g, ''), 10) * 100 + parseInt(m[2] || '0', 10);
+  return Number.isFinite(cents) && cents >= 0 ? cents : null;
+}
+
+// Produtos opcionais escolhidos junto do agendamento (empresa de agenda
+// com produtos cadastrados). Mesma validacao do catalogo; sem produto
+// escolhido, lista vazia e total zero, fluxo igual ao de sempre.
+export function buildBookingExtras(pub, rawItems) {
+  return validateProductItems(pub, rawItems);
 }
 
 // Resumo do pedido do catalogo: valida cada item contra os produtos
 // publicos daquela empresa (esgotado nao entra, preco vem do cadastro,
 // nunca da tela) e monta o texto/link do WhatsApp da loja.
 export function buildCatalogOrder(pub, cartItems) {
-  const items = [];
-  let totalCents = 0;
-  for (const raw of Array.isArray(cartItems) ? cartItems : []) {
-    const product = (pub.products || []).find(p => p.id === raw?.productId);
-    if (!product || !product.available) continue;
-    const qty = Math.max(1, Math.min(10, parseInt(raw.qty, 10) || 1));
-    const size = product.sizes.includes(raw.size) ? raw.size : '';
-    const subtotalCents = product.priceCents * qty;
-    totalCents += subtotalCents;
-    items.push({
-      productId: product.id, name: product.name, size, qty,
-      priceCents: product.priceCents, subtotalCents,
-    });
-  }
+  const { items, totalCents } = validateProductItems(pub, cartItems);
   if (!items.length) return { ok: false, error: 'Carrinho vazio ou só com itens esgotados.', items, totalCents: 0 };
   const lines = items.map(i =>
     `- ${i.qty}x ${i.name}${i.size ? ` (tamanho ${i.size})` : ''} · ${formatBRL(i.subtotalCents)}`);
@@ -710,6 +822,18 @@ export function adminUpsert(db, token, collection, item) {
   if (!allowed.includes(collection)) throw new Error('COLECAO_INVALIDA');
   const clean = { ...item, shopId: s.shopId }; // shopId da tela e ignorado de proposito
   if (collection === 'products') Object.assign(clean, sanitizeProduct(clean));
+  if (collection === 'services' && (clean.photos !== undefined || clean.videoUrl !== undefined || clean.videos !== undefined)) {
+    const rawPhotos = Array.isArray(clean.photos) ? clean.photos.filter(Boolean) : [];
+    if (rawPhotos.length > MAX_PRODUCT_PHOTOS) throw new Error('LIMITE_FOTOS');
+    if (rawPhotos.some(x => !isSafeImage(x))) throw new Error('IMAGEM_INVALIDA');
+    const rawVideos = Array.isArray(clean.videos) ? clean.videos.filter(Boolean)
+      : (clean.videoUrl ? [clean.videoUrl] : []);
+    if (rawVideos.length > MAX_PRODUCT_VIDEOS) throw new Error('LIMITE_VIDEO');
+    if (!isSafeVideo(rawVideos[0] || '')) throw new Error('VIDEO_INVALIDO');
+    clean.photos = rawPhotos;
+    clean.videoUrl = rawVideos[0] || '';
+    delete clean.videos;
+  }
   // Vinculo com a conta do cliente so nasce no agendamento dele; o painel
   // nao forja nem transfere esse vinculo editando a lista de clientes.
   if (collection === 'clients') delete clean.customerAccountId;
@@ -928,7 +1052,11 @@ export function publicShop(db, shopId) {
     hasWhatsapp: Boolean(String(shop.whatsapp || '').replace(/\D/g, '')),
     barbers: db.barbers.filter(b => b.shopId === shopId && b.active).map(b => ({ id: b.id, name: b.name })),
     services: db.services.filter(s => s.shopId === shopId && s.active)
-      .map(s => ({ id: s.id, name: s.name, durationMin: s.durationMin, priceLabel: s.priceLabel })),
+      .map(s => ({
+        id: s.id, name: s.name, durationMin: s.durationMin, priceLabel: s.priceLabel,
+        photos: Array.isArray(s.photos) ? s.photos.slice(0, MAX_PRODUCT_PHOTOS) : [],
+        videoUrl: isSafeVideo(s.videoUrl) ? (s.videoUrl || '') : '',
+      })),
     clubPlans: (db.clubPlans || []).filter(p => p.shopId === shopId && p.active)
       .map(p => ({ id: p.id, name: p.name, description: p.description || '', priceLabel: p.priceLabel })),
     hours: db.hours.filter(h => h.shopId === shopId),
@@ -1028,13 +1156,28 @@ export function buildWhatsAppLink(whatsapp, summary) {
   if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
   if (digits.length < 12 || digits.length > 13) return null;
   const dateBR = String(summary.date || '').split('-').reverse().join('/');
-  const text = [
+  const lines = [
     `Olá, ${summary.shopName}! Acabei de agendar pelo site.`,
     `Nome: ${summary.clientName}`,
     `Serviço: ${summary.serviceName}`,
     `Profissional: ${summary.barberName}`,
     `Data: ${dateBR} às ${summary.time}`,
-  ].join('\n');
+  ];
+  const products = Array.isArray(summary.products) ? summary.products : [];
+  if (products.length) {
+    lines.push('Produtos para comprar junto:');
+    for (const i of products) {
+      lines.push(`- ${i.qty}x ${i.name}${i.size ? ` (tamanho ${i.size})` : ''} · ${formatBRL(i.subtotalCents)}`);
+    }
+    lines.push(`Total dos produtos: ${formatBRL(summary.productsTotalCents || 0)}`);
+    // Servico sem preco fechado ("Consultar valor") nao entra em total
+    // inventado: os produtos vao a parte, como no resumo da tela.
+    if (summary.servicePriceLabel) lines.push(`Serviço: ${summary.servicePriceLabel}`);
+    if (summary.totalCents !== null && summary.totalCents !== undefined) {
+      lines.push(`Total geral: ${formatBRL(summary.totalCents)}`);
+    }
+  }
+  const text = lines.join('\n');
   return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
 }
 
@@ -1073,7 +1216,7 @@ export function publicAvailability(db, shopId, barberId, serviceId, dateISO, now
 // Agendamento: o cliente ve tudo e escolhe livremente sem login, mas so
 // FINALIZA logado na conta de cliente dele. Sem sessao de cliente valida,
 // nada e gravado. Nome/telefone vem da conta, nunca de campo solto da tela.
-export function publicBook(db, { shopId, barberId, serviceId, date, time, customerToken }, now = new Date()) {
+export function publicBook(db, { shopId, barberId, serviceId, date, time, customerToken, products }, now = new Date()) {
   let account;
   try { account = requireCustomer(db, customerToken).account; }
   catch {
@@ -1104,19 +1247,30 @@ export function publicBook(db, { shopId, barberId, serviceId, date, time, custom
   client.name = name;
   client.phone = account.phone;
   client.customerAccountId = account.id;
+  // Produtos opcionais: validados no nucleo contra o cadastro publico
+  // desta empresa (outra empresa/esgotado fora, preco do cadastro).
+  const extras = buildBookingExtras(publicShop(db, shopId), products);
   const appt = {
     id: uid('appt'), shopId, barberId, serviceId, clientId: client.id,
     customerAccountId: account.id,
     clientName: name, clientPhone: account.phone, date, time,
     durationMin: service.durationMin, status: 'confirmado',
+    products: extras.items, productsTotalCents: extras.totalCents,
     createdAt: new Date().toISOString(),
   };
   db.appointments.push(appt);
   const shop = db.shops.find(s => s.id === shopId);
   const barber = db.barbers.find(b => b.id === barberId && b.shopId === shopId);
+  const servicePriceCents = parsePriceLabelCents(service.priceLabel);
   const summary = {
     shopName: shop.name, serviceName: service.name, barberName: barber.name,
     clientName: name, date, time,
+    servicePriceLabel: service.priceLabel || 'Consultar valor',
+    servicePriceCents,
+    products: extras.items,
+    productsTotalCents: extras.totalCents,
+    productsTotalLabel: extras.totalLabel,
+    totalCents: servicePriceCents === null ? null : servicePriceCents + extras.totalCents,
   };
   return {
     ok: true, appointmentId: appt.id, summary,

@@ -5,7 +5,8 @@ import {
   seedDemo, hashPassword, DEMO_BENEFITS, demoSubscription,
   BHRISA_PRODUCTS, BHRISA_DEMO_EMAIL, BHRISA_DEMO_PASSWORD, bhrisaShop,
   permanentSubscription, DEFAULT_BRAND_COLOR, BHRISA_BRAND_COLOR,
-} from './core.js?v=20261214j';
+  DEMO_BOOKING_PRODUCTS,
+} from './core.js?v=20261214n';
 
 const KEY = 'kora-demo-v2';
 
@@ -147,6 +148,14 @@ async function migrate(db) {
   }
   for (const product of BHRISA_PRODUCTS) {
     addIfMissing(db.products, { ...product, shopId: shopBhrisa.id });
+  }
+  // Produtos opcionais das empresas de agenda de demonstracao (ficticios,
+  // etiquetados): garante nos navegadores antigos so nas empresas demo
+  // que ja existem, sem inventar produto em empresa real.
+  for (const product of DEMO_BOOKING_PRODUCTS) {
+    if (db.shops.some(x => x.id === product.shopId)) {
+      addIfMissing(db.products, { ...product });
+    }
   }
   for (let d = 0; d <= 6; d++) {
     if (!db.hours.some(h => h.shopId === shopBhrisa.id && h.weekday === d)) {

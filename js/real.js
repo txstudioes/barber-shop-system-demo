@@ -442,6 +442,16 @@ export const snapshotDb = db => JSON.parse(JSON.stringify({
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+// UPDATE que o banco barra por permissao volta vazio sem erro: tratar
+// como falha, nunca como salvo.
+async function updateChecked(table, query, row, session) {
+  const rows = await updateRows(table, query, row, session);
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new Error('O banco não confirmou a gravação. Nada foi salvo, tente de novo.');
+  }
+  return rows;
+}
+
 // Foto/video escolhido no aparelho chega como data URL: sobe para o
 // bucket da empresa e grava a URL publica (o banco recusa host estranho
 // e base64). URL ja publica passa direto.
@@ -499,7 +509,7 @@ async function syncCollection(db, snap, key, session) {
     if (isUuid(item.id) && before.has(item.id)) {
       nowIds.add(item.id);
       if (!same(cfg.toRow(before.get(item.id)), row)) {
-        await updateRows(cfg.table, `id=eq.${item.id}`, row, session);
+        await updateChecked(cfg.table, `id=eq.${item.id}`, row, session);
       }
     } else if (!isUuid(item.id)) {
       const [created] = await insertRows(cfg.table, [row], session);
@@ -525,7 +535,7 @@ export async function syncRealOwner(db, snap) {
   await resolveItemMedia(session, shop);
   const beforeShop = snap.shops.find(s => s.id === shop.id);
   if (!beforeShop || !same(shopToRow(beforeShop), shopToRow(shop))) {
-    await updateRows('shops', `id=eq.${shop.id}`, shopToRow(shop), session);
+    await updateChecked('shops', `id=eq.${shop.id}`, shopToRow(shop), session);
   }
   // Ordem importa para FK: profissionais/clientes/planos antes de
   // assinaturas; servicos/produtos/codigos/bloqueios em seguida.
@@ -552,14 +562,14 @@ export async function syncRealOwner(db, snap) {
   for (const a of arr(db.appointments)) {
     const old = arr(snap.appointments).find(x => x.id === a.id);
     if (old && old.status !== a.status && isUuid(a.id)) {
-      await updateRows('appointments', `id=eq.${a.id}`,
+      await updateChecked('appointments', `id=eq.${a.id}`,
         { status: a.status }, session);
     }
   }
   for (const o of arr(db.orders)) {
     const old = arr(snap.orders).find(x => x.id === o.id);
     if (old && old.status !== o.status && isUuid(o.id)) {
-      await updateRows('orders', `id=eq.${o.id}`,
+      await updateChecked('orders', `id=eq.${o.id}`,
         { status: o.status }, session);
     }
   }
@@ -574,7 +584,7 @@ export async function syncRealMaster(db, snap) {
     const before = snap.shops.find(s => s.id === shop.id);
     if (before && !same(shopToRow(before, { master: true }),
       shopToRow(shop, { master: true }))) {
-      await updateRows('shops', `id=eq.${shop.id}`,
+      await updateChecked('shops', `id=eq.${shop.id}`,
         shopToRow(shop, { master: true }), session);
     }
   }

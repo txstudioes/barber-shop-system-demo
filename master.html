@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora Master · Painel do CEO</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="css/style.css?v=20261215f">
+<link rel="stylesheet" href="css/style.css?v=20261215i">
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
+  .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
   .save-shop-btn.is-dirty {
     background: #8B5CF6; box-shadow: 0 0 0 2px rgba(139, 92, 246, .55),
       0 10px 24px rgba(109, 40, 217, .45);
@@ -230,12 +231,12 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261215f';
-import { loadDb, saveDb } from './js/store.js?v=20261215f';
+} from './js/core.js?v=20261215k';
+import { loadDb, saveDb } from './js/store.js?v=20261215k';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
-  REAL_MASTER_TOKEN, friendlyError,
-} from './js/real.js?v=20261215h';
+  REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError,
+} from './js/real.js?v=20261215k';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
 } from './js/supabase.js?v=20261215g';
@@ -405,6 +406,7 @@ function renderShops() {
   $('shops').innerHTML = shops.length ? shops.map(s => {
     const sub = s.subscription;
     const cls = !sub.canLogin ? 'blocked' : (sub.effective === 'atrasada' ? 'overdue' : '');
+    const mine = Boolean(s.ownerId) && s.ownerId === db.sessions[0]?.userId;
     return `
     <div class="row ceo-shop-row"><div>
       <strong>${escapeHtml(s.name)}</strong>
@@ -435,6 +437,10 @@ function renderShops() {
       </div>
       <label>Nova senha do dono</label>
       <input type="password" id="reset-${s.id}" placeholder="mínimo 8 caracteres">
+      ${mine
+        ? `<button class="open-panel-btn" data-openpanel="${escapeHtml(s.slug)}">Abrir painel da ${escapeHtml(s.name)}</button>
+           <small>Você também é dono desta empresa: abre já logado, sem pedir senha de novo.</small>`
+        : `<small>Painel do dono é só de quem é dono desta empresa. Aqui você vê só a vitrine dela pelo link acima.</small>`}
       <button class="save-shop-btn" id="save-shop-${s.id}" data-subsave="${s.id}">Salvar alterações</button>
     </div>
     <span class="actions">
@@ -476,6 +482,10 @@ function renderShops() {
     lockPermanent();
   });
 
+  document.querySelectorAll('[data-openpanel]').forEach(el => el.onclick = () => {
+    try { sessionStorage.setItem(MASTER_OPEN_SHOP_KEY, el.dataset.openpanel); } catch {}
+    location.href = 'empresa';
+  });
   document.querySelectorAll('[data-subsave]').forEach(el => el.onclick = async () => {
     const id = el.dataset.subsave;
     // Senha digitada aqui NAO vai junto com a assinatura: avisar em vez

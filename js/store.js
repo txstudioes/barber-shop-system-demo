@@ -8,7 +8,7 @@ import {
   DEMO_BOOKING_PRODUCTS, BHRISA_BANNERS, normalizeBrandColor,
   sanitizeBanners, SUBSCRIPTION_STATUSES, DEFAULT_FONT_ID, normalizeFontId,
   DEMO_PROMO_CODES, normalizePromoCode,
-} from './core.js?v=20261214v';
+} from './core.js?v=20261214w';
 
 const KEY = 'kora-demo-v2';
 

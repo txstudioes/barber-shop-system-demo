@@ -1185,6 +1185,32 @@ function sanitizeBenefits(benefits, { lenient = false } = {}) {
 // pagina; na escrita do dono, passar do limite ou imagem invalida e
 // recusado aqui no nucleo, nao so na tela.
 export const MAX_CAROUSEL_BANNERS = 5;
+// Proporcao oficial do banner (14/12/2026, pedido do Lucas: a dimensao
+// das fotos ficou zoada). UMA proporcao para tudo: 16:9. O upload recorta
+// e redimensiona sozinho para 1280x720 no aparelho do dono, e a vitrine
+// exibe o carrossel num conteiner 16:9 no celular e no PC. Foto antiga
+// ou por URL (banners sugeridos da BHRISA) entra certinha pelo CSS
+// (object-fit: cover), sem precisar reenviar.
+export const BANNER_WIDTH = 1280;
+export const BANNER_HEIGHT = 720;
+export const BANNER_ASPECT = BANNER_WIDTH / BANNER_HEIGHT; // 16/9
+// Retangulo de recorte da foto original para a proporcao oficial: o
+// maior 16:9 que cabe na foto, centrado na horizontal e levemente
+// acima do centro na vertical (32% do excesso, mesmo enquadramento do
+// object-position da vitrine, para nao cortar cabeca). Nunca estica:
+// foto vertical, quadrada ou panoramica vira 16:9 so com recorte.
+export function bannerCropRect(srcWidth, srcHeight) {
+  const w = Math.floor(Number(srcWidth)), h = Math.floor(Number(srcHeight));
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w < 1 || h < 1) return null;
+  let sw = w, sh = Math.round(w / BANNER_ASPECT);
+  if (sh > h) { sh = h; sw = Math.round(h * BANNER_ASPECT); }
+  sw = Math.min(sw, w); sh = Math.min(sh, h);
+  return {
+    sx: Math.round((w - sw) / 2),
+    sy: Math.round((h - sh) * 0.32),
+    sw, sh,
+  };
+}
 // Posicao do carrossel na vitrine, escolhida pela empresa: 'topo' (hero),
 // 'meio' (entre os destaques e o catalogo/agendamento) ou 'baixo' (antes
 // do rodape). Padrao 'topo' ao ativar.

@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kora Master</title>
-<link rel="stylesheet" href="css/style.css?v=20261214x">
+<title>Kora Master · Painel do CEO</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/style.css?v=20261214y">
 </head>
 <body>
 <div class="demo-tag">DEMONSTRAÇÃO - dados fictícios</div>
@@ -14,8 +15,8 @@
     <div class="card login-card" id="loginCard">
       <div class="brand">Kora</div>
       <h1 style="margin-top:14px">Kora Master</h1>
-      <p class="sub">Acesso interno da Kora. Na demonstração:
-        master@kora.demo / demo-master-123 (conta fictícia).</p>
+      <p class="sub">Painel do CEO da Kora. Acesso interno, só do dono da Kora.
+        Na demonstração: master@kora.demo / demo-master-123 (conta fictícia).</p>
       <label>E-mail</label>
       <input id="email" type="email" autocomplete="username" placeholder="master@kora.demo">
       <label>Senha</label>
@@ -27,78 +28,153 @@
   </div>
 </div>
 
-<div id="panel" class="hidden">
-  <div class="wide-wrap">
-    <div class="section-head" style="margin-bottom:20px">
-      <div><div class="brand">Kora</div>
-      <h1 style="margin-top:8px">Painel master</h1>
-      <p class="sub" style="margin:0">Todas as empresas da Kora. Empresa não se cadastra sozinha:
-        a conta nasce aqui, ao fechar a assinatura.</p></div>
-      <button class="ghost" id="logoutBtn">Sair</button>
+<div id="panel" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand-row"><span class="brand">Kora</span></div>
+    <div class="shop-chip">
+      <span class="avatar">CEO</span>
+      <span><span class="shop-name">Painel do CEO</span><br>
+      <small>Kora Master · todas as empresas</small></span>
     </div>
-    <div class="totals-grid" id="totals" style="margin-bottom:20px"></div>
-
-    <div class="card">
-      <h2>Empresas</h2>
-      <div id="shops"></div>
-      <div class="msg" id="shopsMsg"></div>
+    <div class="nav-label">MENU</div>
+    <nav class="side-nav" id="sideNav" aria-label="Áreas do painel do CEO">
+      <button data-tab="ceo" class="sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>Visão do CEO</button>
+      <button data-tab="shops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.7-5h14.6L21 9"/><path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 21v-6h6v6"/></svg>Empresas</button>
+      <button data-tab="create"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nova empresa</button>
+      <button data-tab="audit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>Auditoria</button>
+    </nav>
+    <div class="sidebar-foot">
+      <span class="demo-pill">DEMONSTRAÇÃO</span>
+      <button class="logout-btn" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sair</button>
     </div>
+  </aside>
 
-    <div class="card">
-      <h2>Criar nova empresa</h2>
-      <div class="form-grid">
-        <div><label>Nome da empresa</label>
-          <input id="newName" placeholder="Empresa Exemplo"></div>
-        <div><label>Link do cliente (final do endereço)</label>
-          <input id="newSlug" placeholder="empresa-exemplo"></div>
-        <div><label>E-mail de login do dono</label>
-          <input id="newEmail" type="email" placeholder="dono@exemplo.local"></div>
-        <div><label>Senha inicial do dono (mínimo 8 caracteres)</label>
-          <input id="newPassword" type="password"></div>
-        <div><label>WhatsApp da loja (opcional, com DDD)</label>
-          <input id="newWhats" inputmode="tel" placeholder="Deixe vazio se não tiver"></div>
-        <div><label>Segmento</label>
-          <input id="newSegment" placeholder="Barbearia, salão, pet shop..."></div>
-        <div><label>Cidade</label>
-          <input id="newCity" placeholder="Cidade da empresa"></div>
-        <div><label>Plano da assinatura</label>
-          <input id="newPlan" placeholder="Mensal"></div>
-        <div><label>Status da assinatura</label>
-          <select id="newStatus">
-            <option value="ativa">Ativa</option>
-            <option value="teste">Teste</option>
-            <option value="atrasada">Atrasada</option>
-            <option value="bloqueada">Bloqueada</option>
-            <option value="cancelada">Cancelada</option>
-            <option value="permanente">Permanente (presente)</option>
-          </select></div>
-        <div><label>Fim do teste (se for teste)</label>
-          <input id="newTrialEnds" type="date"></div>
-        <div><label>Vencimento da assinatura</label>
-          <input id="newDue" type="date"></div>
-        <div><label>Tipo da empresa</label>
-          <select id="newMode">
-            <option value="agenda">Agenda de serviços</option>
-            <option value="catalogo">Loja / catálogo</option>
-          </select></div>
+  <div class="main">
+    <header class="topbar">
+      <div class="titles">
+        <h1 id="areaTitle">Visão do CEO</h1>
+        <small id="areaSub">Faturamento, empresas e alertas da Kora</small>
       </div>
-      <button id="createBtn" style="max-width:340px">Criar empresa</button>
-      <div class="msg" id="createMsg"></div>
-    </div>
+      <span class="demo-pill topbar-pill">DEMONSTRAÇÃO</span>
+    </header>
+    <main class="content">
+      <section id="tab-ceo">
+        <div class="stat-grid ceo-stat-grid" id="ceoStats"></div>
+        <div class="overview-grid">
+          <div class="overview-col">
+            <div class="card">
+              <div class="section-head"><h2>Crescimento</h2>
+                <small>empresas criadas por mês</small></div>
+              <div id="growthChart"></div>
+            </div>
+            <div class="card">
+              <div class="section-head"><h2>Mensalidade por status</h2>
+                <small>soma das mensalidades em cada status</small></div>
+              <div id="revenueChart"></div>
+            </div>
+          </div>
+          <div class="overview-col">
+            <div class="card">
+              <div class="section-head"><h2>Alertas</h2></div>
+              <div id="ceoAlerts"></div>
+            </div>
+            <div class="card">
+              <div class="section-head"><h2>Resumo da operação</h2></div>
+              <div id="ceoOps"></div>
+            </div>
+          </div>
+        </div>
+        <p class="sub">Mensalidade padrão sugerida de demonstração: R$ 99,90 por
+          empresa, editável em cada empresa (o preço final ainda não foi
+          decidido). Empresa permanente (presente) conta R$ 0 e aparece
+          separada. Números calculados dos dados cadastrados, nenhum inventado.</p>
+      </section>
 
-    <div class="card">
-      <h2>Registro de auditoria</h2>
-      <div id="audit"></div>
-    </div>
-    <p class="page-foot">Kora</p>
+      <section id="tab-shops" class="hidden">
+        <div class="card">
+          <div class="section-head"><h2>Empresas</h2>
+            <small id="shopsCount"></small></div>
+          <div class="ceo-filters">
+            <input id="shopSearch" type="search"
+              placeholder="Buscar por nome, segmento, cidade ou link..."
+              aria-label="Buscar empresa">
+            <select id="shopStatusFilter" aria-label="Filtrar por status">
+              <option value="">Todos os status</option>
+              <option value="ativa">Ativa</option>
+              <option value="teste">Em teste</option>
+              <option value="atrasada">Atrasada</option>
+              <option value="bloqueada">Bloqueada</option>
+              <option value="cancelada">Cancelada</option>
+              <option value="teste_vencido">Teste vencido</option>
+              <option value="permanente">Permanente (presente)</option>
+            </select>
+          </div>
+          <div id="shops"></div>
+          <div class="msg" id="shopsMsg"></div>
+        </div>
+      </section>
+
+      <section id="tab-create" class="hidden">
+        <div class="card">
+          <h2>Criar nova empresa</h2>
+          <p class="sub">Empresa não se cadastra sozinha: a conta nasce aqui,
+            ao fechar a assinatura.</p>
+          <div class="form-grid">
+            <div><label>Nome da empresa</label>
+              <input id="newName" placeholder="Empresa Exemplo"></div>
+            <div><label>Link do cliente (final do endereço)</label>
+              <input id="newSlug" placeholder="empresa-exemplo"></div>
+            <div><label>E-mail de login do dono</label>
+              <input id="newEmail" type="email" placeholder="dono@exemplo.local"></div>
+            <div><label>Senha inicial do dono (mínimo 8 caracteres)</label>
+              <input id="newPassword" type="password"></div>
+            <div><label>WhatsApp da loja (opcional, com DDD)</label>
+              <input id="newWhats" inputmode="tel" placeholder="Deixe vazio se não tiver"></div>
+            <div><label>Segmento</label>
+              <input id="newSegment" placeholder="Barbearia, salão, pet shop..."></div>
+            <div><label>Cidade</label>
+              <input id="newCity" placeholder="Cidade da empresa"></div>
+            <div><label>Plano da assinatura</label>
+              <input id="newPlan" placeholder="Mensal"></div>
+            <div><label>Mensalidade (R$/mês, editável)</label>
+              <input id="newMonthly" inputmode="decimal" value="99,90">
+              <small>Valor sugerido de demonstração. Permanente (presente) fica R$ 0.</small></div>
+            <div><label>Status da assinatura</label>
+              <select id="newStatus">
+                <option value="ativa">Ativa</option>
+                <option value="teste">Teste</option>
+                <option value="atrasada">Atrasada</option>
+                <option value="bloqueada">Bloqueada</option>
+                <option value="cancelada">Cancelada</option>
+                <option value="permanente">Permanente (presente)</option>
+              </select></div>
+            <div><label>Fim do teste (se for teste)</label>
+              <input id="newTrialEnds" type="date"></div>
+            <div><label>Vencimento da assinatura</label>
+              <input id="newDue" type="date"></div>
+            <div><label>Tipo da empresa</label>
+              <select id="newMode">
+                <option value="agenda">Agenda de serviços</option>
+                <option value="catalogo">Loja / catálogo</option>
+              </select></div>
+          </div>
+          <button id="createBtn" style="max-width:340px">Criar empresa</button>
+          <div class="msg" id="createMsg"></div>
+        </div>
+      </section>
+
+      <section id="tab-audit" class="hidden">
+        <div class="card">
+          <h2>Registro de auditoria</h2>
+          <div id="audit"></div>
+        </div>
+      </section>
+      <p class="page-foot">Kora</p>
+    </main>
   </div>
 </div>
 
 <script>
-// Nunca tela branca: se o modulo principal nao iniciar (cache antigo
-// misturado, dado salvo corrompido, rede lenta), mostra recuperacao com
-// recarregar ou limpar os dados da demonstracao deste aparelho.
-window.__koraBootTimer = setTimeout(function () {
   if (window.__koraBooted) return;
   var box = document.createElement('div');
   box.setAttribute('role', 'alert');
@@ -128,13 +204,15 @@ window.__koraBootTimer = setTimeout(function () {
   };
 }, 7000);
 </script>
+window.__koraBooted = true; clearTimeout(window.__koraBootTimer);
+</script>
 <script type="module">
 import {
-  login, logout, masterTotals, masterListShops, masterCreateShop,
-  masterSetShopActive, masterSetSubscription, masterResetOwnerPassword,
-  masterAuditLog, escapeHtml,
-} from './js/core.js?v=20261214x';
-import { loadDb, saveDb } from './js/store.js?v=20261214x';
+  login, logout, masterTotals, masterCeoOverview, masterListShops,
+  masterCreateShop, masterSetShopActive, masterSetSubscription,
+  masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
+} from './js/core.js?v=20261214y';
+import { loadDb, saveDb } from './js/store.js?v=20261214y';
 
 const $ = id => document.getElementById(id);
 let db = await loadDb();
@@ -156,38 +234,139 @@ const ERRORS = {
   MODO_INVALIDO: 'Tipo de empresa inválido.',
   DATA_INVALIDA: 'Data inválida.',
   FIM_TESTE_OBRIGATORIO: 'Empresa em teste precisa da data de fim do teste.',
+  MENSALIDADE_INVALIDA: 'Mensalidade inválida: use um valor em reais, ex. 99,90.',
 };
+const STATUS_LABEL = {
+  ativa: 'Assinatura ativa', teste: 'Em teste', atrasada: 'Assinatura atrasada',
+  bloqueada: 'Bloqueada', cancelada: 'Cancelada', teste_vencido: 'Teste vencido',
+  permanente: 'Permanente (presente)',
+};
+const fmtDate = d => d ? d.split('-').reverse().join('/') : '';
+// "99,90" / "99.90" / "1.299,90" -> centavos; vazio/invalido -> null.
+function parseMonthlyToCents(value) {
+  const raw = String(value ?? '').trim().replace(/\s/g, '');
+  if (!raw) return null;
+  const normalized = raw.includes(',')
+    ? raw.replace(/\./g, '').replace(',', '.') : raw;
+  const n = Number(normalized);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
+}
+const centsToInput = cents => (cents / 100).toFixed(2).replace('.', ',');
 
-function render() {
-  const t = masterTotals(db, token);
-  const stat = (label, value, note) => `<article class="stat-card">
+const TABS = {
+  ceo: ['Visão do CEO', 'Faturamento, empresas e alertas da Kora'],
+  shops: ['Empresas', 'Todas as empresas, status e mensalidade'],
+  create: ['Nova empresa', 'A conta nasce aqui, ao fechar a assinatura'],
+  audit: ['Auditoria', 'Toda ação master registrada'],
+};
+function selectTab(tab) {
+  document.querySelectorAll('#sideNav button').forEach(b =>
+    b.classList.toggle('sel', b.dataset.tab === tab));
+  for (const key of Object.keys(TABS)) {
+    $(`tab-${key}`).classList.toggle('hidden', key !== tab);
+  }
+  $('areaTitle').textContent = TABS[tab][0];
+  $('areaSub').textContent = TABS[tab][1];
+}
+document.querySelectorAll('#sideNav button').forEach(b =>
+  b.onclick = () => selectTab(b.dataset.tab));
+
+function barChart(rows, format) {
+  const max = Math.max(1, ...rows.map(r => r.value));
+  return rows.map(r => `
+    <div class="ceo-bar-row">
+      <span class="ceo-bar-label">${escapeHtml(r.label)}</span>
+      <span class="ceo-bar-track"><span class="ceo-bar-fill${r.muted ? ' muted' : ''}"
+        style="width:${Math.round((r.value / max) * 100)}%"></span></span>
+      <span class="ceo-bar-value">${escapeHtml(format(r.value))}</span>
+    </div>`).join('');
+}
+
+function renderCeo() {
+  const o = masterCeoOverview(db, token);
+  const stat = (label, value, note, highlight = false) => `<article class="stat-card${highlight ? ' highlight' : ''}">
     <span class="stat-label">${label}</span><span class="stat-value">${value}</span>
     <span class="stat-note">${note}</span></article>`;
-  $('totals').innerHTML = stat('Empresas', t.shops,
-      `${t.activeShops} com acesso · ${t.trialShops} em teste · ${t.overdueShops} atrasadas · ${t.blockedShops} bloqueadas · ${t.permanentShops || 0} permanentes`)
-    + stat('Profissionais', t.professionals, 'em todas as empresas')
-    + stat('Clientes', t.clients, 'cadastrados')
-    + stat('Agendamentos', t.appointments, 'registrados')
-    + stat('Assinaturas', t.subscriptions, 'no clube');
+  $('ceoStats').innerHTML =
+    stat('Faturamento mensal', formatBRL(o.mrrCents),
+      `${o.activeShops} empresa(s) ativa(s) pagando`, true)
+    + stat('Previsão 30 dias', formatBRL(o.forecast30Cents),
+      `ativas + ${formatBRL(o.trialForecastCents)} de testes que vencem no período`)
+    + stat('Empresas', o.totalShops,
+      `${o.activeShops} ativas · ${o.trialShops} em teste · ${o.permanentShops} permanente(s) R$ 0`)
+    + stat('Em teste', o.trialShops,
+      o.trialExpiring7 ? `${o.trialExpiring7} vencendo em até 7 dias` : 'nenhum vencendo em 7 dias')
+    + stat('Atrasadas', o.overdueShops,
+      o.overdueShops ? `${formatBRL(o.overdueCents)}/mês em atraso` : 'nenhuma em atraso')
+    + stat('Bloqueadas/canceladas', o.blockedShops, 'sem acesso e vitrine fora do ar')
+    + stat('Clientes finais', o.finalClients,
+      `${o.clients} cadastrados pelas empresas · ${o.customerAccounts} contas de cliente`)
+    + stat('Pedidos', o.orders, 'em todas as empresas')
+    + stat('Agendamentos', o.appointments, 'em todas as empresas');
 
-  const STATUS_LABEL = {
-    ativa: 'Assinatura ativa', teste: 'Em teste', atrasada: 'Assinatura atrasada',
-    bloqueada: 'Bloqueada', cancelada: 'Cancelada', teste_vencido: 'Teste vencido',
-    permanente: 'Permanente (presente)',
-  };
-  const fmtDate = d => d ? d.split('-').reverse().join('/') : '';
-  $('shops').innerHTML = masterListShops(db, token).map(s => {
+  $('growthChart').innerHTML = barChart(
+    o.growth.map(g => ({ label: g.label, value: g.shops })), v => String(v))
+    + (o.shopsWithoutCreatedAt
+      ? `<p class="sub" style="margin-top:10px">${o.shopsWithoutCreatedAt} empresa(s) sem data de criação registrada, fora do gráfico.</p>` : '');
+
+  const order = ['ativa', 'teste', 'atrasada', 'bloqueada', 'cancelada', 'teste_vencido', 'permanente'];
+  $('revenueChart').innerHTML = barChart(
+    order.filter(st => (o.byStatus[st] || 0) > 0).map(st => ({
+      label: `${STATUS_LABEL[st]} (${o.byStatus[st]})`,
+      value: o.revenueByStatus[st] || 0,
+      muted: st !== 'ativa',
+    })), formatBRL)
+    || '<p class="sub">Nenhuma empresa cadastrada ainda.</p>';
+
+  const alertList = (title, items, line) => items.length ? `
+    <h3 class="ceo-alert-title">${title}</h3>
+    ${items.map(a => `<div class="row"><div><strong>${escapeHtml(a.name)}</strong><br>
+      <small>${line(a)}</small></div>
+      <span class="sub-status ${a.status === 'atrasada' ? 'overdue' : 'blocked'}">${STATUS_LABEL[a.status] || a.status}</span></div>`).join('')}` : '';
+  const alerts = alertList('Testes vencendo em até 7 dias', o.alerts.trialExpiring,
+      a => `teste até ${fmtDate(a.trialEndsAt)} (${a.daysLeft === 0 ? 'vence hoje' : `faltam ${a.daysLeft} dia(s)`}) · mensalidade ${formatBRL(a.monthlyCents)}`)
+    + alertList('Empresas atrasadas', o.alerts.overdue,
+      a => `mensalidade ${formatBRL(a.monthlyCents)}${a.dueAt ? ` · vencimento ${fmtDate(a.dueAt)}` : ''}`)
+    + alertList('Bloqueadas / canceladas / teste vencido', o.alerts.blocked,
+      a => `link ${escapeHtml(a.slug)} · mensalidade ${formatBRL(a.monthlyCents)}`);
+  $('ceoAlerts').innerHTML = alerts
+    || '<p class="sub">Nenhum alerta agora: sem teste vencendo, atraso ou bloqueio.</p>';
+
+  const t = masterTotals(db, token);
+  $('ceoOps').innerHTML = [
+    ['Profissionais', t.professionals],
+    ['Produtos cadastrados', t.products],
+    ['Assinaturas do clube', t.subscriptions],
+    ['Empresas com acesso', t.activeShops],
+  ].map(([label, value]) => `<div class="row"><span>${label}</span><strong>${value}</strong></div>`).join('');
+}
+
+function renderShops() {
+  const query = $('shopSearch').value.trim().toLowerCase();
+  const statusFilter = $('shopStatusFilter').value;
+  const all = masterListShops(db, token);
+  const shops = all.filter(s => {
+    if (statusFilter && s.subscription.effective !== statusFilter) return false;
+    if (!query) return true;
+    return [s.name, s.segment, s.city, s.slug, s.ownerEmail]
+      .join(' ').toLowerCase().includes(query);
+  });
+  $('shopsCount').textContent = `${shops.length} de ${all.length} empresa(s)`;
+  $('shops').innerHTML = shops.length ? shops.map(s => {
     const sub = s.subscription;
     const cls = !sub.canLogin ? 'blocked' : (sub.effective === 'atrasada' ? 'overdue' : '');
     return `
-    <div class="row"><div>
+    <div class="row ceo-shop-row"><div>
       <strong>${escapeHtml(s.name)}</strong>
       <span class="sub-status ${cls}">${STATUS_LABEL[sub.effective] || sub.effective}</span><br>
-      <small>dono: ${escapeHtml(s.ownerEmail)} · link: ${escapeHtml(s.clientPath)}<br>
+      <small>dono: ${escapeHtml(s.ownerEmail)} · vitrine:
+        <a href="${escapeHtml(s.clientPath)}" target="_blank" rel="noopener">${escapeHtml(s.clientPath)}</a><br>
       ${s.segment ? `${escapeHtml(s.segment)}${s.city ? ` · ${escapeHtml(s.city)}` : ''} · ` : ''}plano: ${escapeHtml(sub.plan || 'sem plano')}
+      · mensalidade: <strong>${sub.permanent ? 'R$ 0 (presente)' : `${formatBRL(sub.monthlyCents)}/mês`}</strong>
       ${sub.trialEndsAt ? ` · fim do teste: ${fmtDate(sub.trialEndsAt)}` : ''}
       ${sub.dueAt ? ` · vencimento: ${fmtDate(sub.dueAt)}` : ''}<br>
-      ${s.mode === 'catalogo' ? `loja/catálogo · ${s.products || 0} produtos` : `${s.professionals} profissionais`} · ${s.clients} clientes · ${s.appointments} agendamentos · ${s.subscriptions} assinaturas no clube</small>
+      ${s.mode === 'catalogo' ? `loja/catálogo · ${s.products || 0} produtos` : `${s.professionals} profissionais`} · ${s.clients} clientes · ${s.orders} pedidos · ${s.appointments} agendamentos · ${s.subscriptions} assinaturas no clube</small>
       <div class="form-grid">
         <div><label>Status da assinatura</label>
           <select id="sub-status-${s.id}">
@@ -196,6 +375,10 @@ function render() {
           </select></div>
         <div><label>Plano</label>
           <input id="sub-plan-${s.id}" value="${escapeHtml(sub.plan)}" placeholder="Mensal"></div>
+        <div><label>Mensalidade (R$/mês)</label>
+          <input id="sub-monthly-${s.id}" inputmode="decimal" value="${centsToInput(sub.monthlyCents)}"
+            ${sub.permanent ? 'disabled' : ''}>
+          <small>${sub.permanent ? 'Permanente (presente): sempre R$ 0.' : 'Editável, só o CEO muda.'}</small></div>
         <div><label>Fim do teste</label>
           <input id="sub-trial-${s.id}" type="date" value="${sub.trialEndsAt || ''}"></div>
         <div><label>Vencimento</label>
@@ -209,16 +392,24 @@ function render() {
       <button class="ghost" data-toggle="${s.id}" data-active="${s.active ? '0' : '1'}">${s.active ? 'Bloquear' : 'Reativar'}</button>
       <button class="ghost" data-reset="${s.id}">Redefinir senha</button>
     </span></div>`;
-  }).join('');
+  }).join('')
+    : '<p class="sub">Nenhuma empresa encontrada com essa busca/filtro.</p>';
 
   document.querySelectorAll('[data-subsave]').forEach(el => el.onclick = () => {
     const id = el.dataset.subsave;
+    const status = $(`sub-status-${id}`).value;
+    const monthlyCents = status === 'permanente'
+      ? 0 : parseMonthlyToCents($(`sub-monthly-${id}`).value);
+    if (monthlyCents === null) {
+      return show('shopsMsg', ERRORS.MENSALIDADE_INVALIDA, 'err');
+    }
     try {
       masterSetSubscription(db, token, id, {
-        status: $(`sub-status-${id}`).value,
+        status,
         plan: $(`sub-plan-${id}`).value,
         trialEndsAt: $(`sub-trial-${id}`).value || null,
         dueAt: $(`sub-due-${id}`).value || null,
+        monthlyCents,
       });
       persist(); render();
       show('shopsMsg', 'Assinatura atualizada.', 'ok');
@@ -240,12 +431,18 @@ function render() {
       show('shopsMsg', ERRORS[e.message] || 'Não consegui redefinir.', 'err');
     }
   });
+}
 
+function renderAudit() {
   const log = masterAuditLog(db, token);
   $('audit').innerHTML = log.length ? log.slice(0, 20).map(l =>
     `<div class="row"><small>${escapeHtml(l.at.slice(0, 16).replace('T', ' '))} · ${escapeHtml(l.action)} · ${escapeHtml(l.details)}</small></div>`).join('')
     : '<p class="sub">Nenhuma ação master registrada ainda.</p>';
 }
+
+function render() { renderCeo(); renderShops(); renderAudit(); }
+$('shopSearch').addEventListener('input', renderShops);
+$('shopStatusFilter').addEventListener('change', renderShops);
 
 function enterPanel() {
   $('loginView').classList.add('hidden');
@@ -275,15 +472,22 @@ $('logoutBtn').onclick = () => {
 };
 
 $('createBtn').onclick = async () => {
+  const status = $('newStatus').value;
+  const monthlyCents = status === 'permanente'
+    ? 0 : parseMonthlyToCents($('newMonthly').value);
+  if (monthlyCents === null) {
+    return show('createMsg', ERRORS.MENSALIDADE_INVALIDA, 'err');
+  }
   try {
     const shop = await masterCreateShop(db, token, {
       name: $('newName').value, slug: $('newSlug').value,
       ownerEmail: $('newEmail').value, ownerPassword: $('newPassword').value,
       whatsapp: $('newWhats').value,
       segment: $('newSegment').value, city: $('newCity').value,
-      plan: $('newPlan').value, status: $('newStatus').value,
+      plan: $('newPlan').value, status,
       trialEndsAt: $('newTrialEnds').value || null,
       dueAt: $('newDue').value || null, mode: $('newMode').value,
+      monthlyCents,
     });
     persist(); render();
     show('createMsg', `Empresa criada. Link do cliente: ${shop.clientPath}`, 'ok');

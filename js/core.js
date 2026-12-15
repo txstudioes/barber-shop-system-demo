@@ -304,7 +304,7 @@ function validateSubscriptionFields({ status, plan, trialEndsAt, dueAt, monthlyC
 export const VISIBILITY_KEYS = [
   'cover', 'logo', 'identity', 'promo', 'benefits', 'carousel',
   'catalog', 'services', 'booking', 'professionals', 'club',
-  'units', 'contact', 'customText',
+  'units', 'contact', 'customText', 'unavailable',
 ];
 export function defaultVisibility(carouselEnabled = false) {
   const vis = {};
@@ -1070,8 +1070,8 @@ export function relatedProducts(pub, productId, limit = 6) {
       const score = shared * 3 + (sameCategory ? 2 : 0) + (p.featured ? 0.5 : 0);
       return { p, score, shared, sameCategory, tier };
     })
-    .sort((a, b) => (a.tier - b.tier)
-      || (b.p.available - a.p.available) || (b.score - a.score)
+    .sort((a, b) => (b.p.available - a.p.available) || (a.tier - b.tier)
+      || (b.score - a.score)
       || a.p.name.localeCompare(b.p.name))
     .slice(0, Math.max(0, limit))
     .map(x => ({ ...x.p, sameCollection: x.shared > 0, sameCategory: x.sameCategory }));
@@ -2371,9 +2371,15 @@ export function publicShop(db, shopId) {
     barbers: vis.professionals
       ? db.barbers.filter(b => b.shopId === shopId && b.active).map(b => ({ id: b.id, name: b.name }))
       : [],
-    services: (vis.services ? db.services.filter(s => s.shopId === shopId && s.active) : [])
+    // Regra universal (15/12/2026): indisponivel/esgotado sempre embaixo
+    // de tudo; o dono pode esconder esses itens (visibility.unavailable
+    // desligado), sem apagar o cadastro.
+    services: (vis.services
+      ? db.services.filter(s => s.shopId === shopId && (s.active || vis.unavailable))
+        .sort((a, b) => (b.active === true) - (a.active === true)) : [])
       .map(s => ({
         id: s.id, name: s.name, durationMin: s.durationMin, priceLabel: s.priceLabel,
+        active: s.active === true,
         description: s.description || '',
         photos: (Array.isArray(s.photos) && s.photos.length
           ? s.photos : (s.photoUrl ? [s.photoUrl] : []))
@@ -2394,7 +2400,10 @@ export function publicShop(db, shopId) {
     // Catalogo desligado: nenhum produto sai (sem carrinho, sem pedido,
     // sem produto opcional no agendamento, sem indicacao no perfil).
     products: vis.catalog
-      ? (db.products || []).filter(p => p.shopId === shopId).map(publicProduct)
+      ? (db.products || [])
+        .filter(p => p.shopId === shopId && (p.available || vis.unavailable))
+        .sort((a, b) => (b.available === true) - (a.available === true))
+        .map(publicProduct)
       : [],
   };
 }

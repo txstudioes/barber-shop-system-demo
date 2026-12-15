@@ -1199,3 +1199,32 @@ html[data-theme="light"] .product-modal-sheet { box-shadow: 0 18px 50px rgba(20,
 .admin-media-item { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .admin-media-item .thumb { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; }
 .admin-video-preview { width: 100%; max-height: 260px; border-radius: 12px; background: #000; margin: 8px 0; }
+
+/* Codigos promocionais (14/12/2026): campo na vitrine, desconto no
+   resumo e estatisticas por codigo no painel do dono. */
+.promo-box { margin-top: 18px; border-top: 1px solid var(--border); padding-top: 6px; }
+.promo-row { display: flex; gap: 10px; align-items: stretch; }
+.promo-row input { flex: 1; min-width: 0; }
+.promo-row button { width: auto; margin: 0; padding: 12px 20px; white-space: nowrap; }
+.promo-applied { display: flex; justify-content: space-between; align-items: center;
+  gap: 12px; flex-wrap: wrap; background: var(--purple-soft);
+  border: 1px solid var(--purple-line); border-radius: 12px; padding: 12px 14px; }
+.cart-line { display: flex; justify-content: space-between; gap: 14px;
+  padding: 8px 0; color: var(--muted); }
+.cart-line.discount, .summary-line.discount strong { color: var(--accent-text); }
+.promo-card { border: 1px solid var(--border); border-radius: 16px;
+  padding: 18px; margin-bottom: 16px; background: var(--surface-2); }
+.promo-card > small { display: block; margin-top: 6px; }
+.promo-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.promo-code { font-size: 1.25rem; font-weight: 800; letter-spacing: .04em; }
+.promo-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+.promo-stats span { background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 12px; }
+.promo-stats strong { display: block; font-size: 1.05rem; }
+.promo-stats small { display: block; margin-top: 2px; }
+.promo-uses { margin: 6px 0 14px; }
+.promo-card .item-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+@media (max-width: 640px) {
+  .promo-stats { grid-template-columns: 1fr; }
+  .promo-row button { padding: 12px 16px; }
+}

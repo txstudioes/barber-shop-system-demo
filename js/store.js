@@ -13,8 +13,8 @@ import {
   MARCOS_DEMO_EMAIL, MARCOS_DEMO_PASSWORD, marcosBarbeariaShop,
   MARCOS_SERVICES, MARCOS_HOURS, MARCOS_BRAND_COLOR,
   VISIBILITY_KEYS, defaultVisibility, visibilityOf,
-  DEFAULT_BACKGROUND_INTENSITY, normalizeBackgroundIntensity, isSafeImage,
-} from './core.js?v=20261216i';
+  DEFAULT_BACKGROUND_INTENSITY, normalizeBackgroundIntensity, isSafeImage, normalizePriceFields, formatBRL,
+} from './core.js?v=20261216j';
 
 const KEY = 'kora-demo-v2';
 
@@ -89,9 +89,9 @@ function sanitizeDb(db) {
     if (typeof p.id !== 'string' || !p.id) p.id = `prod_migrado_${i}`;
     p.shopId = str(p.shopId); p.name = str(p.name, 'Produto') || 'Produto';
     p.category = str(p.category); p.description = str(p.description);
-    p.priceLabel = str(p.priceLabel, 'Consultar valor') || 'Consultar valor';
     p.priceCents = Number.isFinite(p.priceCents) && p.priceCents >= 0
       ? Math.round(p.priceCents) : 0;
+    p.priceLabel = formatBRL(p.priceCents);
     p.sizes = strList(p.sizes); p.colors = strList(p.colors);
     p.photos = strList(p.photos, 5);
     p.photoUrl = str(p.photoUrl) || p.photos[0] || '';
@@ -103,6 +103,10 @@ function sanitizeDb(db) {
       if (typeof x.id !== 'string' || !x.id) x.id = `${k}_migrado_${i}`;
       x.shopId = str(x.shopId); x.name = str(x.name);
       if (typeof x.active !== 'boolean') x.active = true;
+      if (k === 'services' || k === 'clubPlans') {
+        try { Object.assign(x, normalizePriceFields(x)); }
+        catch { Object.assign(x, normalizePriceFields({})); }
+      }
     });
   }
   // Codigos promocionais (14/12/2026): dado estranho e descartado ou
@@ -351,10 +355,10 @@ export async function migrateDb(db) {
   };
   addIfMissing(db.barbers, { id: 'barb_ra1', shopId: shopRA.id, name: 'Profissional 1', active: true });
   addIfMissing(db.barbers, { id: 'barb_ra2', shopId: shopRA.id, name: 'Profissional 2', active: true });
-  addIfMissing(db.services, { id: 'serv_ra1', shopId: shopRA.id, name: 'Corte (demonstração)', durationMin: 40, priceLabel: 'Consultar valor', active: true });
-  addIfMissing(db.services, { id: 'serv_ra2', shopId: shopRA.id, name: 'Barba (demonstração)', durationMin: 30, priceLabel: 'Consultar valor', active: true });
-  addIfMissing(db.services, { id: 'serv_ra3', shopId: shopRA.id, name: 'Corte + Barba (demonstração)', durationMin: 70, priceLabel: 'Consultar valor', active: true });
-  addIfMissing(db.clubPlans, { id: 'plan_ra1', shopId: shopRA.id, name: 'Clube Demonstração', description: 'Plano de exemplo, fictício de demonstração.', priceLabel: 'Consultar valor', active: true });
+  addIfMissing(db.services, { id: 'serv_ra1', shopId: shopRA.id, name: 'Corte (demonstração)', durationMin: 40, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
+  addIfMissing(db.services, { id: 'serv_ra2', shopId: shopRA.id, name: 'Barba (demonstração)', durationMin: 30, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
+  addIfMissing(db.services, { id: 'serv_ra3', shopId: shopRA.id, name: 'Corte + Barba (demonstração)', durationMin: 70, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
+  addIfMissing(db.clubPlans, { id: 'plan_ra1', shopId: shopRA.id, name: 'Clube Demonstração', description: 'Plano de exemplo, fictício de demonstração.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
   for (let d = 0; d <= 6; d++) {
     if (!db.hours.some(h => h.shopId === shopRA.id && h.weekday === d)) {
       db.hours.push({ shopId: shopRA.id, weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00' });

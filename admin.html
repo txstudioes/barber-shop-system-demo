@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216h">
+<link rel="stylesheet" href="css/style.css?v=20261216i">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -150,18 +150,18 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf,
-} from './js/core.js?v=20261216h';
-import { loadDb, saveDb } from './js/store.js?v=20261216h';
+} from './js/core.js?v=20261216i';
+import { loadDb, saveDb } from './js/store.js?v=20261216i';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
   realRevealCustomerCpf,
-} from './js/real.js?v=20261216h';
-import { mountCaptcha } from './js/captcha.js?v=20261216h';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261216h';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216h';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216h';
-import { applyCleanUrl } from './js/routes.js?v=20261216h';
+} from './js/real.js?v=20261216i';
+import { mountCaptcha } from './js/captcha.js?v=20261216i';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261216i';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216i';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216i';
+import { applyCleanUrl } from './js/routes.js?v=20261216i';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);
@@ -1377,7 +1377,10 @@ function renderVitrine(body) {
       ['unavailable', 'Mostrar produtos/serviços esgotados ou indisponíveis',
         'Ligado, eles aparecem no fim da vitrine. Desligado, somem da vitrine e continuam no painel.'],
     ];
-    $('visibilityArea').innerHTML = items.map(([key, label, hint]) => `
+    const visibleItems = catalog
+      ? items.filter(([key]) => !['services', 'booking', 'professionals', 'club'].includes(key))
+      : items;
+    $('visibilityArea').innerHTML = visibleItems.map(([key, label, hint]) => `
       <label class="switch-row" for="vis-${key}">
         <span><strong>${label}</strong><small>${hint}</small></span>
         <input type="checkbox" id="vis-${key}" data-visibility="${key}"${visibility[key] !== false ? ' checked' : ''}>
@@ -1775,6 +1778,7 @@ function renderPromoCodes(body) {
       <label for="promoCode">Código (o cliente digita esse texto)</label>
       <input id="promoCode" value="${escapeHtml(editing?.code || '')}"
         placeholder="Ex.: MARIA10" autocomplete="off" style="text-transform:uppercase">
+      <small>Use pelo menos 6 caracteres, com letras e números, sem código óbvio.</small>
       <label for="promoOwner">De quem é o código? (opcional)</label>
       <input id="promoOwner" value="${escapeHtml(editing?.ownerName || '')}"
         placeholder="Ex.: Maria, influenciadora">
@@ -1857,6 +1861,7 @@ function renderPromoCodes(body) {
     } catch (e) {
       m.textContent = {
         CODIGO_INVALIDO: 'Código inválido: use letras e números, sem espaços (ex.: MARIA10).',
+        CODIGO_FRACO: 'Código fraco: use pelo menos 6 caracteres, com letras e números, sem código óbvio (ex.: MARIA10).',
         CODIGO_EM_USO: 'Você já tem um código com esse texto. Escolha outro.',
         DESCONTO_INVALIDO: type === 'fixed'
           ? 'Informe um desconto em R$ maior que zero.'

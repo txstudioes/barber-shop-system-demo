@@ -30,6 +30,8 @@
   --accent-soft-text: color-mix(in srgb, var(--purple-2) 30%, white);
   --header-bg: rgba(11, 11, 15, .9);
   --hero-desc: #d6d6e2;
+  --vitrine-bg-overlay-color: 11 11 15;
+  --vitrine-bg-overlay: .79;
   --danger: #f87171;
   --radius: 16px;
   --shadow: 0 10px 30px rgba(0, 0, 0, .45);
@@ -372,6 +374,35 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 .preview-hero .preview-kicker { color: var(--accent-text); font-size: .72rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .preview-hero strong { font-size: 1.5rem; line-height: 1.2; }
 .preview-body { padding: 18px 22px 22px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.preview { position: relative; isolation: isolate; }
+.preview.has-background::before,
+.preview.has-background::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+}
+.preview.has-background::before {
+  z-index: -2; background-image: var(--preview-bg-image);
+  background-size: cover; background-position: center;
+}
+.preview.has-background::after {
+  z-index: -1; background: rgb(11 11 15 / var(--preview-bg-overlay, .79));
+}
+.preview.has-background[data-preview-theme="light"]::after {
+  background: rgb(255 255 255 / var(--preview-bg-overlay, .79));
+}
+.preview.has-background[data-preview-theme="light"] {
+  --bg-2: #f6f6f8; --surface: #ffffff; --surface-2: #f3f3f6;
+  --surface-3: #e9e9ef; --border: #e3e3ea; --text: #14141c;
+  --muted: #4d4d63; --hero-desc: #33334a;
+}
+.preview.has-background .preview-hero:not(.has-cover) {
+  background: radial-gradient(420px 220px at 90% -20%, color-mix(in srgb, var(--purple) 38%, transparent), transparent 65%);
+}
+.preview.has-background .preview-body {
+  background: color-mix(in srgb, var(--bg-2) 78%, transparent);
+  backdrop-filter: blur(8px);
+}
+.background-thumb { width: 100%; height: 160px; object-fit: cover; }
+input[type="range"] { padding: 0; accent-color: var(--purple-2); }
 .preview-logo { width: 56px; height: 56px; object-fit: cover; border-radius: 50%; border: 2px solid var(--purple-2); }
 .thumb { max-width: 100%; max-height: 160px; border-radius: 12px; display: block; margin: 10px 0; }
 .thumb-logo { width: 72px; height: 72px; object-fit: cover; border-radius: 50%; }
@@ -381,6 +412,40 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 
 /* ---------- Vitrine do cliente: premium e larga ---------- */
 .vitrine-page { min-height: 100dvh; display: flex; flex-direction: column; }
+/* Imagem de fundo da empresa: fixa atras da vitrine inteira, com a
+   camada branca/preta do tema por cima. Cartoes continuam opacos e
+   titulos soltos ficam sobre a camada, entao a leitura nao depende da
+   foto escolhida. Sem imagem ligada, nada muda. */
+html.has-vitrine-background body { background: var(--bg); }
+html.has-vitrine-background .vitrine-page {
+  position: relative; isolation: isolate;
+}
+html.has-vitrine-background .vitrine-page::before,
+html.has-vitrine-background .vitrine-page::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none;
+}
+html.has-vitrine-background .vitrine-page::before {
+  z-index: -2; background-image: var(--vitrine-bg-image);
+  background-size: cover; background-position: center;
+}
+html.has-vitrine-background .vitrine-page::after {
+  z-index: -1;
+  background: rgb(var(--vitrine-bg-overlay-color) / var(--vitrine-bg-overlay));
+}
+html.has-vitrine-background .hero.no-cover {
+  background: radial-gradient(760px 420px at 88% -10%, color-mix(in srgb, var(--purple) 42%, transparent), transparent 65%);
+}
+html.has-vitrine-background .site-footer {
+  background: color-mix(in srgb, var(--bg-2) 86%, transparent);
+  backdrop-filter: blur(10px);
+}
+html.has-vitrine-background .promo-card,
+html.has-vitrine-background .benefits-band,
+html.has-vitrine-background .custom-text-card,
+html.has-vitrine-background .contact-card {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+}
 .site-header {
   position: sticky; top: 0; z-index: 30;
   background: var(--header-bg); backdrop-filter: blur(10px);
@@ -1247,6 +1312,7 @@ html[data-theme="light"] {
   --accent-soft-text: color-mix(in srgb, var(--purple) 78%, black);
   --header-bg: rgba(255, 255, 255, .92);
   --hero-desc: #33334a;
+  --vitrine-bg-overlay-color: 255 255 255;
   --shadow: 0 10px 30px rgba(20, 20, 40, .14);
 }
 html[data-theme="light"] .hero-shade {
@@ -1255,6 +1321,9 @@ html[data-theme="light"] .hero-shade {
 html[data-theme="light"] .hero.no-cover { background:
   radial-gradient(760px 420px at 88% -10%, color-mix(in srgb, var(--purple) 26%, transparent), transparent 65%),
   linear-gradient(155deg, #ffffff, var(--bg-2) 70%); }
+html[data-theme="light"].has-vitrine-background .hero.no-cover {
+  background: radial-gradient(760px 420px at 88% -10%, color-mix(in srgb, var(--purple) 24%, transparent), transparent 65%);
+}
 html[data-theme="light"] .promo-card { background:
   radial-gradient(520px 240px at 92% -30%, color-mix(in srgb, var(--purple) 22%, transparent), transparent 65%),
   linear-gradient(150deg, #ffffff, var(--surface-2)); }
@@ -1473,3 +1542,18 @@ html[data-theme="light"] .product-modal-sheet { box-shadow: 0 18px 50px rgba(20,
 }
 .mfa-secret { word-break: break-all; font-size: .9rem; }
 .settings-sep { border: 0; border-top: 1px solid var(--border, #3a3a4a); margin: 22px 0; }
+
+/* Pagamento pelo site (Kora/Asaas, 15/12/2026) */
+.payment-panel { margin-top:18px; border:1px solid var(--purple-line); border-radius:16px; padding:18px; background:var(--surface); }
+.payment-panel h3 { margin-bottom:8px; }
+.payment-test { border:1px solid rgba(250,204,21,.55); background:rgba(250,204,21,.12); color:#fde68a; border-radius:12px; padding:10px 12px; font-weight:700; margin-bottom:12px; }
+.payment-methods { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin:8px 0 4px; }
+.payment-method { display:flex; align-items:center; gap:8px; border:1px solid var(--border-2); border-radius:12px; padding:12px; margin:0; cursor:pointer; background:var(--bg-2); }
+.payment-method input { width:auto; accent-color:var(--purple-2); }
+.payment-method:has(input:checked) { border-color:var(--purple-2); background:var(--purple-soft); }
+.payment-check { display:flex; align-items:center; gap:8px; }
+.payment-check input { width:auto; accent-color:var(--purple-2); }
+.payment-result { margin-top:16px; border-top:1px solid var(--border); padding-top:14px; display:grid; gap:10px; }
+.payment-qr { width:min(260px,80vw); aspect-ratio:1; object-fit:contain; background:#fff; border-radius:14px; padding:10px; margin:0 auto; }
+.payment-result textarea { resize:vertical; word-break:break-all; }
+.payment-status { display:inline-flex; border:1px solid var(--purple-line); background:var(--purple-soft); color:var(--accent-soft-text); border-radius:999px; padding:3px 9px; font-size:.8rem; font-weight:700; }

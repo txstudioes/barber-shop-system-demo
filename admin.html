@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216i">
+<link rel="stylesheet" href="css/style.css?v=20261216j">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -150,18 +150,18 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf,
-} from './js/core.js?v=20261216i';
-import { loadDb, saveDb } from './js/store.js?v=20261216i';
+} from './js/core.js?v=20261216j';
+import { loadDb, saveDb } from './js/store.js?v=20261216j';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
   realRevealCustomerCpf,
-} from './js/real.js?v=20261216i';
-import { mountCaptcha } from './js/captcha.js?v=20261216i';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261216i';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216i';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216i';
-import { applyCleanUrl } from './js/routes.js?v=20261216i';
+} from './js/real.js?v=20261216j';
+import { mountCaptcha } from './js/captcha.js?v=20261216j';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261216j';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216j';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216j';
+import { applyCleanUrl } from './js/routes.js?v=20261216j';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);
@@ -553,6 +553,7 @@ function renderCrud(body, collection, title, fields, describe, filterFn = null) 
         VIDEO_INVALIDO: 'Esse vídeo não foi aceito. Use link https.',
         LIMITE_FOTOS: 'Limite de 5 fotos.',
         LIMITE_VIDEO: 'Limite de 1 vídeo.',
+        PRECO_INVALIDO: 'Preço inválido. Use ex.: 50,00, A partir de 50,00 ou deixe vazio para Consultar valor.',
       }[e.message] || 'Não consegui salvar. Confira os dados.';
       m.className = 'msg err';
       return;
@@ -2043,7 +2044,7 @@ function render() {
 
     if (currentTab === 'services') {
       renderCrud(body, 'services', 'Serviços',
-        [['name', 'Nome do serviço'], ['durationMin', 'Duração (min)'], ['priceLabel', 'Valor exibido (ex.: Consultar valor)'],
+        [['name', 'Nome do serviço'], ['durationMin', 'Duração (min)'], ['priceInput', 'Preço (ex.: 50,00 ou A partir de 50,00; vazio = Consultar valor)'],
          ['description', 'Descrição do serviço (opcional)'],
          ['photoUrl', 'Foto do serviço, link https (opcional)'],
          ['videoUrl', 'Vídeo do serviço, link https (opcional)']],
@@ -2156,7 +2157,7 @@ function render() {
         + '</select><button id="addSub">Adicionar assinante</button>'
         + '<div class="msg" id="clubMsg"></div></section>';
       renderCrud($('plansArea'), 'clubPlans', 'Planos do clube',
-        [['name', 'Nome do plano'], ['description', 'Descrição'], ['priceLabel', 'Valor exibido (ex.: Consultar valor)']],
+        [['name', 'Nome do plano'], ['description', 'Descrição'], ['priceInput', 'Preço (ex.: 50,00; vazio = Consultar valor)']],
         i => `${i.description || ''} · ${i.priceLabel || ''}`);
       body.querySelectorAll('[data-delsub]').forEach(el => el.onclick = () => {
         adminDelete(db, token, 'subscriptions', el.dataset.delsub); persist(); render();

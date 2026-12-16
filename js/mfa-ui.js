@@ -6,7 +6,7 @@
 import {
   realMfaStatus, realEnrollMfa, realVerifyMfa, realUnenrollMfa,
   friendlyError,
-} from './real.js?v=20261215r';
+} from './real.js?v=20261215s';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',

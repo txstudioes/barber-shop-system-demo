@@ -26,21 +26,49 @@ const SCRIPT_URL = {
   hcaptcha: 'https://js.hcaptcha.com/1/api.js?render=explicit',
 };
 
+export const CAPTCHA_SCRIPT_TIMEOUT_MS = 8000;
+export const CAPTCHA_TOKEN_WAIT_MS = 6000;
+export const CAPTCHA_RETRY_INTERVAL_MS = 2000;
+
 let scriptPromise = null;
 function loadScript() {
+  if (globalThis[CAPTCHA_PROVIDER]) return Promise.resolve();
   if (!scriptPromise) {
     scriptPromise = new Promise((resolve, reject) => {
       const s = document.createElement('script');
+      let settled = false;
+      const finish = (fn, value) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        fn(value);
+      };
+      const timer = setTimeout(() => {
+        s.remove();
+        finish(reject, new Error(
+          'A verificação anti-robô demorou para carregar. Toque em tentar de novo.'));
+      }, CAPTCHA_SCRIPT_TIMEOUT_MS);
       s.src = SCRIPT_URL[CAPTCHA_PROVIDER];
       s.async = true;
-      s.defer = true;
-      s.onload = resolve;
-      s.onerror = () => reject(new Error(
+      s.fetchPriority = 'high';
+      s.onload = () => finish(resolve);
+      s.onerror = () => finish(reject, new Error(
         'Não consegui carregar a verificação anti-robô. Confira a internet e tente de novo.'));
       document.head.appendChild(s);
+    }).catch(err => {
+      // Falha nao fica guardada para sempre: a proxima montagem ou o
+      // botao tentar de novo baixa o script outra vez.
+      scriptPromise = null;
+      throw err;
     });
   }
   return scriptPromise;
+}
+
+// Comeca a baixar assim que o modulo entra na pagina, em paralelo com
+// o resto da tela, em vez de esperar a montagem do widget.
+if (CAPTCHA_ENABLED && typeof document !== 'undefined') {
+  loadScript().catch(() => { /* erro aparece na montagem, com retry */ });
 }
 
 // Monta o widget num elemento. Devolve { enabled, getToken, reset }.
@@ -53,20 +81,46 @@ export function mountCaptcha(element, { action = 'auth' } = {}) {
     enabled: CAPTCHA_ENABLED,
     token: '',
     widgetId: null,
-    async getToken() {
+    status: CAPTCHA_ENABLED ? 'loading' : 'disabled',
+    waiters: new Set(),
+    notify() {
+      for (const wake of [...this.waiters]) wake();
+    },
+    async getToken(waitMs = CAPTCHA_TOKEN_WAIT_MS) {
       if (!CAPTCHA_ENABLED) return '';
-      if (!this.token) {
+      if (this.token) return this.token;
+      if (this.status === 'error') {
         throw new Error(
-          'Conclua a verificação anti-robô acima e tente de novo.');
+          'A verificação anti-robô falhou ao carregar. Toque em tentar de novo acima.');
       }
-      return this.token;
+      // Clicar antes do Sucesso nao e erro imediato: espera um pouco o
+      // token chegar. Botao fica ocupado so nesse limite curto.
+      const deadline = Date.now() + Math.max(0, waitMs);
+      while (!this.token && this.status !== 'error') {
+        const left = deadline - Date.now();
+        if (left <= 0) break;
+        await new Promise(resolve => {
+          const wake = () => { clearTimeout(timer); resolve(); };
+          const timer = setTimeout(() => {
+            this.waiters.delete(wake);
+            resolve();
+          }, left);
+          this.waiters.add(wake);
+        });
+      }
+      if (this.token) return this.token;
+      throw new Error(this.status === 'error'
+        ? 'A verificação anti-robô falhou ao carregar. Toque em tentar de novo acima.'
+        : 'A verificação anti-robô ainda está conferindo. Aguarde o Sucesso e tente de novo.');
     },
     reset() {
       this.token = '';
+      if (CAPTCHA_ENABLED && this.status === 'ready') this.status = 'loading';
       const api = globalThis[CAPTCHA_PROVIDER];
       try {
         if (api && this.widgetId !== null) api.reset(this.widgetId);
       } catch { /* widget ja removido da tela */ }
+      this.notify();
     },
   };
   if (!element) return controller;
@@ -75,23 +129,59 @@ export function mountCaptcha(element, { action = 'auth' } = {}) {
       CAPTCHA_DISABLED_NOTICE}</p>`;
     return controller;
   }
-  element.innerHTML = '<p class="captcha-notice">Carregando verificação anti-robô...</p>';
-  loadScript().then(() => {
-    const api = globalThis[CAPTCHA_PROVIDER];
-    if (!api || !element.isConnected) return;
-    element.innerHTML = '';
-    controller.widgetId = api.render(element, {
-      sitekey: CAPTCHA_SITE_KEY,
-      action,
-      language: 'pt-BR',
-      theme: 'auto',
-      callback: token => { controller.token = token; },
-      'expired-callback': () => { controller.token = ''; },
-      'error-callback': () => { controller.token = ''; },
+  const render = () => {
+    controller.status = 'loading';
+    controller.token = '';
+    element.innerHTML = '<p class="captcha-notice" role="status">'
+      + 'Carregando verificação anti-robô...</p>';
+    loadScript().then(() => {
+      const api = globalThis[CAPTCHA_PROVIDER];
+      if (!api) throw new Error(
+        'Não consegui carregar a verificação anti-robô. Toque em tentar de novo.');
+      if (!element.isConnected) return;
+      element.innerHTML = '';
+      controller.widgetId = api.render(element, {
+        sitekey: CAPTCHA_SITE_KEY,
+        action,
+        language: 'pt-BR',
+        theme: 'auto',
+        retry: 'auto',
+        'retry-interval': CAPTCHA_RETRY_INTERVAL_MS,
+        'refresh-expired': 'auto',
+        'refresh-timeout': 'auto',
+        callback: token => {
+          controller.token = token;
+          controller.status = 'ready';
+          controller.notify();
+        },
+        'expired-callback': () => {
+          controller.token = '';
+          controller.status = 'loading';
+          controller.notify();
+        },
+        'timeout-callback': () => {
+          controller.token = '';
+          controller.status = 'loading';
+          controller.notify();
+        },
+        'error-callback': () => {
+          controller.token = '';
+          controller.status = 'error';
+          controller.notify();
+        },
+      });
+    }).catch(err => {
+      controller.status = 'error';
+      controller.notify();
+      if (!element.isConnected) return;
+      element.innerHTML = `<p class="captcha-notice" role="alert">${
+        String(err?.message || err)}</p>`
+        + '<button type="button" class="ghost captcha-retry">'
+        + 'Tentar verificação de novo</button>';
+      element.querySelector('.captcha-retry').onclick = render;
     });
-  }).catch(err => {
-    element.innerHTML = `<p class="captcha-notice" role="alert">${
-      String(err?.message || err)}</p>`;
-  });
+  };
+  controller.retry = render;
+  render();
   return controller;
 }

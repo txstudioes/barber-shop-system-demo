@@ -5,8 +5,8 @@
 import {
   COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL, ensureSession, friendlyError,
-} from './supabase.js?v=20261215r';
-import { escapeHtml, formatBRL } from './core.js?v=20261215r';
+} from './supabase.js?v=20261215s';
+import { escapeHtml, formatBRL } from './core.js?v=20261215s';
 
 export const PAYMENT_METHODS = [
   { value: 'PIX', label: 'Pix' },

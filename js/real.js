@@ -12,7 +12,7 @@ import {
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
   deleteRows, rpc, uploadMedia, isUuid, friendlyError, updatePassword,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
-} from './supabase.js?v=20261216e';
+} from './supabase.js?v=20261216f';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -681,8 +681,12 @@ export async function realCustomerRegister({ name, phone, email, password, captc
   const { session, needsEmailConfirm } = await signUpCustomer(
     email, password, { name, phone, captchaToken });
   if (needsEmailConfirm) {
+    // Conta criada aguardando confirmacao nao e erro: kind 'info'
+    // pinta a caixa de verde/neutro na tela (prints 16/12/2026).
+    // Continua ok:false porque a pessoa ainda nao esta logada.
     return {
       ok: false,
+      kind: 'info',
       error: 'Conta criada. Confirme seu e-mail pelo link que enviamos e depois toque em “Já tenho conta” para finalizar.',
     };
   }

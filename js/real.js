@@ -12,7 +12,8 @@ import {
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
   deleteRows, rpc, uploadMedia, isUuid, friendlyError, updatePassword,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
-} from './supabase.js?v=20261216f';
+} from './supabase.js?v=20261216h';
+import { validateOptionalCpf } from './core.js?v=20261216h';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -179,6 +180,7 @@ export const orderFromRow = r => ({
   id: r.id, shopId: r.shop_id,
   customerAccountId: r.customer_user_id || null,
   customerName: str(r.customer_name), customerPhone: str(r.customer_phone),
+  customerCpfMasked: str(r.customer_cpf_masked),
   items: arr(r.items),
   subtotalCents: r.subtotal_cents || 0,
   discountCents: r.discount_cents || 0,
@@ -308,7 +310,8 @@ function emptyDb() {
     users: [], shops: [], barbers: [], services: [], products: [],
     hours: [], blocks: [], clients: [], appointments: [], clubPlans: [],
     subscriptions: [], promoCodes: [], promoUses: [], orders: [],
-    customerAccounts: [], sessions: [], auditLog: [],
+    customerAccounts: [], accountCustomers: [], accountCustomersError: '',
+    sessions: [], auditLog: [],
   };
 }
 
@@ -342,6 +345,27 @@ async function loadShopData(db, session, shopIds) {
   db.promoCodes = promoCodes.map(promoFromRow);
   db.promoUses = promoUses.map(promoUseFromRow);
   db.orders = orders.map(orderFromRow);
+  // Clientes com conta (nome/e-mail/telefone) via RPC segura: so dono
+  // da loja ou master, com duas etapas. Se a migration ainda nao foi
+  // aplicada, o painel abre igual e a aba mostra aviso amigavel.
+  db.accountCustomers = [];
+  db.accountCustomersError = '';
+  try {
+    const perShop = await Promise.all(shopIds.map(async shopId => {
+      const rows = await rpc('shop_account_customers', { p_shop: shopId }, session);
+      return (rows || []).map(r => ({
+        shopId, customerUserId: r.customer_user_id || null,
+        name: r.name || 'Cliente', email: r.email || '',
+        phone: r.phone || '', cpfMasked: r.cpf_masked || '',
+        lastInteractionAt: r.last_interaction_at || null,
+        interactions: r.interactions || 0,
+      }));
+    }));
+    db.accountCustomers = perShop.flat();
+  } catch {
+    db.accountCustomersError = 'A lista de clientes com conta ainda não '
+      + 'foi ativada no banco. O restante do painel funciona normal.';
+  }
   return db;
 }
 
@@ -677,9 +701,11 @@ export async function realCustomer() {
   };
 }
 
-export async function realCustomerRegister({ name, phone, email, password, captchaToken }) {
+export async function realCustomerRegister({ name, phone, email, password, cpf, captchaToken }) {
+  const cpfCheck = validateOptionalCpf(cpf);
+  if (!cpfCheck.ok) return { ok: false, error: cpfCheck.error };
   const { session, needsEmailConfirm } = await signUpCustomer(
-    email, password, { name, phone, captchaToken });
+    email, password, { name, phone, cpf: cpfCheck.cpf, captchaToken });
   if (needsEmailConfirm) {
     // Conta criada aguardando confirmacao nao e erro: kind 'info'
     // pinta a caixa de verde/neutro na tela (prints 16/12/2026).
@@ -706,6 +732,17 @@ export async function realCustomerLogin(email, password, captchaToken = '') {
 
 export async function realCustomerLogout() {
   await signOut(CUSTOMER_SESSION_KEY);
+}
+
+// Ver CPF completo: RPC separada no banco exige dono/master logado,
+// duas etapas satisfeitas (AAL2), registra auditoria sem o CPF e tem
+// limite por hora. A tela ainda pede digitar CONFIRMAR antes daqui.
+export async function realRevealCustomerCpf(shopId, customerUserId) {
+  const session = await ensureSession(COMPANY_SESSION_KEY);
+  if (!session) throw new Error('sem permissao');
+  const cpf = await rpc('reveal_customer_cpf',
+    { p_shop: shopId, p_customer: customerUserId }, session);
+  return { cpf: String(cpf || '') };
 }
 
 export async function realAvailability(shopId, barberId, serviceId, dateISO) {

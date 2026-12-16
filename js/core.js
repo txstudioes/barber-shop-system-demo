@@ -346,6 +346,9 @@ export function defaultVisibility(carouselEnabled = false) {
 // Leitura tolerante: so false de verdade desliga; campo ausente, parcial
 // ou estranho (empresa antiga/corrompida) volta ao padrao ligado, para
 // nada sumir sozinho na migracao. Carrossel segue carouselEnabled.
+export const AGENDA_ONLY_VISIBILITY_KEYS = [
+  'booking', 'services', 'professionals', 'club',
+];
 export function visibilityOf(shop) {
   const raw = shop?.visibility && typeof shop.visibility === 'object'
     && !Array.isArray(shop.visibility) ? shop.visibility : {};
@@ -353,12 +356,17 @@ export function visibilityOf(shop) {
   for (const key of VISIBILITY_KEYS) {
     if (key !== 'carousel' && raw[key] === false) vis[key] = false;
   }
+  // Catalogo nao liga bloco de agenda, mesmo se um dado antigo/manual
+  // disser true: a leitura publica e o painel enxergam desligado.
+  if (shop?.mode === 'catalogo') {
+    for (const key of AGENDA_ONLY_VISIBILITY_KEYS) vis[key] = false;
+  }
   return vis;
 }
 // Escrita do dono: objeto com chaves conhecidas e booleanos, mesclado
 // sobre o estado atual (interruptor nao enviado fica como estava).
 // Chave desconhecida ou valor nao booleano recusa a escrita inteira.
-export function sanitizeVisibility(value, { current = null, carouselEnabled = false } = {}) {
+export function sanitizeVisibility(value, { current = null, carouselEnabled = false, mode = 'agenda' } = {}) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error('VISIBILIDADE_INVALIDA');
   }
@@ -369,6 +377,9 @@ export function sanitizeVisibility(value, { current = null, carouselEnabled = fa
     }
     vis[key] = v;
   }
+  // A preferencia guardada nao e apagada pelo modo: visibilityOf e quem
+  // entrega desligado o bloco fora do modo na leitura.
+  void mode;
   return vis;
 }
 
@@ -1238,6 +1249,13 @@ export function buildBookingExtras(pub, rawItems) {
 // publicos daquela empresa (esgotado nao entra, preco vem do cadastro,
 // nunca da tela) e monta o texto/link do WhatsApp da loja.
 export function buildCatalogOrder(pub, cartItems, promo = null) {
+  if (Array.isArray(cartItems) && cartItems.length > 50) {
+    return {
+      ok: false, reason: 'carrinho_grande',
+      error: 'Carrinho muito grande. Finalize em pedidos menores.', items: [],
+      subtotalCents: 0, discountCents: 0, totalCents: 0, promo: null,
+    };
+  }
   const qtyError = productQtyError(cartItems);
   if (qtyError) {
     return {
@@ -1246,6 +1264,14 @@ export function buildCatalogOrder(pub, cartItems, promo = null) {
     };
   }
   const { items, totalCents: subtotalCents } = validateProductItems(pub, cartItems);
+  if (items.length > 30
+      || items.reduce((n, i) => n + i.qty, 0) > 100) {
+    return {
+      ok: false, reason: 'carrinho_grande',
+      error: 'Carrinho muito grande. Finalize em pedidos menores.', items: [],
+      subtotalCents: 0, discountCents: 0, totalCents: 0, promo: null,
+    };
+  }
   if (!items.length) {
     return {
       ok: false, error: 'Carrinho vazio ou só com itens esgotados.', items,
@@ -1297,11 +1323,47 @@ export function normalizePromoCode(value) {
   return /^[A-Z0-9][A-Z0-9_-]{1,29}$/.test(code) ? code : null;
 }
 
+export const PROMO_GENERIC_ERROR =
+  'Esse código não está disponível nesta empresa. Confira se digitou certo.';
+export const PROMO_RATE_ERROR =
+  'Muitas tentativas de código em pouco tempo. Espere alguns minutos e tente de novo.';
+const WEAK_PROMO_CODES = new Set([
+  'DEMO10', 'PROMO10', 'DESCONTO10', 'BEMVINDO10', 'PRIMEIRA10',
+  'TESTE10', 'CODIGO10', 'LOJA10',
+]);
+export function isStrongPromoCode(code) {
+  return typeof code === 'string' && code.length >= 6
+    && /[A-Z]/.test(code) && /[0-9]/.test(code)
+    && !WEAK_PROMO_CODES.has(code);
+}
 function promoCollections(db) {
   db.promoCodes = Array.isArray(db.promoCodes) ? db.promoCodes : [];
   db.promoUses = Array.isArray(db.promoUses) ? db.promoUses : [];
+  db.promoAttempts = Array.isArray(db.promoAttempts) ? db.promoAttempts : [];
   db.orders = Array.isArray(db.orders) ? db.orders : [];
   return db;
+}
+// Freio da previa no nucleo/demo, espelho do banco: 20 falhas em 15 min
+// por identificador e 200 na empresa. Identificador e hash simples da
+// conta/token/chave de tentativa, nunca IP nem codigo tentado.
+function promoAttemptKey(shopId, context = {}) {
+  const raw = context.customerAccountId
+    ? `conta:${context.customerAccountId}`
+    : context.customerToken ? `token:${context.customerToken}`
+      : `tentativa:${context.attemptKey || 'anonimo'}`;
+  let h = 0x811c9dc5;
+  const text = `${shopId}|${raw}`;
+  for (let i = 0; i < text.length; i++) {
+    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}
+function promoRateLimited(db, shopId, key, now) {
+  const since = now.getTime() - 15 * 60 * 1000;
+  const recent = db.promoAttempts.filter(a => a.shopId === shopId
+    && Date.parse(a.createdAt) > since);
+  return recent.filter(a => a.identifierHash === key).length >= 20
+    || recent.length >= 200;
 }
 
 function promoUsesOf(db, promoId) {
@@ -1356,33 +1418,34 @@ function customerHasPurchase(db, shopId, accountId) {
 export function validatePromoCode(db, shopId, rawCode, now = new Date(), { customerToken = null, customerAccountId = null } = {}) {
   promoCollections(db);
   const code = normalizePromoCode(rawCode);
-  if (!code) {
-    return { ok: false, reason: 'invalido', error: 'Digite um código válido, sem espaços.' };
-  }
+  const account = customerAccountId
+    ? customerAccounts(db).find(a => a.id === customerAccountId) || null
+    : customerAccountFromToken(db, customerToken);
+  const generic = reason => ({
+    ok: false, reason: account ? reason : 'codigo_indisponivel',
+    error: PROMO_GENERIC_ERROR,
+  });
+  if (!code) return generic('invalido');
   const promo = db.promoCodes.find(p => p.shopId === shopId && p.code === code);
-  if (!promo) {
-    return { ok: false, reason: 'nao_encontrado', error: 'Esse código não existe nesta empresa. Confira se digitou certo.' };
-  }
+  if (!promo) return generic('nao_encontrado');
   if (promo.active === false) {
-    return { ok: false, reason: 'inativo', error: 'Esse código está desativado no momento.' };
+    return account
+      ? { ok: false, reason: 'inativo', error: 'Esse código está desativado no momento.' }
+      : generic('inativo');
   }
   const today = now.toISOString().slice(0, 10);
   if (promo.expiresAt && promo.expiresAt < today) {
-    return { ok: false, reason: 'expirado', error: 'Esse código já venceu.' };
+    return account
+      ? { ok: false, reason: 'expirado', error: 'Esse código já venceu.' }
+      : generic('expirado');
   }
   if (promo.usageLimit != null && promoUsesOf(db, promo.id).length >= promo.usageLimit) {
-    return { ok: false, reason: 'esgotado', error: 'Esse código já atingiu o limite de usos.' };
+    return account
+      ? { ok: false, reason: 'esgotado', error: 'Esse código já atingiu o limite de usos.' }
+      : generic('esgotado');
   }
   if (promo.onePerCustomer === true || promo.firstPurchase === true) {
-    const account = customerAccountId
-      ? customerAccounts(db).find(a => a.id === customerAccountId) || null
-      : customerAccountFromToken(db, customerToken);
-    if (!account) {
-      return {
-        ok: false, reason: 'precisa_entrar',
-        error: 'Esse código é só para clientes cadastrados. Entre ou crie sua conta para usar.',
-      };
-    }
+    if (!account) return generic('precisa_entrar');
     if (promo.onePerCustomer === true && db.promoUses.some(u =>
       u.shopId === shopId && u.promoId === promo.id
       && u.customerAccountId === account.id)) {
@@ -1403,12 +1466,31 @@ export function validatePromoCode(db, shopId, rawCode, now = new Date(), { custo
 // Retorna o desconto do nucleo; valor forjado da tela nao entra aqui
 // porque quem chama monta a base do cadastro (produtos/servico).
 function applyPromo(db, shopId, rawCode, baseCents, now = new Date(), context = {}) {
+  promoCollections(db);
   const base = Math.max(0, Math.round(Number(baseCents) || 0));
   if (!String(rawCode ?? '').trim()) {
     return { ok: true, promo: null, baseCents: base, discountCents: 0, finalCents: base };
   }
+  const attemptKey = promoAttemptKey(shopId, context);
+  if (context.preview === true
+      && promoRateLimited(db, shopId, attemptKey, now)) {
+    return { ok: false, reason: 'muitas_tentativas', error: PROMO_RATE_ERROR };
+  }
   const checked = validatePromoCode(db, shopId, rawCode, now, context);
-  if (!checked.ok) return checked;
+  if (!checked.ok) {
+    if (context.preview === true) {
+      db.promoAttempts = db.promoAttempts.filter(a =>
+        Date.parse(a.createdAt) > now.getTime() - 24 * 60 * 60 * 1000);
+      db.promoAttempts.push({
+        shopId, identifierHash: attemptKey, createdAt: now.toISOString(),
+      });
+    }
+    return checked;
+  }
+  if (context.preview === true) {
+    db.promoAttempts = db.promoAttempts.filter(a =>
+      !(a.shopId === shopId && a.identifierHash === attemptKey));
+  }
   const discountCents = computePromoDiscount(checked.promo, base);
   return {
     ok: true,
@@ -1466,13 +1548,14 @@ function linkClientToAccount(db, shopId, account) {
 // Previa do pedido do catalogo com codigo: valida e calcula o desconto
 // dos precos cadastrados, SEM registrar uso (so aplicar nao consome).
 // Codigo restrito exige a sessao do cliente (customerToken) ja na previa.
-export function previewCatalogOrder(db, shopId, cartItems, promoCode = '', now = new Date(), { customerToken = null } = {}) {
+export function previewCatalogOrder(db, shopId, cartItems, promoCode = '', now = new Date(), { customerToken = null, attemptKey = null } = {}) {
   let pub;
   try { pub = publicShop(db, shopId); }
   catch { return { ok: false, error: 'Empresa não encontrada ou indisponível.', items: [], totalCents: 0 }; }
   const plain = buildCatalogOrder(pub, cartItems);
   if (!plain.ok || !String(promoCode ?? '').trim()) return { ...plain, promoError: '' };
-  const applied = applyPromo(db, shopId, promoCode, plain.subtotalCents, now, { customerToken });
+  const applied = applyPromo(db, shopId, promoCode, plain.subtotalCents, now,
+    { customerToken, attemptKey, preview: true });
   if (!applied.ok) {
     return { ...plain, promo: null, promoError: applied.error, promoReason: applied.reason };
   }
@@ -1528,9 +1611,11 @@ export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
     ? `conta:${account.id}`
     : `anon:${String(customerName || '').trim().toLowerCase()}|${String(customerPhone || '').replace(/\D/g, '')}`;
   const idempotencyKey = orderIdempotencyKey(shopId, cartItems, promoCode, identity);
+  const duplicateWindow = account
+    ? ORDER_IDEMPOTENCY_WINDOW_MS : 15 * 60 * 1000;
   const existing = db.orders.find(o => o.shopId === shopId
     && o.idempotencyKey === idempotencyKey
-    && Math.abs(now.getTime() - Date.parse(o.createdAt)) <= ORDER_IDEMPOTENCY_WINDOW_MS);
+    && Math.abs(now.getTime() - Date.parse(o.createdAt)) <= duplicateWindow);
   if (existing) {
     // Mesma tentativa: devolve o pedido existente com o mesmo resumo e
     // link de WhatsApp, sem registrar nada de novo.
@@ -1545,6 +1630,39 @@ export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
       ok: true, duplicate: true, orderId: existing.id, items: existing.items,
       subtotalCents: existing.subtotalCents, discountCents: existing.discountCents,
       totalCents: existing.totalCents, promo: null, text: '', whatsappUrl: null,
+    };
+  }
+  // Anonimo se identifica e tem freio mais curto; logado usa a conta.
+  // A tela real ja exige conta, isto fecha a chamada direta/demo.
+  const anonName = String(customerName || '').trim();
+  const anonPhoneDigits = String(customerPhone || '').replace(/\D/g, '');
+  if (!account && (anonName.length < 2
+      || !/^[0-9]{10,13}$/.test(anonPhoneDigits))) {
+    // Codigo restrito continua recusando generico antes da identidade,
+    // para nao revelar que ele existe.
+    const promoCheck = String(promoCode ?? '').trim()
+      ? validatePromoCode(db, shopId, promoCode, now, { customerToken }) : null;
+    if (promoCheck && !promoCheck.ok) {
+      return { ok: false, error: promoCheck.error, reason: promoCheck.reason, items: [] };
+    }
+    return {
+      ok: false, reason: 'identificacao',
+      error: 'Informe seu nome e um WhatsApp válido para finalizar o pedido.',
+      items: [],
+    };
+  }
+  const recentOrders = db.orders.filter(o => o.shopId === shopId
+    && Date.parse(o.createdAt) > now.getTime() - 60 * 60 * 1000);
+  const rateLimited = account
+    ? recentOrders.filter(o => o.customerAccountId === account.id).length >= 10
+    : recentOrders.filter(o => !o.customerAccountId
+        && String(o.customerPhone || '').replace(/\D/g, '') === anonPhoneDigits).length >= 3
+      || recentOrders.filter(o => !o.customerAccountId).length >= 30;
+  if (rateLimited) {
+    return {
+      ok: false, reason: 'muitos_pedidos',
+      error: 'Muitos pedidos em pouco tempo. Tente de novo mais tarde.',
+      items: [],
     };
   }
   const order = previewCatalogOrder(db, shopId, cartItems, promoCode, now, { customerToken });
@@ -1593,7 +1711,7 @@ function bookingPromoBase(pub, serviceId, rawProducts) {
 }
 
 // Previa do codigo no resumo do agendamento, sem registrar uso.
-export function previewBookingPromo(db, { shopId, serviceId, products, promoCode, customerToken = null } = {}, now = new Date()) {
+export function previewBookingPromo(db, { shopId, serviceId, products, promoCode, customerToken = null, attemptKey = null } = {}, now = new Date()) {
   let pub;
   try { pub = publicShop(db, shopId); }
   catch { return { ok: false, error: 'Empresa não encontrada ou indisponível.' }; }
@@ -1606,7 +1724,8 @@ export function previewBookingPromo(db, { shopId, serviceId, products, promoCode
   const qtyError = productQtyError(products);
   if (qtyError) return { ok: false, reason: 'quantidade_invalida', error: qtyError };
   const { extras, servicePriceCents, baseCents } = bookingPromoBase(pub, serviceId, products);
-  const applied = applyPromo(db, shopId, promoCode, baseCents, now, { customerToken });
+  const applied = applyPromo(db, shopId, promoCode, baseCents, now,
+    { customerToken, attemptKey, preview: true });
   if (!applied.ok) return { ...applied, extras, servicePriceCents, baseCents };
   return {
     ok: true,
@@ -1626,9 +1745,12 @@ export function previewBookingPromo(db, { shopId, serviceId, products, promoCode
 }
 
 // ---- Codigos no painel do dono (so a propria empresa, via sessao) ----
-function sanitizePromoInput(item) {
+function sanitizePromoInput(item, { allowWeakCode = false } = {}) {
   const code = normalizePromoCode(item.code);
   if (!code) throw new Error('CODIGO_INVALIDO');
+  if (!allowWeakCode && !isStrongPromoCode(code)) {
+    throw new Error('CODIGO_FRACO');
+  }
   const discountType = item.discountType === 'fixed' ? 'fixed'
     : item.discountType === 'percent' ? 'percent' : null;
   if (!discountType) throw new Error('DESCONTO_INVALIDO');
@@ -1707,7 +1829,12 @@ export function adminPromoCodes(db, token) {
 export function adminUpsertPromoCode(db, token, item = {}) {
   const s = requireSession(db, token); // cliente/master nao criam codigo aqui
   promoCollections(db);
-  const clean = sanitizePromoInput(item);
+  const existingForCode = item.id
+    ? db.promoCodes.find(p => p.id === item.id && p.shopId === s.shopId) : null;
+  const clean = sanitizePromoInput(item, {
+    allowWeakCode: Boolean(existingForCode
+      && existingForCode.code === normalizePromoCode(item.code)),
+  });
   const duplicate = db.promoCodes.some(p => p.shopId === s.shopId
     && p.code === clean.code && p.id !== item.id);
   if (duplicate) throw new Error('CODIGO_EM_USO');
@@ -2118,7 +2245,9 @@ export function adminUpdateShop(db, token, fields = {}) {
   // Interruptores de visibilidade: chave desconhecida ou valor nao
   // booleano recusa a escrita inteira. Mescla sobre o estado atual.
   if (visibility !== undefined) {
-    clean.visibility = sanitizeVisibility(visibility, { current: visibilityOf(shop) });
+    clean.visibility = sanitizeVisibility(visibility, {
+      current: visibilityOf(shop), mode: clean.mode || shop.mode,
+    });
   }
   if (carouselEnabled !== undefined) clean.carouselEnabled = carouselEnabled === true;
   if (carouselPosition !== undefined) {
@@ -2140,11 +2269,21 @@ export function adminUpdateShop(db, token, fields = {}) {
   if (shop.sameFont === true) shop.bodyFont = fontsOf(shop).headingFont;
   // Interruptor do carrossel e o carouselEnabled andam juntos: quem
   // veio no pedido manda nos dois.
-  if (clean.visibility !== undefined) {
+  if (clean.visibility !== undefined && clean.carouselEnabled === undefined) {
     shop.carouselEnabled = clean.visibility.carousel === true;
-  } else if (clean.carouselEnabled !== undefined) {
-    shop.visibility = { ...visibilityOf(shop), carousel: shop.carouselEnabled };
   }
+  // Modo e carrossel sempre coerentes depois de salvar, mesmo trocando
+  // o modo sem mandar visibility no mesmo pedido.
+  const storedVisibility = defaultVisibility(shop.carouselEnabled === true);
+  const rawVisibility = shop.visibility && typeof shop.visibility === 'object'
+    && !Array.isArray(shop.visibility) ? shop.visibility : {};
+  for (const key of VISIBILITY_KEYS) {
+    if (key !== 'carousel' && rawVisibility[key] === false) {
+      storedVisibility[key] = false;
+    }
+  }
+  storedVisibility.carousel = shop.carouselEnabled === true;
+  shop.visibility = storedVisibility;
   return adminShop(db, token);
 }
 

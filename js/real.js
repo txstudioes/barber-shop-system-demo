@@ -10,10 +10,10 @@
 import {
   COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, ensureSession, signIn,
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
-  deleteRows, rpc, uploadMedia, isUuid, friendlyError, updatePassword,
+  deleteRows, rpc, rest, uploadMedia, isUuid, friendlyError, updatePassword, selectPage,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
-} from './supabase.js?v=20261216j';
-import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261216j';
+} from './supabase.js?v=20261216k';
+import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261216k';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -63,6 +63,7 @@ export function shopFromRow(row, { publicView = false } = {}) {
     active: publicView ? true : row.active !== false,
     ownerId: row.owner_id || '',
     createdAt: row.created_at || null,
+    updatedAt: row.updated_at || null,
     subscription: publicView
       ? { status: 'ativa', plan: '', trialEndsAt: null, dueAt: null, monthlyCents: 0 }
       : {
@@ -77,6 +78,7 @@ export function shopFromRow(row, { publicView = false } = {}) {
 
 export const barberFromRow = r => ({
   id: r.id, shopId: r.shop_id, name: r.name, active: r.active !== false,
+  updatedAt: r.updated_at || null,
 });
 
 export const serviceFromRow = r => ({
@@ -87,7 +89,7 @@ export const serviceFromRow = r => ({
     priceLabel: r.price_cents == null ? r.price_label : undefined }),
   description: str(r.description),
   photos: arr(r.photos), videoUrl: str(r.video_url),
-  active: r.active !== false,
+  active: r.active !== false, updatedAt: r.updated_at || null,
 });
 
 export const productFromRow = r => ({
@@ -99,22 +101,25 @@ export const productFromRow = r => ({
   photoUrl: str(r.photo_url), photos: arr(r.photos),
   videoUrl: str(r.video_url),
   available: r.available !== false, featured: r.featured === true,
-  createdAt: r.created_at || null,
+  createdAt: r.created_at || null, updatedAt: r.updated_at || null,
 });
 
 export const hourFromRow = r => ({
   shopId: r.shop_id, weekday: r.weekday,
   open: hhmm(r.open), close: hhmm(r.close),
+  updatedAt: r.updated_at || null,
 });
 
 export const blockFromRow = r => ({
   id: r.id, shopId: r.shop_id, barberId: r.barber_id || null,
   date: r.date, from: hhmm(r.from_time), to: hhmm(r.to_time),
+  updatedAt: r.updated_at || null,
 });
 
 export const clientFromRow = r => ({
   id: r.id, shopId: r.shop_id, name: r.name, phone: r.phone,
   notes: str(r.notes), customerAccountId: r.customer_user_id || null,
+  updatedAt: r.updated_at || null,
 });
 
 export function appointmentFromRow(r, products = []) {
@@ -135,7 +140,7 @@ export function appointmentFromRow(r, products = []) {
       subtotalCents: p.subtotal_cents,
     })),
     productsTotalCents: products.reduce((n, p) => n + (p.subtotal_cents || 0), 0),
-    createdAt: r.created_at || null,
+    createdAt: r.created_at || null, updatedAt: r.updated_at || null,
   };
 }
 
@@ -145,12 +150,13 @@ export const clubPlanFromRow = r => ({
   ...normalizePriceFields({ priceCents: r.price_cents ?? null,
     priceFrom: r.price_from === true,
     priceLabel: r.price_cents == null ? r.price_label : undefined }),
-  active: r.active !== false,
+  active: r.active !== false, updatedAt: r.updated_at || null,
 });
 
 export const subscriptionFromRow = r => ({
   id: r.id, shopId: r.shop_id, planId: r.plan_id, clientId: r.client_id,
   status: r.status, notes: str(r.notes), createdAt: r.created_at || null,
+  updatedAt: r.updated_at || null,
 });
 
 export const promoFromRow = r => ({
@@ -193,7 +199,7 @@ export const orderFromRow = r => ({
   paymentStatus: r.payment_status || 'pendente',
   shippedAt: r.shipped_at || null,
   statusUpdatedAt: r.status_updated_at || null,
-  createdAt: r.created_at || '',
+  createdAt: r.created_at || '', updatedAt: r.updated_at || null,
 });
 
 // ---------- Formato das telas -> linhas do banco ----------
@@ -299,7 +305,6 @@ const COLLECTIONS = {
       one_per_customer: x.onePerCustomer === true,
       first_purchase: x.firstPurchase === true,
       active: x.active !== false,
-      updated_at: new Date().toISOString(),
     }),
   },
   blocks: {
@@ -311,6 +316,139 @@ const COLLECTIONS = {
   },
 };
 
+// ---------- Paginacao (16/12/2026) ----------
+// Empresa pequena continua abrindo de uma vez; empresa grande nao
+// baixa historico inteiro no login. Toda lista grande nasce com uma
+// pagina limitada, ordenacao estavel (id no desempate) e metadados em
+// db.pagination["<shopId>:<colecao>"] para o botao Carregar mais.
+// Item ainda nao lido NAO entra no snapshot: a sincronizacao so apaga
+// o que estava confirmado e sumiu da tela, nunca o que faltou ler.
+export const PAGE_SIZES = {
+  barbers: 100, services: 100, products: 60, hours: 7, blocks: 100,
+  clients: 60, appointments: 60, clubPlans: 100, subscriptions: 60,
+  promoCodes: 100, promoUses: 60, orders: 60, accountCustomers: 60,
+  auditLog: 60,
+};
+
+const PAGE_CONFIG = {
+  barbers: { table: 'barbers', fromRow: barberFromRow,
+    order: 'name.asc,id.asc', search: ['name'] },
+  services: { table: 'services', fromRow: serviceFromRow,
+    order: 'name.asc,id.asc', search: ['name', 'description'] },
+  products: { table: 'products', fromRow: productFromRow,
+    order: 'featured.desc,available.desc,created_at.desc,id.desc',
+    search: ['name', 'category', 'description'] },
+  hours: { table: 'hours', fromRow: hourFromRow, order: 'weekday.asc' },
+  blocks: { table: 'blocks', fromRow: blockFromRow,
+    order: 'date.desc,from_time.desc,id.desc' },
+  clients: { table: 'clients', fromRow: clientFromRow,
+    order: 'name.asc,id.asc', search: ['name', 'phone'] },
+  appointments: { table: 'appointments', fromRow: appointmentFromRow,
+    order: 'date.desc,time.desc,id.desc', search: ['status', 'promo_code'] },
+  clubPlans: { table: 'club_plans', fromRow: clubPlanFromRow,
+    order: 'name.asc,id.asc', search: ['name'] },
+  subscriptions: { table: 'subscriptions', fromRow: subscriptionFromRow,
+    order: 'created_at.desc,id.desc', search: ['status', 'notes'] },
+  promoCodes: { table: 'promo_codes', fromRow: promoFromRow,
+    order: 'created_at.desc,id.desc', search: ['code', 'owner_name'] },
+  promoUses: { table: 'promo_uses', fromRow: promoUseFromRow,
+    order: 'created_at.desc,id.desc',
+    search: ['code', 'customer_name', 'customer_phone'] },
+  orders: { table: 'orders', fromRow: orderFromRow,
+    order: 'created_at.desc,id.desc',
+    search: ['customer_name', 'customer_phone', 'status', 'promo_code'] },
+};
+
+export const paginationKey = (shopId, collection) => `${shopId}:${collection}`;
+
+// Termo de busca seguro para o filtro or= do PostgREST: sem virgula,
+// parenteses ou curingas digitados virando sintaxe.
+export function searchFilter(fields, term) {
+  const clean = String(term || '').trim().replace(/[%_,()*\\]/g, ' ')
+    .replace(/\s+/g, ' ').slice(0, 80);
+  if (!clean || !arr(fields).length) return '';
+  const encoded = encodeURIComponent(`*${clean}*`);
+  return `&or=(${fields.map(f => `${f}.ilike.${encoded}`).join(',')})`;
+}
+
+function setPageMeta(db, shopId, collection, page, search = '') {
+  db.pagination = db.pagination || {};
+  db.pagination[paginationKey(shopId, collection)] = {
+    offset: page.nextOffset, limit: page.limit, hasMore: page.hasMore,
+    loaded: arr(db[collection]).filter(x => x.shopId === shopId).length,
+    search: String(search || ''),
+  };
+  return db.pagination[paginationKey(shopId, collection)];
+}
+
+export function pageMeta(db, shopId, collection) {
+  return db?.pagination?.[paginationKey(shopId, collection)]
+    || { offset: 0, limit: PAGE_SIZES[collection] || 60, hasMore: false,
+      loaded: 0, search: '' };
+}
+
+// Junta pagina nova sem duplicar e sem sobrescrever edicao local ainda
+// nao salva: id ja presente fica como esta na tela.
+export function mergePageItems(existing, incoming) {
+  const seen = new Set(arr(existing).map(x => x.id).filter(Boolean));
+  const added = [];
+  for (const item of arr(incoming)) {
+    if (item?.id && seen.has(item.id)) continue;
+    if (item?.id) seen.add(item.id);
+    added.push(item);
+  }
+  return { items: [...arr(existing), ...added], added };
+}
+
+async function fetchCollectionPage(session, shopId, collection,
+  { offset = 0, limit, search = '' } = {}, deps = {}) {
+  const cfg = PAGE_CONFIG[collection];
+  if (!cfg) throw new Error('Lista desconhecida.');
+  const pageFn = deps.selectPage || selectPage;
+  const query = `select=*&shop_id=eq.${shopId}&order=${cfg.order}`
+    + searchFilter(cfg.search, search);
+  const page = await pageFn(cfg.table, query, session,
+    { offset, limit: limit || PAGE_SIZES[collection] || 60 });
+  return { ...page, items: page.rows.map(cfg.fromRow) };
+}
+
+async function enrichAppointments(db, session, appointments, deps = {}) {
+  if (!appointments.length) return appointments;
+  const selectFn = deps.selectRows || selectRows;
+  const ids = appointments.map(a => a.id).filter(isUuid);
+  const products = ids.length ? await selectFn('appointment_products',
+    `select=*&appointment_id=in.(${ids.join(',')})`, session) : [];
+  // Cliente do agendamento pode estar fora da pagina de clientes:
+  // busca so os ids desta pagina, tambem limitado.
+  const clientIds = [...new Set(appointments.map(a => a.clientId)
+    .filter(id => isUuid(id)
+      && !arr(db.clients).some(c => c.id === id)))];
+  let extraClients = [];
+  if (clientIds.length) {
+    const rows = await selectFn('clients',
+      `select=*&id=in.(${clientIds.join(',')})&limit=${clientIds.length}`,
+      session);
+    extraClients = rows.map(clientFromRow);
+    db.clients = mergePageItems(db.clients, extraClients).items;
+  }
+  return appointments.map(a => {
+    const withProducts = {
+      ...a,
+      products: products.filter(p => p.appointment_id === a.id).map(p => ({
+        productId: p.product_id, name: p.name, size: p.size || '',
+        qty: p.qty, priceCents: p.price_cents,
+        subtotalCents: p.subtotal_cents,
+      })),
+    };
+    withProducts.productsTotalCents = withProducts.products
+      .reduce((n, p) => n + (p.subtotalCents || 0), 0);
+    const client = arr(db.clients).find(c => c.id === a.clientId);
+    withProducts.clientName = client?.name || a.clientName || 'Cliente';
+    withProducts.clientPhone = client?.phone || a.clientPhone || '';
+    return withProducts;
+  });
+}
+
 function emptyDb() {
   return {
     demo: false, real: true,
@@ -318,62 +456,142 @@ function emptyDb() {
     hours: [], blocks: [], clients: [], appointments: [], clubPlans: [],
     subscriptions: [], promoCodes: [], promoUses: [], orders: [],
     customerAccounts: [], accountCustomers: [], accountCustomersError: '',
-    sessions: [], auditLog: [],
+    sessions: [], auditLog: [], pagination: {},
   };
 }
 
-async function loadShopData(db, session, shopIds) {
-  const inList = `in.(${shopIds.join(',')})`;
-  const q = table => selectRows(table, `select=*&shop_id=${inList}`, session);
-  const [barbers, services, products, hours, blocks, clients, appointments,
-    apptProducts, clubPlans, subscriptions, promoCodes, promoUses, orders] =
-    await Promise.all([
-      q('barbers'), q('services'), q('products'), q('hours'), q('blocks'),
-      q('clients'), q('appointments'), q('appointment_products'),
-      q('club_plans'), q('subscriptions'), q('promo_codes'),
-      q('promo_uses'), q('orders'),
-    ]);
-  db.barbers = barbers.map(barberFromRow);
-  db.services = services.map(serviceFromRow);
-  db.products = products.map(productFromRow);
-  db.hours = hours.map(hourFromRow);
-  db.blocks = blocks.map(blockFromRow);
-  db.clients = clients.map(clientFromRow);
-  db.appointments = appointments.map(a => {
-    const appt = appointmentFromRow(
-      a, apptProducts.filter(p => p.appointment_id === a.id));
-    const client = db.clients.find(c => c.id === a.client_id);
-    appt.clientName = client?.name || 'Cliente';
-    appt.clientPhone = client?.phone || '';
-    return appt;
-  });
-  db.clubPlans = clubPlans.map(clubPlanFromRow);
-  db.subscriptions = subscriptions.map(subscriptionFromRow);
-  db.promoCodes = promoCodes.map(promoFromRow);
-  db.promoUses = promoUses.map(promoUseFromRow);
-  db.orders = orders.map(orderFromRow);
-  // Clientes com conta (nome/e-mail/telefone) via RPC segura: so dono
-  // da loja ou master, com duas etapas. Se a migration ainda nao foi
-  // aplicada, o painel abre igual e a aba mostra aviso amigavel.
-  db.accountCustomers = [];
+async function loadAccountCustomersPage(db, session, shopId,
+  { offset = 0, limit, search = '' } = {}, deps = {}) {
+  const rpcFn = deps.rpc || rpc;
+  const size = limit || PAGE_SIZES.accountCustomers;
+  let rows;
+  try {
+    rows = await rpcFn('shop_account_customers', {
+      p_shop: shopId, p_limit: size + 1, p_offset: offset,
+      p_search: String(search || '').trim().slice(0, 80),
+    }, session);
+  } catch (err) {
+    // Banco ainda sem a migration de paginacao: usa a RPC antiga uma
+    // vez, limitada na tela, sem quebrar o painel.
+    if (offset > 0 || search) throw err;
+    rows = await rpcFn('shop_account_customers', { p_shop: shopId }, session);
+    rows = arr(rows).slice(0, size);
+    return { rows, hasMore: false, nextOffset: rows.length, limit: size };
+  }
+  const list = arr(rows);
+  return {
+    rows: list.slice(0, size), hasMore: list.length > size,
+    nextOffset: offset + Math.min(list.length, size), limit: size,
+  };
+}
+
+const accountCustomerFromRow = (shopId, r) => ({
+  shopId, customerUserId: r.customer_user_id || null,
+  name: r.name || 'Cliente', email: r.email || '',
+  phone: r.phone || '', cpfMasked: r.cpf_masked || '',
+  lastInteractionAt: r.last_interaction_at || null,
+  interactions: r.interactions || 0,
+});
+
+async function loadShopData(db, session, shopIds, deps = {}) {
+  const collections = Object.keys(PAGE_CONFIG);
+  for (const collection of collections) db[collection] = arr(db[collection]);
+  db.pagination = db.pagination || {};
+  // Uma pagina por empresa e colecao. Master com muitas empresas nao
+  // baixa o historico inteiro de todas; dono ve a primeira pagina e
+  // carrega mais na aba.
+  await Promise.all(shopIds.flatMap(shopId => collections.map(
+    async collection => {
+      const page = await fetchCollectionPage(
+        session, shopId, collection, {}, deps);
+      db[collection] = mergePageItems(db[collection], page.items).items;
+      setPageMeta(db, shopId, collection, page);
+    })));
+  db.appointments = await enrichAppointments(
+    db, session, db.appointments, deps);
+  // Clientes com conta via RPC segura paginada: so dono/master + MFA.
+  db.accountCustomers = arr(db.accountCustomers);
   db.accountCustomersError = '';
   try {
-    const perShop = await Promise.all(shopIds.map(async shopId => {
-      const rows = await rpc('shop_account_customers', { p_shop: shopId }, session);
-      return (rows || []).map(r => ({
-        shopId, customerUserId: r.customer_user_id || null,
-        name: r.name || 'Cliente', email: r.email || '',
-        phone: r.phone || '', cpfMasked: r.cpf_masked || '',
-        lastInteractionAt: r.last_interaction_at || null,
-        interactions: r.interactions || 0,
-      }));
+    await Promise.all(shopIds.map(async shopId => {
+      const page = await loadAccountCustomersPage(db, session, shopId, {}, deps);
+      const items = page.rows.map(r => accountCustomerFromRow(shopId, r));
+      db.accountCustomers = mergePageItems(
+        db.accountCustomers,
+        items.map(x => ({ ...x, id: `${shopId}:${x.customerUserId}` }))).items;
+      setPageMeta(db, shopId, 'accountCustomers', page);
     }));
-    db.accountCustomers = perShop.flat();
   } catch {
     db.accountCustomersError = 'A lista de clientes com conta ainda não '
       + 'foi ativada no banco. O restante do painel funciona normal.';
   }
+  // Totais exatos por empresa (a lista em tela e paginada). Banco
+  // antigo sem a RPC nao quebra: a tela mostra o carregado.
+  db.counts = db.counts || { totals: {}, byShop: {} };
+  await Promise.all(shopIds.map(async shopId => {
+    try {
+      const counts = await (deps.rpc || rpc)(
+        'shop_dashboard_counts', { p_shop: shopId }, session);
+      if (counts && typeof counts === 'object') {
+        db.counts.byShop[shopId] = counts;
+        if (shopIds.length === 1) db.counts.totals = counts;
+      }
+    } catch { /* contagem agregada ainda nao ativada */ }
+  }));
   return db;
+}
+
+// Carregar mais / buscar no servidor. Busca nova recomeca do zero e
+// troca so os itens daquela empresa na colecao; itens editados e ainda
+// nao salvos de outra busca nao somem: quem chama salva antes ou a
+// tela avisa. Retorna { added, hasMore, loaded }.
+export async function loadMoreRealCollection(db, collection, shopId,
+  { search = null, limit } = {}, deps = {}) {
+  const session = deps.public ? null : (deps.session
+    || await (deps.ensureSession || ensureSession)(COMPANY_SESSION_KEY));
+  if (!deps.public && !session) throw new Error('Sessão expirada. Entre de novo.');
+  const meta = pageMeta(db, shopId, collection);
+  const searching = search !== null && String(search) !== String(meta.search || '');
+  const term = searching ? String(search || '') : (meta.search || '');
+  const offset = searching ? 0 : meta.offset;
+  if (!searching && !meta.hasMore && meta.offset > 0) {
+    return { added: [], hasMore: false, loaded: meta.loaded };
+  }
+  let items;
+  let page;
+  if (collection === 'accountCustomers') {
+    page = await loadAccountCustomersPage(db, session, shopId,
+      { offset, limit, search: term }, deps);
+    items = page.rows.map(r => ({
+      ...accountCustomerFromRow(shopId, r),
+      id: `${shopId}:${r.customer_user_id || ''}`,
+    }));
+  } else {
+    page = await fetchCollectionPage(session, shopId, collection,
+      { offset, limit, search: term }, deps);
+    items = page.items;
+    if (collection === 'appointments') {
+      items = await enrichAppointments(db, session, items, deps);
+    }
+  }
+  // Busca NAO substitui a colecao: substituir pareceria exclusao para
+  // a sincronizacao e apagaria item fora do resultado. Resultado novo
+  // entra por merge; a tela filtra pelo termo.
+  const merged = mergePageItems(db[collection], items);
+  db[collection] = merged.items;
+  const nextMeta = setPageMeta(db, shopId, collection, page, term);
+  return { added: merged.added, hasMore: nextMeta.hasMore,
+    loaded: nextMeta.loaded };
+}
+
+// Depois de carregar pagina nova, o snapshot confirmado recebe os
+// mesmos itens: eles vieram do banco, nao sao edicao pendente.
+export function mergeLoadedIntoSnapshot(snap, db, collection, shopId) {
+  if (!snap || !Array.isArray(snap[collection])) return snap;
+  const loaded = arr(db[collection]).filter(x => !shopId || x.shopId === shopId);
+  snap[collection] = mergePageItems(snap[collection],
+    JSON.parse(JSON.stringify(loaded))).items;
+  return snap;
 }
 
 export async function myProfile(session) {
@@ -457,41 +675,117 @@ export async function loadRealOwner() {
   return { role, session, db, shop, viaMaster: role === 'master' };
 }
 
-export async function loadRealMaster() {
-  const session = await ensureSession(COMPANY_SESSION_KEY);
+export async function loadRealMaster(deps = {}) {
+  const session = await (deps.ensureSession || ensureSession)(COMPANY_SESSION_KEY);
   if (!session) return null;
   const role = await myProfile(session);
   if (role !== 'master') return { role, session, db: null };
   const gate = await mfaGate();
   if (gate) return { role, session, db: null, needsMfa: true, mfaFactorId: gate.factorId };
-  const [shops, profiles, audit] = await Promise.all([
-    selectRows('shops', 'select=*&order=created_at.asc', session),
-    selectRows('profiles', 'select=user_id,role', session),
-    selectRows('audit_log', 'select=*&order=created_at.asc', session),
+  const selectPageFn = deps.selectPage || selectPage;
+  const [shopPage, auditPage] = await Promise.all([
+    selectPageFn('shops', 'select=*&order=created_at.asc,id.asc', session,
+      { offset: 0, limit: 200 }),
+    selectPageFn('audit_log', 'select=*&order=created_at.desc,id.desc', session,
+      { offset: 0, limit: PAGE_SIZES.auditLog }),
   ]);
   const db = emptyDb();
-  db.users = [
-    { id: session.user.id, email: session.user.email, role: 'master' },
-    ...profiles.filter(p => p.user_id !== session.user.id)
-      .map(p => ({ id: p.user_id, email: '', role: p.role })),
-  ];
-  db.shops = shops.map(r => shopFromRow(r));
+  db.users = [{ id: session.user.id, email: session.user.email, role: 'master' }];
+  db.shops = shopPage.rows.map(r => shopFromRow(r));
+  db.pagination[paginationKey('master', 'shops')] = {
+    offset: shopPage.nextOffset, limit: shopPage.limit,
+    hasMore: shopPage.hasMore, loaded: db.shops.length, search: '',
+  };
   db.sessions = [{
     token: REAL_MASTER_TOKEN, userId: session.user.id, shopId: null,
     role: 'master', expiresAt: Date.now() + 8 * 60 * 60 * 1000,
   }];
-  db.auditLog = audit.map(a => ({
+  const auditFromRow = a => ({
+    id: a.id, action: a.action, shopId: a.shop_id,
+    details: a.details || '', at: a.created_at, createdAt: a.created_at,
+    actorId: a.actor_id,
+  });
+  db.auditLog = auditPage.rows.map(auditFromRow);
+  db.pagination[paginationKey('master', 'auditLog')] = {
+    offset: auditPage.nextOffset, limit: auditPage.limit,
+    hasMore: auditPage.hasMore, loaded: db.auditLog.length, search: '',
+  };
+  if (db.shops.length) {
+    await loadShopData(db, session, db.shops.map(s => s.id), deps);
+  }
+  // Totais exatos agregados no banco, sem baixar perfis/historico.
+  // Banco antigo sem a RPC: totais caem para o carregado, sem quebrar.
+  try {
+    const counts = await (deps.rpc || rpc)('master_dashboard_counts', {}, session);
+    const row = arr(counts)[0] || counts || {};
+    db.counts = {
+      totals: row.totals || {},
+      byShop: row.by_shop || row.byShop || {},
+    };
+    db.customerAccounts = []; // total exato vem de db.counts.totals
+  } catch {
+    db.counts = null;
+    db.customerAccounts = [];
+  }
+  return { role, session, db };
+}
+
+export async function loadMoreRealShops(db, { search = null } = {}, deps = {}) {
+  const session = deps.session
+    || await (deps.ensureSession || ensureSession)(COMPANY_SESSION_KEY);
+  if (!session) throw new Error('Sessão expirada. Entre de novo.');
+  const meta = pageMeta(db, 'master', 'shops');
+  const searching = search !== null && String(search) !== String(meta.search || '');
+  const term = searching ? String(search || '') : (meta.search || '');
+  if (!searching && !meta.hasMore && meta.offset > 0) {
+    return { added: [], hasMore: false, loaded: meta.loaded };
+  }
+  const page = await (deps.selectPage || selectPage)('shops',
+    'select=*&order=created_at.asc,id.asc'
+      + searchFilter(['name', 'slug', 'segment', 'city'], term),
+    session, { offset: searching ? 0 : meta.offset, limit: 200 });
+  const items = page.rows.map(r => shopFromRow(r));
+  const merged = mergePageItems(db.shops, items);
+  db.shops = merged.items;
+  if (merged.added.length) {
+    await loadShopData(db, session, merged.added.map(x => x.id), deps);
+  }
+  db.pagination[paginationKey('master', 'shops')] = {
+    offset: page.nextOffset, limit: page.limit, hasMore: page.hasMore,
+    loaded: db.shops.length, search: term,
+  };
+  return { added: merged.added, hasMore: page.hasMore,
+    loaded: db.shops.length };
+}
+
+export async function loadMoreRealAudit(db, { search = null } = {}, deps = {}) {
+  const session = deps.session
+    || await (deps.ensureSession || ensureSession)(COMPANY_SESSION_KEY);
+  if (!session) throw new Error('Sessão expirada. Entre de novo.');
+  const meta = pageMeta(db, 'master', 'auditLog');
+  const searching = search !== null && String(search) !== String(meta.search || '');
+  const term = searching ? String(search || '') : (meta.search || '');
+  if (!searching && !meta.hasMore && meta.offset > 0) {
+    return { added: [], hasMore: false, loaded: meta.loaded };
+  }
+  const page = await (deps.selectPage || selectPage)('audit_log',
+    'select=*&order=created_at.desc,id.desc'
+      + searchFilter(['action', 'details'], term),
+    session, { offset: searching ? 0 : meta.offset, limit: PAGE_SIZES.auditLog });
+  const items = page.rows.map(a => ({
     id: a.id, action: a.action, shopId: a.shop_id,
     details: a.details || '', at: a.created_at, createdAt: a.created_at,
     actorId: a.actor_id,
   }));
-  if (db.shops.length) {
-    await loadShopData(db, session, db.shops.map(s => s.id));
-  }
-  // Contas de cliente para o total do CEO (sem dado pessoal).
-  db.customerAccounts = profiles.filter(p => p.role === 'customer')
-    .map(p => ({ id: p.user_id }));
-  return { role, session, db };
+  if (searching) db.auditLog = [];
+  const merged = mergePageItems(db.auditLog, items);
+  db.auditLog = merged.items;
+  db.pagination[paginationKey('master', 'auditLog')] = {
+    offset: page.nextOffset, limit: page.limit, hasMore: page.hasMore,
+    loaded: db.auditLog.length, search: term,
+  };
+  return { added: merged.added, hasMore: page.hasMore,
+    loaded: db.auditLog.length };
 }
 
 // Vitrine publica pelo banco: public_shops + tabelas publicas com RLS.
@@ -506,19 +800,39 @@ export async function loadRealPublicShop(slug) {
   const shop = shopFromRow(rows[0], { publicView: true });
   const db = emptyDb();
   db.shops = [shop];
-  const q = table => selectRows(table, `select=*&shop_id=eq.${shop.id}`);
-  const [barbers, services, products, hours, clubPlans] = await Promise.all([
-    q('barbers'), q('services'), q('products'), q('hours'), q('club_plans'),
-  ]);
-  db.barbers = barbers.map(barberFromRow);
-  db.services = services.map(serviceFromRow);
-  db.products = products.map(productFromRow);
-  db.hours = hours.map(hourFromRow);
-  db.clubPlans = clubPlans.map(clubPlanFromRow);
+  await Promise.all(['barbers', 'services', 'products', 'hours', 'clubPlans']
+    .map(async collection => {
+      const page = await fetchCollectionPage(null, shop.id, collection, {});
+      db[collection] = page.items;
+      setPageMeta(db, shop.id, collection, page);
+    }));
   return { db, shop };
 }
 
+// Produto do carrinho salvo pode estar fora da primeira pagina:
+// busca somente os ids guardados no aparelho, limitado e publico.
+export async function loadRealPublicProductsByIds(db, shopId, ids, deps = {}) {
+  const wanted = [...new Set(arr(ids).filter(isUuid))].slice(0, 100);
+  const missing = wanted.filter(id => !arr(db.products).some(p => p.id === id));
+  if (!missing.length) return [];
+  const rows = await (deps.selectRows || selectRows)('products',
+    `select=*&shop_id=eq.${shopId}&id=in.(${missing.join(',')})&limit=${missing.length}`);
+  const items = arr(rows).map(productFromRow);
+  db.products = mergePageItems(db.products, items).items;
+  return items;
+}
+
 // ---------- Gravacao por diferenca (painel do dono / Master) ----------
+// Sincronizacao segura (16/12/2026):
+// - o envio e congelado no inicio; editar durante a gravacao nao entra
+//   no snapshot confirmado nem some;
+// - cada operacao so entra no confirmado depois da resposta do banco;
+// - falha parcial devolve erro com confirmedSnapshot + targetSnapshot,
+//   para a tela guardar a fila e tentar de novo sem perder edicao;
+// - item novo ganha UUID antes da primeira tentativa: se a resposta se
+//   perder, a repeticao reconhece a mesma linha em vez de duplicar;
+// - update/delete carregam updated_at esperado: outra tela que salvou
+//   antes gera conflito visivel, nunca sobrescrita silenciosa.
 export const snapshotDb = db => JSON.parse(JSON.stringify({
   shops: db.shops, barbers: db.barbers, services: db.services,
   products: db.products, hours: db.hours, blocks: db.blocks,
@@ -527,53 +841,163 @@ export const snapshotDb = db => JSON.parse(JSON.stringify({
   promoCodes: db.promoCodes, orders: db.orders, auditLog: db.auditLog,
 }));
 
+const clone = value => JSON.parse(JSON.stringify(value ?? null));
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-// UPDATE que o banco barra por permissao volta vazio sem erro: tratar
-// como falha, nunca como salvo.
-async function updateChecked(table, query, row, session) {
-  const rows = await updateRows(table, query, row, session);
-  if (!Array.isArray(rows) || rows.length === 0) {
-    throw new Error('O banco não confirmou a gravação. Nada foi salvo, tente de novo.');
+export class SyncConflictError extends Error {
+  constructor(collection, id) {
+    super('Outra tela alterou este item enquanto você editava. '
+      + 'Sua alteração ficou pendente e nada foi sobrescrito. '
+      + 'Recarregue o painel para ver a versão atual antes de salvar de novo.');
+    this.name = 'SyncConflictError';
+    this.code = 'SYNC_CONFLICT';
+    this.collection = collection;
+    this.itemId = id;
   }
-  return rows;
+}
+
+export const nextSyncDelay = attempt =>
+  Math.min(30000, 1000 * (2 ** Math.min(5, Math.max(0, attempt))));
+
+function syncDeps(deps = {}) {
+  return {
+    ensureSession: deps.ensureSession || ensureSession,
+    selectRows: deps.selectRows || selectRows,
+    insertRows: deps.insertRows || insertRows,
+    updateRows: deps.updateRows || updateRows,
+    deleteRows: deps.deleteRows || deleteRows,
+    rest: deps.rest || rest,
+    uploadMedia: deps.uploadMedia || uploadMedia,
+    randomUUID: deps.randomUUID
+      || (() => globalThis.crypto?.randomUUID?.()
+        || 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+          const r = Math.random() * 16 | 0;
+          return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+        })),
+  };
+}
+
+function attachSyncProgress(err, confirmed, target) {
+  if (err && typeof err === 'object') {
+    err.confirmedSnapshot = clone(confirmed);
+    err.targetSnapshot = clone(target);
+    err.pendingSync = true;
+  }
+  return err;
+}
+
+const normalizeCompare = value => {
+  if (typeof value === 'string' && /^\d{2}:\d{2}:\d{2}$/.test(value)) {
+    return value.slice(0, 5);
+  }
+  return value;
+};
+
+function rowMatchesDesired(row, desired) {
+  return Object.entries(desired).every(([key, value]) => {
+    if (key === 'visibility' && row.visibility && value) {
+      return Object.entries(value).every(([k, v]) => row.visibility[k] === v);
+    }
+    return same(normalizeCompare(row[key]), normalizeCompare(value));
+  });
+}
+
+async function fetchRow(deps, table, id, session) {
+  const rows = await deps.selectRows(table,
+    `select=*&id=eq.${encodeURIComponent(id)}&limit=1`, session);
+  return arr(rows)[0] || null;
+}
+
+async function updateConditional(deps, {
+  table, collection, id, row, expectedUpdatedAt, session,
+}) {
+  const query = `id=eq.${encodeURIComponent(id)}`
+    + (expectedUpdatedAt
+      ? `&updated_at=eq.${encodeURIComponent(expectedUpdatedAt)}` : '');
+  const rows = await deps.updateRows(table, query, row, session);
+  if (Array.isArray(rows) && rows.length === 1) return rows[0];
+  const current = await fetchRow(deps, table, id, session);
+  if (!current) throw new SyncConflictError(collection, id);
+  // Resposta perdida depois de gravar: a linha ja esta como desejado.
+  if (rowMatchesDesired(current, row)) return current;
+  if (expectedUpdatedAt && current.updated_at !== expectedUpdatedAt) {
+    throw new SyncConflictError(collection, id);
+  }
+  throw new Error('O banco não confirmou a gravação. Nada foi salvo, tente de novo.');
+}
+
+async function insertOrVerify(deps, {
+  table, collection, id, row, session,
+}) {
+  try {
+    const rows = await deps.insertRows(table, [{ id, ...row }], session);
+    if (Array.isArray(rows) && rows[0]) return rows[0];
+    throw new Error('O banco não confirmou a gravação. Nada foi salvo, tente de novo.');
+  } catch (err) {
+    const duplicate = err?.code === '23505'
+      || /duplicate key|already exists|unique/i.test(err?.message || '');
+    if (!duplicate) throw err;
+    const current = await fetchRow(deps, table, id, session);
+    if (!current || (row.shop_id && current.shop_id !== row.shop_id)) throw err;
+    if (rowMatchesDesired(current, row)) return current;
+    // Mesmo UUID predeterminedo e edicao mais nova na fila: atualiza
+    // condicionado a versao encontrada, sem duplicar.
+    return updateConditional(deps, {
+      table, collection, id, row,
+      expectedUpdatedAt: current.updated_at || null, session,
+    });
+  }
+}
+
+async function deleteConditional(deps, {
+  table, collection, id, expectedUpdatedAt, session,
+}) {
+  const query = `id=eq.${encodeURIComponent(id)}`
+    + (expectedUpdatedAt
+      ? `&updated_at=eq.${encodeURIComponent(expectedUpdatedAt)}` : '');
+  const rows = await deps.deleteRows(table, query, session);
+  if (Array.isArray(rows) && rows.length === 1) return true;
+  const current = await fetchRow(deps, table, id, session);
+  if (!current) return true; // ja apagado numa tentativa anterior
+  if (expectedUpdatedAt && current.updated_at !== expectedUpdatedAt) {
+    throw new SyncConflictError(collection, id);
+  }
+  throw new Error('O banco não confirmou a exclusão. Nada foi apagado, tente de novo.');
 }
 
 // Foto/video escolhido no aparelho chega como data URL: sobe para o
 // bucket da empresa e grava a URL publica (o banco recusa host estranho
 // e base64). URL ja publica passa direto.
-async function resolveMedia(session, shopId, value) {
+async function resolveMedia(deps, session, shopId, value) {
   const v = str(value);
   const m = v.match(/^data:([^;]+);base64,(.+)$/s);
   if (!m) return v;
   const [, type, b64] = m;
   const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
   const ext = type.split('/')[1]?.replace('jpeg', 'jpg') || 'jpg';
-  return uploadMedia(session, shopId, new Blob([bytes], { type }), ext);
+  return deps.uploadMedia(session, shopId, new Blob([bytes], { type }), ext);
 }
 
-async function resolveItemMedia(session, item) {
+async function resolveItemMedia(deps, session, item) {
   const shopId = item.shopId;
-  if (item.coverImage !== undefined) {
-    item.coverImage = await resolveMedia(session, shopId || item.id, item.coverImage);
-  }
-  if (item.logoImage !== undefined) {
-    item.logoImage = await resolveMedia(session, shopId || item.id, item.logoImage);
-  }
-  if (item.backgroundImage !== undefined) {
-    item.backgroundImage = await resolveMedia(session, shopId || item.id, item.backgroundImage);
+  for (const field of ['coverImage', 'logoImage', 'backgroundImage']) {
+    if (item[field] !== undefined) {
+      item[field] = await resolveMedia(deps, session, shopId || item.id, item[field]);
+    }
   }
   if (Array.isArray(item.banners)) {
     for (const b of item.banners) {
-      b.image = await resolveMedia(session, shopId || item.id, b.image);
+      b.image = await resolveMedia(deps, session, shopId || item.id, b.image);
     }
   }
   if (Array.isArray(item.photos)) {
     item.photos = await Promise.all(
-      item.photos.map(p => resolveMedia(session, shopId, p)));
+      item.photos.map(p => resolveMedia(deps, session, shopId, p)));
     if (item.photoUrl !== undefined) item.photoUrl = item.photos[0] || '';
   }
-  if (item.videoUrl) item.videoUrl = await resolveMedia(session, shopId, item.videoUrl);
+  if (item.videoUrl) {
+    item.videoUrl = await resolveMedia(deps, session, shopId, item.videoUrl);
+  }
 }
 
 function remapId(db, oldId, newId) {
@@ -589,106 +1013,357 @@ function remapId(db, oldId, newId) {
   }
 }
 
-async function syncCollection(db, snap, key, session) {
+function upsertConfirmed(confirmed, collection, item) {
+  confirmed[collection] = arr(confirmed[collection]);
+  const at = confirmed[collection].findIndex(x => x.id === item.id);
+  const copy = clone(item);
+  if (at >= 0) confirmed[collection][at] = copy;
+  else confirmed[collection].push(copy);
+}
+
+function removeConfirmed(confirmed, collection, id) {
+  confirmed[collection] = arr(confirmed[collection])
+    .filter(x => x.id !== id);
+}
+
+function propagateConfirmedToLive(liveDb, collection, targetItem, serverRow) {
+  const live = arr(liveDb[collection]).find(x => x.id === targetItem.id);
+  if (live && serverRow?.updated_at) live.updatedAt = serverRow.updated_at;
+  if (live && collection === 'shops' && serverRow?.visibility) {
+    // Nao sobrescreve edicao nova da tela; so registra a versao.
+    live.updatedAt = serverRow.updated_at || live.updatedAt;
+  }
+}
+
+async function syncCollection(ctx, key) {
+  const { deps, session, liveDb, target, confirmed, base } = ctx;
   const cfg = COLLECTIONS[key];
-  const before = new Map(arr(snap[key]).map(x => [x.id, x]));
-  const nowIds = new Set();
-  for (const item of arr(db[key])) {
-    await resolveItemMedia(session, item);
-    const row = cfg.toRow(item);
-    if (isUuid(item.id) && before.has(item.id)) {
-      nowIds.add(item.id);
-      if (!same(cfg.toRow(before.get(item.id)), row)) {
-        await updateChecked(cfg.table, `id=eq.${item.id}`, row, session);
+  const before = new Map(arr(base[key]).map(x => [x.id, x]));
+  const targetIds = new Set();
+  for (const item of arr(target[key])) {
+    const originalMedia = clone(item);
+    await resolveItemMedia(deps, session, item);
+    // URL resolvida volta para a tela somente se ela ainda mostra o
+    // mesmo data URL; edicao mais nova nao e sobrescrita.
+    const live = arr(liveDb[key]).find(x => x.id === item.id);
+    if (live) {
+      for (const field of ['coverImage', 'logoImage', 'backgroundImage',
+        'photoUrl', 'videoUrl']) {
+        if (live[field] === originalMedia[field]) live[field] = item[field];
       }
-    } else if (!isUuid(item.id)) {
-      const [created] = await insertRows(cfg.table, [row], session);
-      const oldId = item.id;
-      remapId(db, oldId, created.id);
-      nowIds.add(created.id);
+      if (same(live.photos, originalMedia.photos)) live.photos = clone(item.photos);
+      if (same(live.banners, originalMedia.banners)) live.banners = clone(item.banners);
+    }
+    const row = cfg.toRow(item);
+    targetIds.add(item.id);
+    const old = before.get(item.id);
+    if (old) {
+      if (!same(cfg.toRow(old), row)) {
+        const saved = await updateConditional(deps, {
+          table: cfg.table, collection: key, id: item.id, row,
+          expectedUpdatedAt: old.updatedAt || null, session,
+        });
+        item.updatedAt = saved.updated_at || item.updatedAt || null;
+        propagateConfirmedToLive(liveDb, key, item, saved);
+      }
+      upsertConfirmed(confirmed, key, item);
     } else {
-      nowIds.add(item.id);
-    }
-  }
-  for (const old of arr(snap[key])) {
-    if (isUuid(old.id) && !nowIds.has(old.id)
-      && !arr(db[key]).some(x => x.id === old.id)) {
-      await deleteRows(cfg.table, `id=eq.${old.id}`, session);
-    }
-  }
-}
-
-export async function syncRealOwner(db, snap) {
-  const session = await ensureSession(COMPANY_SESSION_KEY);
-  if (!session) throw new Error('Sessão expirada. Entre de novo.');
-  const shop = db.shops[0];
-  await resolveItemMedia(session, shop);
-  const beforeShop = snap.shops.find(s => s.id === shop.id);
-  if (!beforeShop || !same(shopToRow(beforeShop), shopToRow(shop))) {
-    await updateChecked('shops', `id=eq.${shop.id}`, shopToRow(shop), session);
-  }
-  // Ordem importa para FK: profissionais/clientes/planos antes de
-  // assinaturas; servicos/produtos/codigos/bloqueios em seguida.
-  for (const key of ['barbers', 'clients', 'clubPlans', 'services',
-    'products', 'promoCodes', 'blocks', 'subscriptions']) {
-    await syncCollection(db, snap, key, session);
-  }
-  // Horarios: upsert por (shop_id, weekday).
-  const beforeHours = new Map(arr(snap.hours).map(h => [h.weekday, h]));
-  for (const h of arr(db.hours)) {
-    const old = beforeHours.get(h.weekday);
-    if (!old || old.open !== h.open || old.close !== h.close) {
-      await rest('hours?on_conflict=shop_id,weekday', {
-        method: 'POST', session,
-        body: [{
-          shop_id: shop.id, weekday: h.weekday,
-          open: h.open, close: h.close,
-        }],
-        prefer: 'resolution=merge-duplicates,return=minimal',
+      const saved = await insertOrVerify(deps, {
+        table: cfg.table, collection: key, id: item.id, row, session,
       });
+      item.updatedAt = saved.updated_at || item.updatedAt || null;
+      if (saved.created_at && !item.createdAt) item.createdAt = saved.created_at;
+      propagateConfirmedToLive(liveDb, key, item, saved);
+      upsertConfirmed(confirmed, key, item);
     }
   }
-  // Agendamento/pedido: dono so muda status (o banco trava o resto).
-  for (const a of arr(db.appointments)) {
-    const old = arr(snap.appointments).find(x => x.id === a.id);
-    if (old && old.status !== a.status && isUuid(a.id)) {
-      await updateChecked('appointments', `id=eq.${a.id}`,
-        { status: a.status }, session);
+  for (const old of arr(base[key])) {
+    if (!targetIds.has(old.id)) {
+      await deleteConditional(deps, {
+        table: cfg.table, collection: key, id: old.id,
+        expectedUpdatedAt: old.updatedAt || null, session,
+      });
+      removeConfirmed(confirmed, key, old.id);
     }
   }
-  for (const o of arr(db.orders)) {
-    const old = arr(snap.orders).find(x => x.id === o.id);
-    if (old && old.status !== o.status && isUuid(o.id)) {
-      await updateChecked('orders', `id=eq.${o.id}`,
-        { status: o.status }, session);
-    }
-  }
-  return snapshotDb(db);
 }
 
-export async function syncRealMaster(db, snap) {
-  const session = await ensureSession(COMPANY_SESSION_KEY);
-  if (!session) throw new Error('Sessão expirada. Entre de novo.');
-  for (const shop of db.shops) {
-    if (!isUuid(shop.id)) continue; // empresa nova real nasce fora daqui
-    const before = snap.shops.find(s => s.id === shop.id);
-    if (before && !same(shopToRow(before, { master: true }),
-      shopToRow(shop, { master: true }))) {
-      await updateChecked('shops', `id=eq.${shop.id}`,
-        shopToRow(shop, { master: true }), session);
+function prepareTargetIds(deps, liveDb, target, base) {
+  for (const key of Object.keys(COLLECTIONS)) {
+    for (const item of arr(target[key])) {
+      if (!isUuid(item.id)) {
+        const oldId = item.id;
+        item.id = deps.randomUUID();
+        remapId(target, oldId, item.id);
+        remapId(liveDb, oldId, item.id);
+      }
     }
   }
-  const known = new Set(arr(snap.auditLog).map(a => a.id));
-  for (const entry of arr(db.auditLog)) {
-    if (known.has(entry.id) || isUuid(entry.id)) continue;
-    const [created] = await insertRows('audit_log', [{
-      actor_id: session.user.id, action: entry.action,
-      shop_id: isUuid(entry.shopId) ? entry.shopId : null,
-      details: entry.details || '',
-    }], session);
-    entry.id = created.id;
+  for (const entry of arr(target.auditLog)) {
+    if (!isUuid(entry.id)
+      && !arr(base.auditLog).some(x => x.id === entry.id)) {
+      const oldId = entry.id;
+      entry.id = deps.randomUUID();
+      const live = arr(liveDb.auditLog).find(x => x.id === oldId);
+      if (live) live.id = entry.id;
+    }
   }
-  return snapshotDb(db);
+}
+
+export function hasPendingSync(db, snap) {
+  if (!snap) return true;
+  const target = snapshotDb(db);
+  const baseShop = arr(snap.shops)[0];
+  const shop = arr(target.shops)[0];
+  if (shop && (!baseShop || !same(shopToRow(baseShop), shopToRow(shop)))) {
+    return true;
+  }
+  for (const key of Object.keys(COLLECTIONS)) {
+    const cfg = COLLECTIONS[key];
+    const before = new Map(arr(snap[key]).map(x => [x.id, x]));
+    if (arr(target[key]).length !== arr(snap[key]).length) return true;
+    for (const item of arr(target[key])) {
+      const old = before.get(item.id);
+      if (!old || !same(cfg.toRow(old), cfg.toRow(item))) return true;
+    }
+  }
+  const beforeHours = new Map(arr(snap.hours).map(h => [h.weekday, h]));
+  for (const h of arr(target.hours)) {
+    const old = beforeHours.get(h.weekday);
+    if (!old || old.open !== h.open || old.close !== h.close) return true;
+  }
+  for (const key of ['appointments', 'orders']) {
+    const before = new Map(arr(snap[key]).map(x => [x.id, x]));
+    for (const item of arr(target[key])) {
+      const old = before.get(item.id);
+      if (old && old.status !== item.status) return true;
+    }
+  }
+  return false;
+}
+
+// Fila persistente da tela: base confirmada + alvo pendente. Guardar
+// so no aparelho do dono, por empresa/usuario; nunca dado de outra
+// empresa. A tela limpa a fila somente apos confirmacao completa.
+export function serializePendingSync({ shopId, userId, base, target }) {
+  return JSON.stringify({
+    version: 1, shopId, userId, queuedAt: new Date().toISOString(),
+    base: clone(base), target: clone(target),
+  });
+}
+
+export function parsePendingSync(raw, { shopId, userId } = {}) {
+  try {
+    const data = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!data || data.version !== 1 || !data.base || !data.target) return null;
+    if (shopId && data.shopId !== shopId) return null;
+    if (userId && data.userId !== userId) return null;
+    return data;
+  } catch { return null; }
+}
+
+// Reaplica a fila sobre a leitura fresca sem apagar item novo que
+// outra tela criou: upsert do alvo, remocao so do que estava na base
+// e foi excluido na fila. updatedAt da base preserva o conflito.
+export function mergePendingSync(db, pending) {
+  if (!pending?.base || !pending?.target) return db;
+  const { base, target } = pending;
+  for (const shop of arr(target.shops)) {
+    const at = db.shops.findIndex(s => s.id === shop.id);
+    if (at >= 0) db.shops[at] = clone(shop);
+    else db.shops.push(clone(shop));
+  }
+  const collections = [...Object.keys(COLLECTIONS),
+    'appointments', 'orders'];
+  for (const key of collections) {
+    const targetIds = new Set(arr(target[key]).map(x => x.id));
+    for (const old of arr(base[key])) {
+      if (!targetIds.has(old.id)) {
+        db[key] = arr(db[key]).filter(x => x.id !== old.id);
+      }
+    }
+    for (const item of arr(target[key])) {
+      const at = arr(db[key]).findIndex(x => x.id === item.id);
+      if (at >= 0) db[key][at] = clone(item);
+      else db[key].push(clone(item));
+    }
+  }
+  if (arr(target.hours).length) db.hours = clone(target.hours);
+  for (const entry of arr(target.auditLog)) {
+    if (!arr(db.auditLog).some(x => x.id === entry.id)) {
+      db.auditLog.push(clone(entry));
+    }
+  }
+  return db;
+}
+
+export async function syncRealOwner(db, snap, depsInput = {}) {
+  const deps = syncDeps(depsInput);
+  const session = depsInput.session
+    || await deps.ensureSession(COMPANY_SESSION_KEY);
+  if (!session) throw new Error('Sessão expirada. Entre de novo.');
+  const base = clone(snap);
+  const target = snapshotDb(db);
+  const confirmed = clone(base);
+  prepareTargetIds(deps, db, target, base);
+  const ctx = { deps, session, liveDb: db, target, confirmed, base };
+  try {
+    const shop = target.shops[0];
+    const originalShop = clone(shop);
+    await resolveItemMedia(deps, session, shop);
+    const liveShop = db.shops.find(s => s.id === shop.id);
+    if (liveShop) {
+      for (const field of ['coverImage', 'logoImage', 'backgroundImage']) {
+        if (liveShop[field] === originalShop[field]) liveShop[field] = shop[field];
+      }
+      if (same(liveShop.banners, originalShop.banners)) {
+        liveShop.banners = clone(shop.banners);
+      }
+    }
+    const beforeShop = arr(base.shops).find(s => s.id === shop.id);
+    if (!beforeShop || !same(shopToRow(beforeShop), shopToRow(shop))) {
+      const saved = await updateConditional(deps, {
+        table: 'shops', collection: 'shops', id: shop.id,
+        row: shopToRow(shop),
+        expectedUpdatedAt: beforeShop?.updatedAt || null, session,
+      });
+      shop.updatedAt = saved.updated_at || shop.updatedAt || null;
+      if (liveShop && saved.updated_at) liveShop.updatedAt = saved.updated_at;
+    }
+    upsertConfirmed(confirmed, 'shops', shop);
+    for (const key of ['barbers', 'clients', 'clubPlans', 'services',
+      'products', 'promoCodes', 'blocks', 'subscriptions']) {
+      await syncCollection(ctx, key);
+    }
+    // Horarios condicionados a versao lida.
+    const beforeHours = new Map(arr(base.hours).map(h => [h.weekday, h]));
+    confirmed.hours = clone(base.hours);
+    for (const h of arr(target.hours)) {
+      const old = beforeHours.get(h.weekday);
+      if (!old || old.open !== h.open || old.close !== h.close) {
+        const row = {
+          shop_id: shop.id, weekday: h.weekday, open: h.open, close: h.close,
+        };
+        let saved;
+        if (old) {
+          const query = `shop_id=eq.${encodeURIComponent(shop.id)}`
+            + `&weekday=eq.${h.weekday}`
+            + (old.updatedAt
+              ? `&updated_at=eq.${encodeURIComponent(old.updatedAt)}` : '');
+          const rows = await deps.updateRows('hours', query, row, session);
+          if (Array.isArray(rows) && rows.length === 1) saved = rows[0];
+          else {
+            const currentRows = await deps.selectRows('hours',
+              `select=*&shop_id=eq.${encodeURIComponent(shop.id)}&weekday=eq.${h.weekday}&limit=1`,
+              session);
+            const current = arr(currentRows)[0];
+            if (!current) throw new SyncConflictError('hours', h.weekday);
+            if (hhmm(current.open) === h.open && hhmm(current.close) === h.close) {
+              saved = current;
+            } else if (old.updatedAt && current.updated_at !== old.updatedAt) {
+              throw new SyncConflictError('hours', h.weekday);
+            } else {
+              throw new Error('O banco não confirmou a gravação. Nada foi salvo, tente de novo.');
+            }
+          }
+        } else {
+          try {
+            const rows = await deps.insertRows('hours', [row], session);
+            saved = arr(rows)[0];
+          } catch (err) {
+            if (!/duplicate|unique/i.test(err?.message || '')) throw err;
+            const currentRows = await deps.selectRows('hours',
+              `select=*&shop_id=eq.${encodeURIComponent(shop.id)}&weekday=eq.${h.weekday}&limit=1`,
+              session);
+            const current = arr(currentRows)[0];
+            if (!current) throw err;
+            const rows = await deps.updateRows('hours',
+              `shop_id=eq.${encodeURIComponent(shop.id)}&weekday=eq.${h.weekday}`
+                + (current.updated_at
+                  ? `&updated_at=eq.${encodeURIComponent(current.updated_at)}` : ''),
+              row, session);
+            saved = arr(rows)[0];
+          }
+        }
+        if (!saved) {
+          throw new Error('O banco não confirmou a gravação. Nada foi salvo, tente de novo.');
+        }
+        h.updatedAt = saved.updated_at || h.updatedAt || null;
+        const liveHour = arr(db.hours).find(x => x.weekday === h.weekday);
+        if (liveHour && saved.updated_at) liveHour.updatedAt = saved.updated_at;
+      }
+      const at = confirmed.hours.findIndex(x => x.weekday === h.weekday);
+      if (at >= 0) confirmed.hours[at] = clone(h);
+      else confirmed.hours.push(clone(h));
+    }
+    for (const key of ['appointments', 'orders']) {
+      for (const item of arr(target[key])) {
+        const old = arr(base[key]).find(x => x.id === item.id);
+        if (old && old.status !== item.status && isUuid(item.id)) {
+          const saved = await updateConditional(deps, {
+            table: key, collection: key, id: item.id,
+            row: { status: item.status },
+            expectedUpdatedAt: old.updatedAt || null, session,
+          });
+          item.updatedAt = saved.updated_at || item.updatedAt || null;
+          propagateConfirmedToLive(db, key, item, saved);
+        }
+        if (old) upsertConfirmed(confirmed, key, item);
+      }
+    }
+    confirmed.auditLog = clone(base.auditLog);
+    return confirmed;
+  } catch (err) {
+    throw attachSyncProgress(err, confirmed, target);
+  }
+}
+
+export async function syncRealMaster(db, snap, depsInput = {}) {
+  const deps = syncDeps(depsInput);
+  const session = depsInput.session
+    || await deps.ensureSession(COMPANY_SESSION_KEY);
+  if (!session) throw new Error('Sessão expirada. Entre de novo.');
+  const base = clone(snap);
+  const target = snapshotDb(db);
+  const confirmed = clone(base);
+  prepareTargetIds(deps, db, target, base);
+  try {
+    for (const shop of target.shops) {
+      if (!isUuid(shop.id)) continue;
+      const before = arr(base.shops).find(s => s.id === shop.id);
+      if (before && !same(shopToRow(before, { master: true }),
+        shopToRow(shop, { master: true }))) {
+        const saved = await updateConditional(deps, {
+          table: 'shops', collection: 'shops', id: shop.id,
+          row: shopToRow(shop, { master: true }),
+          expectedUpdatedAt: before.updatedAt || null, session,
+        });
+        shop.updatedAt = saved.updated_at || shop.updatedAt || null;
+        propagateConfirmedToLive(db, 'shops', shop, saved);
+      }
+      if (before) upsertConfirmed(confirmed, 'shops', shop);
+    }
+    const known = new Set(arr(base.auditLog).map(a => a.id));
+    confirmed.auditLog = clone(base.auditLog);
+    for (const entry of arr(target.auditLog)) {
+      if (known.has(entry.id)) continue;
+      const saved = await insertOrVerify(deps, {
+        table: 'audit_log', collection: 'auditLog', id: entry.id,
+        row: {
+          actor_id: session.user.id, action: entry.action,
+          shop_id: isUuid(entry.shopId) ? entry.shopId : null,
+          details: entry.details || '',
+        },
+        session,
+      });
+      entry.createdAt = saved.created_at || entry.createdAt;
+      entry.at = entry.createdAt;
+      upsertConfirmed(confirmed, 'auditLog', entry);
+    }
+    return confirmed;
+  } catch (err) {
+    throw attachSyncProgress(err, confirmed, target);
+  }
 }
 
 // ---------- Cliente final real (vitrine) ----------
@@ -825,11 +1500,11 @@ export async function realCreateOrder({ shopId, items, promoCode, customerName, 
   return id;
 }
 
-export async function realMyAppointments(shopId) {
+export async function realMyAppointments(shopId, { offset = 0, limit = 60 } = {}) {
   const me = await realCustomer();
   if (!me) return [];
   const rows = await selectRows('appointments',
-    `select=*&shop_id=eq.${shopId}&customer_user_id=eq.${me.session.user.id}&order=date.asc,time.asc`,
+    `select=*&shop_id=eq.${shopId}&customer_user_id=eq.${me.session.user.id}&order=date.desc,time.desc,id.desc&limit=${Math.min(200, Math.max(1, limit))}&offset=${Math.max(0, offset)}`,
     me.session);
   if (!rows.length) return [];
   const products = await selectRows('appointment_products',
@@ -838,20 +1513,20 @@ export async function realMyAppointments(shopId) {
     r, products.filter(p => p.appointment_id === r.id)));
 }
 
-export async function realMyOrders(shopId) {
+export async function realMyOrders(shopId, { offset = 0, limit = 60 } = {}) {
   const me = await realCustomer();
   if (!me) return [];
   const rows = await selectRows('orders',
-    `select=*&shop_id=eq.${shopId}&customer_user_id=eq.${me.session.user.id}&order=created_at.desc`,
+    `select=*&shop_id=eq.${shopId}&customer_user_id=eq.${me.session.user.id}&order=created_at.desc,id.desc&limit=${Math.min(200, Math.max(1, limit))}&offset=${Math.max(0, offset)}`,
     me.session);
   return rows.map(orderFromRow);
 }
 
-export async function realMyPromoUses(shopId) {
+export async function realMyPromoUses(shopId, { offset = 0, limit = 60 } = {}) {
   const me = await realCustomer();
   if (!me) return [];
   const rows = await selectRows('promo_uses',
-    `select=*&shop_id=eq.${shopId}&customer_user_id=eq.${me.session.user.id}&order=created_at.desc`,
+    `select=*&shop_id=eq.${shopId}&customer_user_id=eq.${me.session.user.id}&order=created_at.desc,id.desc&limit=${Math.min(200, Math.max(1, limit))}&offset=${Math.max(0, offset)}`,
     me.session);
   return rows.map(promoUseFromRow);
 }

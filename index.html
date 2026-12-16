@@ -5,16 +5,30 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora — Entrar</title>
 <meta name="description" content="Kora: agenda, vitrine e painel da sua empresa num lugar só. Entre com o e-mail e a senha da sua empresa.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kora">
+<meta property="og:title" content="Kora Agenda">
+<meta property="og:description" content="Sua agenda, sua vitrine, seu negócio.">
+<meta property="og:url" content="https://koraagenda.com.br/">
+<meta property="og:image" content="https://koraagenda.com.br/assets/brand/og-kora.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://koraagenda.com.br/assets/brand/og-kora.jpg">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
 <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
 <link rel="preload" as="script" fetchpriority="high" href="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit">
-<link rel="stylesheet" href="css/style.css?v=20261215t">
+<link rel="icon" href="assets/brand/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="stylesheet" href="css/style.css?v=20261215w">
 </head>
 <body>
 <main class="split">
   <section class="split-brand" aria-label="Kora">
     <div class="split-brand-inner">
-      <div class="brand">Kora</div>
+      <img class="kora-logo kora-logo-entry" src="assets/brand/logo-kora.webp" width="708" height="264" alt="Kora Agenda" fetchpriority="high">
       <h1>Sua agenda, sua vitrine, seu negócio.</h1>
       <p>O cliente agenda pelo link da sua vitrine e você acompanha tudo
         no painel do dono, de qualquer lugar.</p>
@@ -23,6 +37,7 @@
         <li><span class="step-num">2</span> Edite sua vitrine</li>
         <li><span class="step-num">3</span> Receba agendamentos</li>
       </ol>
+      <img class="kora-mascot kora-mascot-entry" src="assets/brand/mascot-main.webp" width="506" height="572" alt="" aria-hidden="true" loading="lazy" decoding="async">
     </div>
   </section>
 
@@ -134,17 +149,17 @@ window.__koraBootTimer = setTimeout(function () {
 }, 7000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261215t';
-import { loadDb, saveDb } from './js/store.js?v=20261215t';
+import { login } from './js/core.js?v=20261215w';
+import { loadDb, saveDb } from './js/store.js?v=20261215w';
 import {
   realCompanyLogin, loadRealOwner, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261215t';
+} from './js/real.js?v=20261215w';
 import {
   isDemoEmail, requestPasswordReset, parseRecoveryReturn,
   resolveRecoverySession, completePasswordRecovery,
-} from './js/supabase.js?v=20261215t';
-import { mountCaptcha } from './js/captcha.js?v=20261215t';
-import { applyCleanUrl } from './js/routes.js?v=20261215t';
+} from './js/supabase.js?v=20261215w';
+import { mountCaptcha } from './js/captcha.js?v=20261215w';
+import { applyCleanUrl } from './js/routes.js?v=20261215w';
 applyCleanUrl('');
 
 const $ = id => document.getElementById(id);

@@ -27,7 +27,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216j">
+<link rel="stylesheet" href="css/style.css?v=20261216k">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -93,17 +93,18 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, closedPriceCents, formatCpf,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261216j';
-import { loadDb, saveDb } from './js/store.js?v=20261216j';
+} from './js/core.js?v=20261216k';
+import { loadDb, saveDb } from './js/store.js?v=20261216k';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
-} from './js/real.js?v=20261216j';
-import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261216j';
-import { mountCaptcha } from './js/captcha.js?v=20261216j';
-import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216j';
+  loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
+} from './js/real.js?v=20261216k';
+import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261216k';
+import { mountCaptcha } from './js/captcha.js?v=20261216k';
+import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216k';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -909,11 +910,19 @@ if (pub.mode === 'catalogo') {
   let cart = [];
   try { cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch { cart = []; }
   if (!Array.isArray(cart)) cart = [];
+  if (realMode) {
+    try {
+      await loadRealPublicProductsByIds(db, pub.id,
+        cart.map(i => i?.productId));
+      pub = publicShopBySlug(db, slug);
+    } catch { /* carrinho segue com a primeira pagina */ }
+  }
   cart = cart.filter(i => i && typeof i === 'object'
     && pub.products.some(p => p.id === i.productId && p.available))
     .map(i => ({ productId: i.productId, size: typeof i.size === 'string' ? i.size : '',
       qty: Math.min(10, Math.max(1, Math.round(Number(i.qty)) || 1)) }));
   let activeCategory = '';
+  let productSearch = '';
   const categories = [...new Set(pub.products.map(p => p.category).filter(Boolean))];
 
   const saveCart = () => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch {} };
@@ -1121,7 +1130,11 @@ if (pub.mode === 'catalogo') {
 
   function renderProducts() {
     if (!$('productGrid')) return;
-    const list = pub.products.filter(p => !activeCategory || p.category === activeCategory);
+    const term = productSearch.trim().toLowerCase();
+    const list = pub.products.filter(p =>
+      (!activeCategory || p.category === activeCategory)
+      && (!term || [p.name, p.category, p.description]
+        .join(' ').toLowerCase().includes(term)));
     $('productGrid').innerHTML = list.length ? list.map(productCard).join('')
       : '<div class="empty"><strong>Nenhum produto nesta categoria</strong>Veja o catálogo completo.</div>';
     $('productGrid').querySelectorAll('[data-add]').forEach(el => el.onclick = e => {
@@ -1142,6 +1155,31 @@ if (pub.mode === 'catalogo') {
       addToCart(productId, product.sizes[0] || '', 1);
       flashAdded(el, CART_ICON);
     });
+    const moreArea = $('catalogMore');
+    if (moreArea && realMode) {
+      const meta = pageMeta(db, pub.id, 'products');
+      moreArea.innerHTML = meta.hasMore
+        ? `<div class="row"><span><small>${meta.loaded} produto(s) carregado(s). Há mais no catálogo.</small></span>`
+          + '<button type="button" class="ghost" id="catalogLoadMore">Carregar mais produtos</button></div>'
+          + '<div class="msg" id="catalogMoreMsg" role="status"></div>'
+        : (meta.loaded ? `<p class="sub">${meta.loaded} produto(s) carregado(s).</p>` : '');
+      const moreBtn = $('catalogLoadMore');
+      if (moreBtn) moreBtn.onclick = () => runOnce(moreBtn, async () => {
+        moreBtn.textContent = 'Carregando...';
+        try {
+          await loadMoreRealCollection(db, 'products', pub.id, {}, { public: true });
+          pub = publicShopBySlug(db, slug);
+          renderProducts();
+        } catch (err) {
+          moreBtn.textContent = 'Carregar mais produtos';
+          const msg = $('catalogMoreMsg');
+          if (msg) {
+            msg.textContent = `Não consegui carregar mais: ${friendlyError(err)}`;
+            msg.className = 'msg err';
+          }
+        }
+      });
+    }
     $('productGrid').querySelectorAll('[data-detail]').forEach(el => el.onclick = e => {
       // Tocar no produto abre o detalhe, onde fica a escolha de
       // tamanho; o botao de adicionar faz o papel dele sem abrir.
@@ -1403,7 +1441,11 @@ if (pub.mode === 'catalogo') {
         <button type="button" data-cat="" class="sel" aria-pressed="true">Todos</button>
         ${categories.map(c => `<button type="button" data-cat="${escapeHtml(c)}" aria-pressed="false">${escapeHtml(c)}</button>`).join('')}
       </div>` : ''}
+      ${realMode ? `<div class="row"><input id="catalogSearch" type="search"
+        placeholder="Buscar produto..." aria-label="Buscar produto">
+        <button type="button" class="ghost" id="catalogSearchBtn">Buscar</button></div>` : ''}
       <div class="product-grid" id="productGrid"></div>
+      <div id="catalogMore"></div>
     </section>
     <section class="site-section" id="carrinho" aria-label="Carrinho">
       <div class="card">
@@ -1457,6 +1499,15 @@ if (pub.mode === 'catalogo') {
       x.classList.toggle('sel', selected);
       x.setAttribute('aria-pressed', String(selected));
     });
+    renderProducts();
+  });
+  const catalogSearchBtn = $('catalogSearchBtn');
+  if (catalogSearchBtn) catalogSearchBtn.onclick = () => runOnce(catalogSearchBtn, async () => {
+    productSearch = $('catalogSearch').value.trim();
+    activeCategory = '';
+    await loadMoreRealCollection(db, 'products', pub.id,
+      { search: productSearch }, { public: true });
+    pub = publicShopBySlug(db, slug);
     renderProducts();
   });
   bindThemeToggle();

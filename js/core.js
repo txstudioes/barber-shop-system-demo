@@ -2602,7 +2602,10 @@ export function buildSeo(pub, pageUrl = '') {
   const image = httpsImage(pub.coverImage) || httpsImage(pub.logoImage)
     || httpsImage((pub.banners || [])[0]?.image)
     || httpsImage(products.find(p => p.available && httpsImage(p.photoUrl))?.photoUrl)
-    || httpsImage(products.find(p => httpsImage(p.photoUrl))?.photoUrl);
+    || httpsImage(products.find(p => httpsImage(p.photoUrl))?.photoUrl)
+    // Sem foto da empresa, compartilhamento nao fica em branco: usa a
+    // imagem oficial da Kora (1200x630), nunca foto inventada da loja.
+    || 'https://koraagenda.com.br/assets/brand/og-kora.jpg';
   const schemaType = SCHEMA_TYPE_BY_SEGMENT.find(([re]) => re.test(pub.segment || ''))?.[1] || 'LocalBusiness';
   const businessId = canonical ? `${canonical}#business` : undefined;
   // Cidade "Natal/RN" vira localidade + UF; sem UF, so localidade.
@@ -2622,7 +2625,8 @@ export function buildSeo(pub, pageUrl = '') {
     '@type': 'Offer',
     url: canonical ? `${canonical}#produtos` : undefined,
     price: Number.isFinite(p.priceCents) ? (p.priceCents / 100).toFixed(2) : undefined,
-    priceCurrency: 'BRL',
+    // Sem preco fechado, sem moeda solta no schema (oferta invalida).
+    priceCurrency: Number.isFinite(p.priceCents) ? 'BRL' : undefined,
     availability: p.available
       ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
     seller: businessId ? { '@id': businessId } : undefined,
@@ -2631,7 +2635,9 @@ export function buildSeo(pub, pageUrl = '') {
       name: p.name,
       description: String(p.description || '').replace(/\s+/g, ' ').trim().slice(0, 300) || undefined,
       category: p.category || undefined,
-      image: [...new Set([p.photoUrl, ...(p.photos || [])].map(httpsImage).filter(Boolean))].slice(0, 5),
+      image: [...new Set([p.photoUrl, ...(p.photos || [])].map(httpsImage).filter(Boolean))].slice(0, 5).length
+        ? [...new Set([p.photoUrl, ...(p.photos || [])].map(httpsImage).filter(Boolean))].slice(0, 5)
+        : undefined,
       brand: { '@type': 'Brand', name: pub.name },
     },
   }));
@@ -2659,7 +2665,7 @@ export function buildSeo(pub, pageUrl = '') {
     '@type': schemaType,
     '@id': businessId,
     name: pub.name,
-    description: baseDesc,
+    description: baseDesc.slice(0, 300),
     url: canonical || undefined,
     image: image || undefined,
     logo: httpsImage(pub.logoImage) || undefined,

@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261215w">
+<link rel="stylesheet" href="css/style.css?v=20261215aa">
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
   .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
@@ -30,7 +30,7 @@
     <div class="card login-card" id="loginCard">
       <div class="master-login-brand">
         <img class="kora-logo kora-logo-master" src="assets/brand/logo-kora.webp" width="708" height="264" alt="Kora Agenda" fetchpriority="high">
-        <img class="kora-mascot kora-mascot-master" src="assets/brand/mascot-happy.webp" width="408" height="344" alt="" aria-hidden="true" loading="lazy" decoding="async">
+        <img class="kora-mascot kora-mascot-master kora-mascot-lying" src="assets/brand/mascot-lying.webp?v=20261215aa" width="760" height="422" alt="" aria-hidden="true" loading="lazy" decoding="async">
       </div>
       <h1 style="margin-top:14px">Kora Master</h1>
       <p class="sub">Painel do CEO da Kora. Acesso interno, só do dono da Kora.
@@ -73,6 +73,7 @@
 <div id="panel" class="app hidden">
   <aside class="sidebar">
     <div class="brand-row"><img class="kora-logo kora-logo-sidebar" src="assets/brand/logo-kora.webp" width="708" height="264" alt="Kora Agenda"></div>
+    <img class="kora-mascot kora-mascot-sticker kora-mascot-sidebar kora-mascot-lying" src="assets/brand/mascot-lying.webp?v=20261215aa" width="760" height="422" alt="" aria-hidden="true" loading="lazy" decoding="async">
     <div class="shop-chip">
       <span class="avatar">CEO</span>
       <span><span class="shop-name">Painel do CEO</span><br>
@@ -256,19 +257,19 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261215w';
-import { loadDb, saveDb } from './js/store.js?v=20261215w';
+} from './js/core.js?v=20261215aa';
+import { loadDb, saveDb } from './js/store.js?v=20261215aa';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261215w';
-import { mountCaptcha } from './js/captcha.js?v=20261215w';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261215w';
+} from './js/real.js?v=20261215aa';
+import { mountCaptcha } from './js/captcha.js?v=20261215aa';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261215aa';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261215w';
-import { applyCleanUrl } from './js/routes.js?v=20261215w';
+} from './js/supabase.js?v=20261215aa';
+import { applyCleanUrl } from './js/routes.js?v=20261215aa';
 // Link de recuperacao que cair no Master vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth.
 if (parseRecoveryReturn(location.search, location.hash)) {

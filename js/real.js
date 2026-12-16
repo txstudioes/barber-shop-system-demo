@@ -12,7 +12,7 @@ import {
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
   deleteRows, rpc, uploadMedia, isUuid, friendlyError, updatePassword,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
-} from './supabase.js?v=20261215s';
+} from './supabase.js?v=20261215t';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -47,6 +47,10 @@ export function shopFromRow(row, { publicView = false } = {}) {
     sameFont: row.same_font !== false,
     coverImage: str(row.cover_url),
     logoImage: str(row.logo_url),
+    backgroundImage: str(row.background_url),
+    backgroundEnabled: row.background_enabled === true,
+    backgroundIntensity: Number.isFinite(Number(row.background_intensity))
+      ? Math.min(100, Math.max(0, Math.round(Number(row.background_intensity)))) : 35,
     carouselEnabled: row.carousel_enabled === true,
     carouselPosition: row.carousel_position || 'topo',
     banners: arr(row.banners),
@@ -204,6 +208,10 @@ export function shopToRow(shop, { master = false } = {}) {
     body_font: shop.sameFont ? (shop.headingFont || 'kora') : (shop.bodyFont || 'kora'),
     same_font: shop.sameFont !== false,
     cover_url: shop.coverImage || '', logo_url: shop.logoImage || '',
+    background_url: shop.backgroundImage || '',
+    background_enabled: shop.backgroundEnabled === true,
+    background_intensity: Number.isFinite(Number(shop.backgroundIntensity))
+      ? Math.min(100, Math.max(0, Math.round(Number(shop.backgroundIntensity)))) : 35,
     carousel_enabled: shop.carouselEnabled === true,
     carousel_position: shop.carouselPosition || 'topo',
     banners: arr(shop.banners), units: arr(shop.units),
@@ -510,6 +518,9 @@ async function resolveItemMedia(session, item) {
   }
   if (item.logoImage !== undefined) {
     item.logoImage = await resolveMedia(session, shopId || item.id, item.logoImage);
+  }
+  if (item.backgroundImage !== undefined) {
+    item.backgroundImage = await resolveMedia(session, shopId || item.id, item.backgroundImage);
   }
   if (Array.isArray(item.banners)) {
     for (const b of item.banners) {

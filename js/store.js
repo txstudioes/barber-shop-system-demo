@@ -13,7 +13,8 @@ import {
   MARCOS_DEMO_EMAIL, MARCOS_DEMO_PASSWORD, marcosBarbeariaShop,
   MARCOS_SERVICES, MARCOS_HOURS, MARCOS_BRAND_COLOR,
   VISIBILITY_KEYS, defaultVisibility, visibilityOf,
-} from './core.js?v=20261215s';
+  DEFAULT_BACKGROUND_INTENSITY, normalizeBackgroundIntensity, isSafeImage,
+} from './core.js?v=20261215t';
 
 const KEY = 'kora-demo-v2';
 
@@ -46,7 +47,7 @@ function sanitizeDb(db) {
     s.name = str(s.name, 'Empresa') || 'Empresa';
     if (typeof s.slug !== 'string' || !/^[a-z0-9-]+$/.test(s.slug)) delete s.slug;
     for (const fld of ['segment', 'city', 'description', 'promoTitle',
-      'promoText', 'instagram', 'coverImage', 'logoImage', 'heroTitle',
+      'promoText', 'instagram', 'coverImage', 'logoImage', 'backgroundImage', 'heroTitle',
       'customTextTitle', 'customText',
       'whatsapp']) s[fld] = str(s[fld]);
     // Interruptores de visibilidade (15/12/2026): so chave conhecida com
@@ -67,6 +68,9 @@ function sanitizeDb(db) {
       ? s.benefits.filter(isObj).map(b => ({ title: str(b.title), text: str(b.text) }))
       : undefined;
     s.banners = Array.isArray(s.banners) ? sanitizeBanners(s.banners, { lenient: true }) : undefined;
+    s.backgroundImage = isSafeImage(s.backgroundImage) ? s.backgroundImage : '';
+    if (typeof s.backgroundEnabled !== 'boolean') delete s.backgroundEnabled;
+    s.backgroundIntensity = normalizeBackgroundIntensity(s.backgroundIntensity);
     s.brandColor = normalizeBrandColor(s.brandColor) || undefined;
     s.headingFont = normalizeFontId(s.headingFont) || undefined;
     s.bodyFont = normalizeFontId(s.bodyFont) || undefined;
@@ -243,7 +247,7 @@ export async function migrateDb(db) {
     }
     // Remodelacao 14/12/2026: campos da vitrine editavel pelo dono.
     // Empresa antiga ganha padrao vazio, sem apagar o que ja existia.
-    for (const f of ['segment', 'city', 'description', 'promoTitle', 'promoText', 'instagram', 'coverImage', 'logoImage', 'heroTitle']) {
+    for (const f of ['segment', 'city', 'description', 'promoTitle', 'promoText', 'instagram', 'coverImage', 'logoImage', 'backgroundImage', 'heroTitle']) {
       if (shop[f] === undefined) shop[f] = '';
     }
     if (!Array.isArray(shop.units)) shop.units = [];
@@ -289,6 +293,12 @@ export async function migrateDb(db) {
     // ligado como hoje (carrossel segue o liga/desliga que ja tinha) e o
     // campo de texto livre vazio. Interruptor ja escolhido pelo dono
     // nunca e sobrescrito; chave que falta entra ligada.
+    // Imagem de fundo (15/12/2026): empresa antiga nasce desligada e
+    // sem imagem, sem mudar o tema branco/preto de sempre. Escolha ja
+    // feita pelo dono nunca e sobrescrita.
+    if (typeof shop.backgroundImage !== 'string') shop.backgroundImage = '';
+    if (typeof shop.backgroundEnabled !== 'boolean') shop.backgroundEnabled = false;
+    shop.backgroundIntensity = normalizeBackgroundIntensity(shop.backgroundIntensity);
     shop.visibility = visibilityOf(shop);
     if (typeof shop.customTextTitle !== 'string') shop.customTextTitle = '';
     if (typeof shop.customText !== 'string') shop.customText = '';
@@ -323,7 +333,7 @@ export async function migrateDb(db) {
     shopRA = {
       id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)',
       slug: 'barbearia-ra', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerRA.id,
-      segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
+      segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', backgroundImage: '', backgroundEnabled: false, backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY, brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
       description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
       promoTitle: '', promoText: '', heroTitle: '',
       customTextTitle: '', customText: '', visibility: defaultVisibility(false),

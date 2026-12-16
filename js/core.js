@@ -123,6 +123,37 @@ export function brandColorOf(shop) {
   return normalizeBrandColor(shop?.brandColor) || DEFAULT_BRAND_COLOR;
 }
 
+// ---------- Imagem de fundo da vitrine (15/12/2026) ----------
+// Opcao universal de TODAS as empresas, alem do tema claro branco /
+// escuro preto escolhido pelo visitante. Desligada por padrao: empresa
+// antiga continua exatamente como estava. Ligada, a imagem fica atras
+// da pagina inteira e uma camada branca (tema claro) ou preta (tema
+// escuro) entra por cima dela para o texto continuar legivel. A
+// intensidade escolhida pelo dono controla quanto da imagem aparece,
+// mas a camada nunca some de vez (minimo de 55%), para foto clara ou
+// muito detalhada nao quebrar a leitura em nenhum dos temas.
+export const DEFAULT_BACKGROUND_INTENSITY = 35;
+export function normalizeBackgroundIntensity(value, fallback = DEFAULT_BACKGROUND_INTENSITY) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(100, Math.max(0, Math.round(n)));
+}
+export function backgroundOverlayOpacity(intensity) {
+  const n = normalizeBackgroundIntensity(intensity);
+  return Number((0.92 - 0.37 * (n / 100)).toFixed(3));
+}
+export function backgroundOf(shop) {
+  const rawImage = typeof shop?.backgroundImage === 'string'
+    ? shop.backgroundImage.trim() : '';
+  // isSafeImage e declarada abaixo neste modulo (function hoisting).
+  const backgroundImage = rawImage && isSafeImage(rawImage) ? rawImage : '';
+  return {
+    backgroundImage,
+    backgroundEnabled: shop?.backgroundEnabled === true && Boolean(backgroundImage),
+    backgroundIntensity: normalizeBackgroundIntensity(shop?.backgroundIntensity),
+  };
+}
+
 // ---------- Fontes da vitrine da empresa (14/12/2026) ----------
 // A dona/dono escolhe separadamente a fonte dos TITULOS e a dos TEXTOS
 // na aba Vitrine, ou marca "usar a mesma fonte em tudo" e as duas andam
@@ -411,7 +442,8 @@ export function bhrisaShop(ownerId) {
     coverImage: 'https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/hero.webp',
     carouselEnabled: false, carouselPosition: 'topo',
     banners: BHRISA_BANNERS.map(b => ({ ...b })),
-    logoImage: '',
+    logoImage: '', backgroundImage: '', backgroundEnabled: false,
+    backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY,
     description: 'Peças escolhidas com carinho para você se sentir mais confiante, do look fresquinho de verão à produção da noite.',
     promoTitle: '', promoText: '', heroTitle: 'Bem-vinda à BHRISA',
     customTextTitle: '', customText: '', visibility: defaultVisibility(false),
@@ -456,7 +488,8 @@ export function txStudioShop(ownerId) {
     ownerId,
     segment: 'Criação de sites', city: 'Espírito Santo', instagram: 'lctx_santos',
     coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [],
-    logoImage: '',
+    logoImage: '', backgroundImage: '', backgroundEnabled: false,
+    backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY,
     description: 'Sites para pequenos negócios no Espírito Santo: vitrine, agendamento ou pedido online e painel do dono para você mudar tudo sozinho.',
     promoTitle: '', promoText: '', heroTitle: 'Sites para pequenos negócios',
     customTextTitle: '', customText: '', visibility: defaultVisibility(false),
@@ -511,7 +544,8 @@ export function marcosBarbeariaShop(ownerId) {
     ownerId,
     segment: 'Barbearia', city: 'Serra/ES', instagram: 'marcos_vinicius917',
     coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [],
-    logoImage: '',
+    logoImage: '', backgroundImage: '', backgroundEnabled: false,
+    backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY,
     description: 'Barbearia do Marcos Vinícius, o Pitu, em Maringá, Serra/ES. Cabelo, barba e sobrancelha, feito com calma e capricho. Página de teste na Kora: os horários aqui são de demonstração, confirme preço e horário no WhatsApp.',
     promoTitle: '', promoText: '', heroTitle: 'Cabelo, barba e sobrancelha',
     customTextTitle: '', customText: '', visibility: defaultVisibility(false),
@@ -577,7 +611,7 @@ export async function seedDemo() {
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = {
     id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerA.id,
-    segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
+    segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', backgroundImage: '', backgroundEnabled: false, backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY, brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Barbearia de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
     customTextTitle: '', customText: '', visibility: defaultVisibility(false),
@@ -586,7 +620,7 @@ export async function seedDemo() {
   };
   const shopB = {
     id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerB.id,
-    segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
+    segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', backgroundImage: '', backgroundEnabled: false, backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY, brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Salão de beleza de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
     customTextTitle: '', customText: '', visibility: defaultVisibility(false),
@@ -595,7 +629,7 @@ export async function seedDemo() {
   };
   const shopRA = {
     id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerRA.id,
-    segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
+    segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', backgroundImage: '', backgroundEnabled: false, backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY, brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
     promoTitle: '', promoText: '', heroTitle: '',
     customTextTitle: '', customText: '', visibility: defaultVisibility(false),
@@ -1723,6 +1757,7 @@ export function vitrineOf(shop) {
     carouselPosition: normalizeCarouselPosition(shop.carouselPosition) || 'topo',
     banners: sanitizeBanners(shop.banners, { lenient: true }),
     logoImage: shop.logoImage || '',
+    ...backgroundOf(shop),
     units: Array.isArray(shop.units)
       ? shop.units.map(u => ({ name: u?.name || '', address: u?.address || '' }))
       : [],
@@ -1861,6 +1896,7 @@ export function adminUpdateShop(db, token, fields = {}) {
   const { name, slug, whatsapp, instagram, coverImage, logoImage, units, benefits, mode, brandColor,
     headingFont, bodyFont, sameFont,
     carouselEnabled, carouselPosition, banners,
+    backgroundImage, backgroundEnabled, backgroundIntensity,
     visibility, customTextTitle, customText } = fields;
   // Auditoria 15/12/2026 (M5): valida TUDO antes de aplicar qualquer
   // campo. Erro em qualquer campo recusa a escrita inteira, sem gravar
@@ -1905,6 +1941,19 @@ export function adminUpdateShop(db, token, fields = {}) {
   if (logoImage !== undefined) {
     if (!isSafeImage(logoImage)) throw new Error('IMAGEM_INVALIDA');
     clean.logoImage = String(logoImage).trim();
+  }
+  if (backgroundImage !== undefined) {
+    if (!isSafeImage(backgroundImage)) throw new Error('IMAGEM_INVALIDA');
+    clean.backgroundImage = String(backgroundImage).trim();
+  }
+  if (backgroundEnabled !== undefined) {
+    if (typeof backgroundEnabled !== 'boolean') throw new Error('FUNDO_INVALIDO');
+    clean.backgroundEnabled = backgroundEnabled;
+  }
+  if (backgroundIntensity !== undefined) {
+    const n = Number(backgroundIntensity);
+    if (!Number.isFinite(n) || n < 0 || n > 100) throw new Error('FUNDO_INVALIDO');
+    clean.backgroundIntensity = Math.round(n);
   }
   if (brandColor !== undefined) {
     // Vazio volta ao roxo Kora; cor invalida e recusada, nunca gravada.
@@ -2305,7 +2354,7 @@ export async function masterCreateShop(db, token, {
     active: subscription.status === 'permanente' || !['bloqueada', 'cancelada'].includes(subscription.status),
     mode, subscription, ownerId: owner.id, createdAt: new Date().toISOString(),
     segment: String(segment).trim().slice(0, 60), city: String(city).trim().slice(0, 80),
-    instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
+    instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', backgroundImage: '', backgroundEnabled: false, backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY, brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: '', promoTitle: '', promoText: '', heroTitle: '',
     customTextTitle: '', customText: '', visibility: defaultVisibility(false),
     benefits: DEMO_BENEFITS.map(b => ({ ...b })), units: [],
@@ -2420,6 +2469,11 @@ export function publicShop(db, shopId) {
     instagram: vis.contact ? vitrine.instagram : '',
     coverImage: vis.cover ? vitrine.coverImage : '',
     logoImage: vis.logo ? vitrine.logoImage : '',
+    // Fundo desligado nao expoe a imagem ao publico; ela continua
+    // guardada no painel para religar quando o dono quiser.
+    backgroundImage: vitrine.backgroundEnabled ? vitrine.backgroundImage : '',
+    backgroundEnabled: vitrine.backgroundEnabled,
+    backgroundIntensity: vitrine.backgroundIntensity,
     units: vis.units ? vitrine.units : [],
     // Carrossel desligado (padrao): a vitrine publica nem recebe os
     // banners, mostra a capa unica de sempre. Ligado sem banner, idem.

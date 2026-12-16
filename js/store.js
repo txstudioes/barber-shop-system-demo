@@ -14,7 +14,7 @@ import {
   MARCOS_SERVICES, MARCOS_HOURS, MARCOS_BRAND_COLOR,
   VISIBILITY_KEYS, defaultVisibility, visibilityOf,
   DEFAULT_BACKGROUND_INTENSITY, normalizeBackgroundIntensity, isSafeImage,
-} from './core.js?v=20261215w';
+} from './core.js?v=20261215aa';
 
 const KEY = 'kora-demo-v2';
 

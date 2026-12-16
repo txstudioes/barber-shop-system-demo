@@ -335,7 +335,7 @@ function validateSubscriptionFields({ status, plan, trialEndsAt, dueAt, monthlyC
 export const VISIBILITY_KEYS = [
   'cover', 'logo', 'identity', 'promo', 'benefits', 'carousel',
   'catalog', 'services', 'booking', 'professionals', 'club',
-  'units', 'contact', 'customText', 'unavailable',
+  'units', 'contact', 'customText', 'unavailable', 'mascot',
 ];
 export function defaultVisibility(carouselEnabled = false) {
   const vis = {};

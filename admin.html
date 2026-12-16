@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216e">
+<link rel="stylesheet" href="css/style.css?v=20261216h">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -149,17 +149,19 @@ import {
   backgroundOverlayOpacity, normalizeBackgroundIntensity, isSafeImage,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261216e';
-import { loadDb, saveDb } from './js/store.js?v=20261216e';
+  adminAccountCustomers, adminRevealCustomerCpf,
+} from './js/core.js?v=20261216h';
+import { loadDb, saveDb } from './js/store.js?v=20261216h';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
-} from './js/real.js?v=20261216e';
-import { mountCaptcha } from './js/captcha.js?v=20261216e';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261216e';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216e';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216e';
-import { applyCleanUrl } from './js/routes.js?v=20261216e';
+  realRevealCustomerCpf,
+} from './js/real.js?v=20261216h';
+import { mountCaptcha } from './js/captcha.js?v=20261216h';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261216h';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216h';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216h';
+import { applyCleanUrl } from './js/routes.js?v=20261216h';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);
@@ -225,7 +227,7 @@ const AREAS = {
   orders: ['Pedidos', 'Pedidos recebidos e status de entrega'],
   barbers: ['Profissionais', 'Quem atende na sua empresa'],
   club: ['Clube/Assinatura', 'Planos e assinantes'],
-  clients: ['Clientes', 'Nome e telefone de quem agenda'],
+  clients: ['Clientes', 'Nome, e-mail e telefone de quem tem conta e de quem você cadastrou'],
   hours: ['Horários', 'Funcionamento da empresa'],
   link: ['Link do cliente', 'O endereço da sua vitrine'],
   account: ['Configurações', 'Sua conta: e-mail, loja e senha'],
@@ -1889,6 +1891,7 @@ function renderOrders(body) {
             <small>${dateTime(o.createdAt)}
               ${o.customerName ? ` · ${escapeHtml(o.customerName)}` : ' · cliente sem cadastro'}
               ${o.customerPhone ? ` · ${escapeHtml(o.customerPhone)}` : ''}
+              ${o.customerCpfMasked ? ` · CPF ${escapeHtml(o.customerCpfMasked)} (conferir na retirada)` : ''}
               ${o.promoCode ? ` · código ${escapeHtml(o.promoCode)}` : ''}</small></span>
           <span><span class="demo-pill">${escapeHtml(o.statusLabel)}</span>
           <span class="payment-status">${escapeHtml(paymentStatusLabel(o.paymentStatus || 'pendente'))}</span></span>
@@ -2049,13 +2052,83 @@ function render() {
     }
 
     if (currentTab === 'clients') {
-      renderCrud(body, 'clients', 'Clientes',
+      // Clientes com conta: quem ja agendou/pediu nesta empresa, com
+      // nome, e-mail e telefone. Cadastro manual continua abaixo.
+      const accountAll = adminAccountCustomers(db, token);
+      const account = clientFilter
+        ? accountAll.filter(c => c.name.toLowerCase().includes(clientFilter)
+            || String(c.email || '').toLowerCase().includes(clientFilter)
+            || String(c.phone || '').includes(clientFilter))
+        : accountAll;
+      const fmtDate = iso => iso
+        ? new Date(iso).toLocaleDateString('pt-BR') : '';
+      body.innerHTML = `<section class="card" style="margin-bottom:20px">
+        <div class="section-head"><h2>Clientes com conta</h2>
+          <small>${account.length} de ${accountAll.length} cliente(s)</small></div>
+        <p class="sub">Quem criou conta e já agendou ou pediu na sua empresa.</p>
+        ${db.accountCustomersError
+          ? `<div class="empty"><strong>Lista ainda não ativada</strong>${escapeHtml(db.accountCustomersError)}</div>`
+          : account.length ? `<div class="item-grid">${account.map(c => `
+            <article class="item-card">
+              <div class="person-row"><span class="avatar">${escapeHtml(initials(c.name))}</span>
+                <span class="who"><strong>${escapeHtml(c.name)}</strong>
+                <small>${escapeHtml(c.email || 'sem e-mail')}</small>
+                <small>${escapeHtml(c.phone || 'sem telefone')}${c.lastInteractionAt
+                  ? ` · última vez em ${fmtDate(c.lastInteractionAt)}` : ''}</small>
+                ${c.cpfMasked ? `<small>CPF ${escapeHtml(c.cpfMasked)}</small>` : ''}
+                </span></div>
+              ${c.cpfMasked && c.customerUserId ? `<button type="button" class="ghost"
+                data-reveal-cpf="${escapeHtml(c.customerUserId)}"
+                data-reveal-shop="${escapeHtml(c.shopId)}"
+                data-reveal-name="${escapeHtml(c.name)}">Ver CPF completo</button>
+              <div class="msg" data-reveal-msg="${escapeHtml(c.customerUserId)}" role="status"></div>` : ''}
+            </article>`).join('')}</div>`
+          : `<div class="empty"><strong>Nenhum cliente com conta ainda</strong>${
+              clientFilter && accountAll.length
+                ? 'Nenhum resultado para essa busca.'
+                : 'Quando um cliente criar conta e agendar ou pedir aqui, ele aparece nesta lista com nome, e-mail e telefone.'}</div>`}
+      </section><div id="clientsCrud"></div>`;
+      renderCrud($('clientsCrud'), 'clients', 'Clientes cadastrados pela empresa',
         [['name', 'Nome'], ['phone', 'Número de telefone']],
         i => i.phone || '',
         clientFilter
           ? c => c.name.toLowerCase().includes(clientFilter)
               || String(c.phone || '').includes(clientFilter)
           : null);
+      // Ver CPF completo: confirmacao explicita na hora (digitar
+      // CONFIRMAR), finalidade avisada; no real a RPC exige dono
+      // logado + duas etapas (AAL2), audita e limita por hora.
+      body.querySelectorAll('[data-reveal-cpf]').forEach(btn => {
+        btn.onclick = () => runOnce(btn, async () => {
+          const msg = body.querySelector(
+            `[data-reveal-msg="${btn.dataset.revealCpf}"]`);
+          const typed = window.prompt(
+            `Ver o CPF completo de ${btn.dataset.revealName}?\n\n`
+            + 'Use só para confirmar a identidade na retirada. '
+            + 'Esta consulta fica registrada com seu usuário, data e hora.\n\n'
+            + 'Digite CONFIRMAR para continuar:');
+          if (String(typed || '').trim().toUpperCase() !== 'CONFIRMAR') {
+            if (msg) { msg.textContent = 'Consulta cancelada.'; msg.className = 'msg'; }
+            return;
+          }
+          try {
+            const res = realMode
+              ? await realRevealCustomerCpf(btn.dataset.revealShop, btn.dataset.revealCpf)
+              : adminRevealCustomerCpf(db, token, btn.dataset.revealCpf, typed);
+            if (!realMode) saveDb(db);
+            if (msg) {
+              msg.textContent = `CPF completo: ${res.cpf}. Confira e não compartilhe.`;
+              msg.className = 'msg ok';
+            }
+          } catch (err) {
+            if (msg) {
+              msg.textContent = realMode ? friendlyError(err)
+                : 'Não foi possível revelar o CPF agora.';
+              msg.className = 'msg err';
+            }
+          }
+        });
+      });
     }
 
     if (currentTab === 'club') {

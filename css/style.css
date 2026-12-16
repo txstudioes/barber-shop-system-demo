@@ -947,6 +947,23 @@ html[data-theme="light"] .custom-text-card { box-shadow: 0 2px 14px rgba(20, 20,
   .ceo-filters { grid-template-columns: 1fr; }
   .ceo-bar-row { grid-template-columns: minmax(74px, 104px) minmax(0, 1fr) auto; gap: 8px; }
   .form-grid { grid-template-columns: 1fr; }
+  /* Master no celular: o card da empresa empilha. Antes a linha de
+     acoes (Salvar assinatura/Bloquear/Redefinir) nao encolhia e
+     espremia o conteudo numa coluna estreita, palavra por linha,
+     com botoes sobrepostos (prints do Lucas em 15/12/2026). */
+  #tab-shops .card { padding: 16px; }
+  .ceo-shop-row { flex-direction: column; align-items: stretch; gap: 14px; }
+  .ceo-shop-row > div { width: 100%; min-width: 0; }
+  .ceo-shop-row small { overflow-wrap: anywhere; }
+  .ceo-shop-row .open-panel-btn,
+  .ceo-shop-row .save-shop-btn { display: block; width: 100%; }
+  .ceo-shop-row .actions {
+    display: grid; grid-template-columns: 1fr 1fr; width: 100%;
+  }
+  .ceo-shop-row .actions button {
+    width: 100%; min-height: 48px; margin: 0; white-space: normal;
+  }
+  .ceo-shop-row .actions button:first-child { grid-column: 1 / -1; }
 }
 
 /* ---------- Responsivo ---------- */

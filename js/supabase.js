@@ -599,6 +599,35 @@ export async function rest(path, { method = 'GET', body, session = null, prefer 
 export const selectRows = (table, query = 'select=*', session = null) =>
   rest(`${table}?${query}`, { session });
 
+// Pagina limitada do PostgREST: pede um item a mais para saber se ha
+// proxima pagina sem contar a tabela inteira. Limite sempre fechado
+// (1..200), deslocamento nunca negativo; a ordenacao estavel vem na
+// query de quem chama (sempre com id como desempate).
+export function pageWindow(offset = 0, limit = 50) {
+  const safeLimit = Math.min(200, Math.max(1,
+    Number.isInteger(Number(limit)) ? Number(limit) : 50));
+  const safeOffset = Math.max(0,
+    Number.isInteger(Number(offset)) ? Number(offset) : 0);
+  return { offset: safeOffset, limit: safeLimit };
+}
+
+export async function selectPage(table, query = 'select=*', session = null,
+  { offset = 0, limit = 50 } = {}) {
+  const page = pageWindow(offset, limit);
+  const sep = query ? '&' : '';
+  const rows = await rest(
+    `${table}?${query}${sep}limit=${page.limit + 1}&offset=${page.offset}`,
+    { session });
+  const list = Array.isArray(rows) ? rows : [];
+  return {
+    rows: list.slice(0, page.limit),
+    hasMore: list.length > page.limit,
+    offset: page.offset,
+    limit: page.limit,
+    nextOffset: page.offset + Math.min(list.length, page.limit),
+  };
+}
+
 export const insertRows = (table, rows, session) =>
   rest(table, { method: 'POST', body: rows, session, prefer: 'return=representation' });
 
@@ -607,8 +636,10 @@ export const updateRows = (table, query, patch, session) =>
     method: 'PATCH', body: patch, session, prefer: 'return=representation',
   });
 
+// Delete devolve a linha apagada: a sincronizacao precisa confirmar
+// que o banco apagou aquela versao, nao apenas que aceitou o pedido.
 export const deleteRows = (table, query, session) =>
-  rest(`${table}?${query}`, { method: 'DELETE', session, prefer: 'return=minimal' });
+  rest(`${table}?${query}`, { method: 'DELETE', session, prefer: 'return=representation' });
 
 export const rpc = (name, args, session = null) =>
   rest(`rpc/${name}`, { method: 'POST', body: args, session });

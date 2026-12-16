@@ -6,7 +6,7 @@
 <title>Kora — Entrar</title>
 <meta name="description" content="Kora: agenda, vitrine e painel da sua empresa num lugar só. Entre com o e-mail e a senha da sua empresa.">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261215p">
+<link rel="stylesheet" href="css/style.css?v=20261215r">
 </head>
 <body>
 <main class="split">
@@ -132,17 +132,17 @@ window.__koraBootTimer = setTimeout(function () {
 }, 7000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261215p';
-import { loadDb, saveDb } from './js/store.js?v=20261215p';
+import { login } from './js/core.js?v=20261215r';
+import { loadDb, saveDb } from './js/store.js?v=20261215r';
 import {
   realCompanyLogin, loadRealOwner, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261215p';
+} from './js/real.js?v=20261215r';
 import {
   isDemoEmail, requestPasswordReset, parseRecoveryReturn,
   resolveRecoverySession, completePasswordRecovery,
-} from './js/supabase.js?v=20261215p';
-import { mountCaptcha } from './js/captcha.js?v=20261215p';
-import { applyCleanUrl } from './js/routes.js?v=20261215p';
+} from './js/supabase.js?v=20261215r';
+import { mountCaptcha } from './js/captcha.js?v=20261215r';
+import { applyCleanUrl } from './js/routes.js?v=20261215r';
 applyCleanUrl('');
 
 const $ = id => document.getElementById(id);

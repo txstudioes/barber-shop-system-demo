@@ -6,7 +6,7 @@
 <title>Kora - Janela da empresa</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261215p">
+<link rel="stylesheet" href="css/style.css?v=20261215r">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -142,16 +142,17 @@ import {
   FONT_CATALOG, fontById, googleFontsUrl,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261215p';
-import { loadDb, saveDb } from './js/store.js?v=20261215p';
+} from './js/core.js?v=20261215r';
+import { loadDb, saveDb } from './js/store.js?v=20261215r';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
-} from './js/real.js?v=20261215p';
-import { mountCaptcha } from './js/captcha.js?v=20261215p';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261215p';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215p';
-import { applyCleanUrl } from './js/routes.js?v=20261215p';
+} from './js/real.js?v=20261215r';
+import { mountCaptcha } from './js/captcha.js?v=20261215r';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261215r';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261215r';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215r';
+import { applyCleanUrl } from './js/routes.js?v=20261215r';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);
@@ -1696,7 +1697,8 @@ function renderOrders(body) {
               ${o.customerName ? ` · ${escapeHtml(o.customerName)}` : ' · cliente sem cadastro'}
               ${o.customerPhone ? ` · ${escapeHtml(o.customerPhone)}` : ''}
               ${o.promoCode ? ` · código ${escapeHtml(o.promoCode)}` : ''}</small></span>
-          <span class="demo-pill">${escapeHtml(o.statusLabel)}</span>
+          <span><span class="demo-pill">${escapeHtml(o.statusLabel)}</span>
+          <span class="payment-status">${escapeHtml(paymentStatusLabel(o.paymentStatus || 'pendente'))}</span></span>
         </div>
         <div class="row"><span><small>Subtotal ${formatBRL(o.subtotalCents)}
           ${o.discountCents ? `· desconto de ${formatBRL(o.discountCents)}` : ''}
@@ -1762,8 +1764,10 @@ function renderAccountSettings(body) {
     + '<div class="captcha-slot" id="pwCaptcha"></div>'
     + '<button id="savePassword">Salvar nova senha</button></div>'
     + '<div class="msg" id="accountMsg"></div>'
+    + '<hr class="settings-sep"><div id="ownerPayment"></div>'
     + '<hr class="settings-sep"><div id="mfaSettings"></div></section>';
   const pwCaptcha = mountCaptcha($('pwCaptcha'), { action: 'change_password' });
+  mountOwnerPayment($('ownerPayment'), { shop, realMode });
   mountMfaSettings($('mfaSettings'), { realMode });
   const msg = (text, ok) => {
     const m = $('accountMsg');

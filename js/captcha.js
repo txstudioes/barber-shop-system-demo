@@ -6,15 +6,14 @@
 // ela vai so no painel do Supabase, em Authentication > Bot and Abuse
 // Protection. Passo a passo em PASSO-A-PASSO-EMAIL-CAPTCHA-MFA.md.
 //
-// Enquanto a chave publica estiver vazia, o captcha fica DESLIGADO e a
-// tela avisa isso com honestidade, sem fingir protecao. Para ligar:
-// 1) crie o widget Turnstile (ou hCaptcha) para koraagenda.com.br;
-// 2) cole a site key abaixo e publique o site;
-// 3) so depois ligue a protecao no Supabase colando a chave secreta la.
-// Inverter a ordem tranca todo mundo fora, porque o Auth passa a exigir
-// token de telas que ainda nao mandam token.
+// Widget Turnstile de koraagenda.com.br programado em 15/12/2026.
+// A site key abaixo e publica por natureza e pode ficar no navegador.
+// Publicar esta versao antes de ligar a protecao no Supabase: so depois
+// a chave secreta correspondente entra no painel do Auth. Inverter a
+// ordem tranca todo mundo fora, porque o Auth passa a exigir token de
+// telas que ainda nao mandam token.
 export const CAPTCHA_PROVIDER = 'turnstile'; // 'turnstile' ou 'hcaptcha'
-export const CAPTCHA_SITE_KEY = '';
+export const CAPTCHA_SITE_KEY = '0x4AAAAAAGxsR7tcNgX2iB8n';
 export const CAPTCHA_ENABLED = Boolean(CAPTCHA_SITE_KEY)
   && ['turnstile', 'hcaptcha'].includes(CAPTCHA_PROVIDER);
 

@@ -57,6 +57,19 @@ export function friendlyError(err) {
       + 'tente entrar com “Já tenho conta”: sua conta pode já ter sido '
       + 'criada. Se não resolver, fale com a empresa pelo WhatsApp.';
   }
+  // Espera de seguranca do Auth (ex.: pedir cadastro/recuperacao de
+  // novo logo em seguida): vem em ingles com os segundos restantes.
+  const espera = raw.match(/for security purposes, you can only request this after (\d+) seconds?/i);
+  if (espera) {
+    return `Por segurança, espere ${espera[1]} segundos e tente de novo. `
+      + 'Se você acabou de criar a conta, confira seu e-mail e toque em '
+      + '“Já tenho conta”.';
+  }
+  if (/for security purposes, you can only request this/i.test(raw)) {
+    return 'Por segurança, espere alguns segundos e tente de novo. '
+      + 'Se você acabou de criar a conta, confira seu e-mail e toque em '
+      + '“Já tenho conta”.';
+  }
   if (code === 'captcha_failed' || /captcha/i.test(raw)) {
     return 'A verificação anti-robô não foi concluída ou venceu. '
       + 'Faça a verificação de novo e tente outra vez.';

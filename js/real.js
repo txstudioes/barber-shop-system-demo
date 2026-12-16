@@ -12,7 +12,7 @@ import {
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
   deleteRows, rpc, uploadMedia, isUuid, friendlyError, updatePassword,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
-} from './supabase.js?v=20261215p';
+} from './supabase.js?v=20261215r';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -122,6 +122,7 @@ export function appointmentFromRow(r, products = []) {
     subtotalCents: r.subtotal_cents || 0,
     discountCents: r.discount_cents || 0,
     finalTotalCents: r.final_total_cents ?? null,
+    paymentStatus: r.payment_status || 'pendente',
     products: products.map(p => ({
       productId: p.product_id, name: p.name, size: p.size || '',
       qty: p.qty, priceCents: p.price_cents,
@@ -180,6 +181,7 @@ export const orderFromRow = r => ({
   totalCents: r.total_cents || 0,
   promoCode: str(r.promo_code),
   status: r.status,
+  paymentStatus: r.payment_status || 'pendente',
   shippedAt: r.shipped_at || null,
   statusUpdatedAt: r.status_updated_at || null,
   createdAt: r.created_at || '',

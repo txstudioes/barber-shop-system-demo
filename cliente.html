@@ -17,7 +17,11 @@
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
 <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261215t">
+<link rel="icon" href="assets/brand/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="stylesheet" href="css/style.css?v=20261215w">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -83,17 +87,17 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261215t';
-import { loadDb, saveDb } from './js/store.js?v=20261215t';
+} from './js/core.js?v=20261215w';
+import { loadDb, saveDb } from './js/store.js?v=20261215w';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
-} from './js/real.js?v=20261215t';
-import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261215t';
-import { mountCaptcha } from './js/captcha.js?v=20261215t';
-import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261215t';
+} from './js/real.js?v=20261215w';
+import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261215w';
+import { mountCaptcha } from './js/captcha.js?v=20261215w';
+import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261215w';
 
 const $ = id => document.getElementById(id);
 const storedRoute = takeStoredRoute();

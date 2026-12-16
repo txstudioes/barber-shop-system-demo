@@ -2547,6 +2547,14 @@ export function adminSetAppointmentStatus(db, token, id, status) {
 // So a conta master chama estas funcoes. Empresa e cliente publico nao
 // enxergam o painel master nem sabem que ele existe nas suas telas.
 // Toda acao master fica registrada no auditLog (auditoria).
+// Contagens agregadas do banco (paginacao): quando presentes, mandam
+// nos totais; sem elas (demo/banco antigo), vale o que esta carregado.
+function exactCount(db, key, loaded, shopId = null) {
+  const counts = db?.counts;
+  const value = shopId ? counts?.byShop?.[shopId]?.[key] : counts?.totals?.[key];
+  return Number.isFinite(Number(value)) ? Number(value) : loaded;
+}
+
 export function masterTotals(db, token) {
   requireMaster(db, token);
   return {
@@ -2556,11 +2564,11 @@ export function masterTotals(db, token) {
     overdueShops: db.shops.filter(s => subscriptionState(s).effective === 'atrasada').length,
     blockedShops: db.shops.filter(s => !subscriptionState(s).canLogin).length,
     permanentShops: db.shops.filter(s => subscriptionState(s).permanent).length,
-    products: (db.products || []).length,
-    professionals: db.barbers.length,
-    clients: db.clients.length,
-    appointments: db.appointments.length,
-    subscriptions: (db.subscriptions || []).length,
+    products: exactCount(db, 'products', (db.products || []).length),
+    professionals: exactCount(db, 'professionals', db.barbers.length),
+    clients: exactCount(db, 'clients', db.clients.length),
+    appointments: exactCount(db, 'appointments', db.appointments.length),
+    subscriptions: exactCount(db, 'subscriptions', (db.subscriptions || []).length),
   };
 }
 
@@ -2634,13 +2642,14 @@ export function masterCeoOverview(db, token, now = new Date()) {
     trialForecastCents,
     forecast30Cents: mrrCents + trialForecastCents,
     revenueByStatus,
-    clients: db.clients.length,
-    customerAccounts: (db.customerAccounts || []).length,
-    finalClients: db.clients.length + (db.customerAccounts || []).length,
-    orders: (db.orders || []).length,
-    appointments: db.appointments.length,
-    professionals: db.barbers.length,
-    clubSubscriptions: (db.subscriptions || []).length,
+    clients: exactCount(db, 'clients', db.clients.length),
+    customerAccounts: exactCount(db, 'customerAccounts', (db.customerAccounts || []).length),
+    finalClients: exactCount(db, 'clients', db.clients.length)
+      + exactCount(db, 'customerAccounts', (db.customerAccounts || []).length),
+    orders: exactCount(db, 'orders', (db.orders || []).length),
+    appointments: exactCount(db, 'appointments', db.appointments.length),
+    professionals: exactCount(db, 'professionals', db.barbers.length),
+    clubSubscriptions: exactCount(db, 'subscriptions', (db.subscriptions || []).length),
     growth,
     shopsWithoutCreatedAt: rows.filter(r => !r.shop.createdAt).length,
     alerts: {
@@ -2658,16 +2667,16 @@ export function masterListShops(db, token) {
     id: shop.id, name: shop.name, slug: shop.slug,
     whatsapp: shop.whatsapp || '', active: subscriptionState(shop).canLogin,
     segment: shop.segment || '', city: shop.city || '', mode: modeOf(shop),
-    products: (db.products || []).filter(p => p.shopId === shop.id).length,
+    products: exactCount(db, 'products', (db.products || []).filter(p => p.shopId === shop.id).length, shop.id),
     subscription: subscriptionState(shop),
     ownerId: shop.ownerId || '',
     ownerEmail: db.users.find(u => u.id === shop.ownerId)?.email || '',
     clientPath: encodeURIComponent(shop.slug),
-    professionals: db.barbers.filter(b => b.shopId === shop.id).length,
-    clients: db.clients.filter(c => c.shopId === shop.id).length,
-    appointments: db.appointments.filter(a => a.shopId === shop.id).length,
-    orders: (db.orders || []).filter(o => o.shopId === shop.id).length,
-    subscriptions: (db.subscriptions || []).filter(s => s.shopId === shop.id).length,
+    professionals: exactCount(db, 'professionals', db.barbers.filter(b => b.shopId === shop.id).length, shop.id),
+    clients: exactCount(db, 'clients', db.clients.filter(c => c.shopId === shop.id).length, shop.id),
+    appointments: exactCount(db, 'appointments', db.appointments.filter(a => a.shopId === shop.id).length, shop.id),
+    orders: exactCount(db, 'orders', (db.orders || []).filter(o => o.shopId === shop.id).length, shop.id),
+    subscriptions: exactCount(db, 'subscriptions', (db.subscriptions || []).filter(s => s.shopId === shop.id).length, shop.id),
     createdAt: shop.createdAt || null,
   }));
 }

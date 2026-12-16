@@ -27,7 +27,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216i">
+<link rel="stylesheet" href="css/style.css?v=20261216j">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -91,19 +91,19 @@ import {
   customerOrders, customerPromoUses, customerRecommendations,
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
-  relatedProducts, buildBookingExtras, parsePriceLabelCents, formatCpf,
+  relatedProducts, buildBookingExtras, closedPriceCents, formatCpf,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261216i';
-import { loadDb, saveDb } from './js/store.js?v=20261216i';
+} from './js/core.js?v=20261216j';
+import { loadDb, saveDb } from './js/store.js?v=20261216j';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
-} from './js/real.js?v=20261216i';
-import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261216i';
-import { mountCaptcha } from './js/captcha.js?v=20261216i';
-import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216i';
+} from './js/real.js?v=20261216j';
+import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261216j';
+import { mountCaptcha } from './js/captcha.js?v=20261216j';
+import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216j';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -2224,7 +2224,7 @@ function renderSummary() {
   const line = (label, value, cls = '') =>
     `<div class="summary-line ${cls}"><span>${label}</span><strong>${value}</strong></div>`;
   const extras = buildBookingExtras(pub, bookingProductItems());
-  const serviceCents = s ? parsePriceLabelCents(s.priceLabel) : null;
+  const serviceCents = s ? closedPriceCents(s) : null;
   // Codigo aplicado: desconto recalculado no nucleo a cada mudanca de
   // servico/produtos. Servico "Consultar valor" nao inventa preco: o
   // desconto vale so sobre os produtos com preco, com aviso na tela.
@@ -2326,7 +2326,7 @@ function renderBookingPromo() {
       try {
         const extras = buildBookingExtras(pub, bookingProductItems());
         const svc = service();
-        const svcCents = svc ? parsePriceLabelCents(svc.priceLabel) : null;
+        const svcCents = svc ? closedPriceCents(svc) : null;
         const base = (svcCents || 0) + extras.totalCents;
         const preview = await realPreviewPromo(pub.id, typed, base);
         appliedBookingPromo = preview.code;

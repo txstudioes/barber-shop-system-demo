@@ -679,7 +679,7 @@ export async function seedDemo() {
     ],
     blocks: [],
     clients: [
-      { id: 'cli_a1', shopId: shopA.id, name: 'Cliente Demonstração', phone: '(00) 00000-0000', notes: '' },
+      { id: 'cli_a1', shopId: shopA.id, name: 'Cliente Demonstração', phone: '(00) 00000-0000', notes: '', customerAccountId: 'cust_demo_a1' },
     ],
     appointments: [],
     // Clube/Assinatura: nesta etapa so estrutura e cadastro, sem cobranca
@@ -694,7 +694,11 @@ export async function seedDemo() {
     ],
     // Conta do CLIENTE final: separada da conta da empresa e do master.
     // O cliente so cria/entrar nela no passo final do agendamento.
-    customerAccounts: [],
+    customerAccounts: [
+      { id: 'cust_demo_a1', name: 'Cliente Demonstração', phone: '(00) 00000-0000',
+        email: 'cliente@exemplo.local', cpf: '11144477735', passwordHash: '', salt: '',
+        createdAt: new Date().toISOString() },
+    ],
     sessions: [],
     // Codigos promocionais (14/12/2026): demo etiquetado so nas empresas
     // de demonstracao; usos e pedidos do catalogo comecam vazios.
@@ -756,8 +760,48 @@ function customerAccounts(db) {
   return db.customerAccounts;
 }
 
+// CPF opcional (16/12/2026, pedido do Lucas): confirmar identidade na
+// retirada. Vazio sempre aceito; preenchido precisa passar nos digitos
+// verificadores. Guardado so digitos; tela/painel comum so mascarado.
+export const CPF_INVALID_MESSAGE = 'CPF inválido. Confira os números ou deixe o campo vazio.';
+export function normalizeCpf(value) {
+  return String(value || '').replace(/\D/g, '').slice(0, 11);
+}
+export function formatCpf(value) {
+  const d = normalizeCpf(value);
+  if (d.length <= 3) return d;
+  if (d.length <= 6) return `${d.slice(0, 3)}.${d.slice(3)}`;
+  if (d.length <= 9) return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6)}`;
+  return `${d.slice(0, 3)}.${d.slice(3, 6)}.${d.slice(6, 9)}-${d.slice(9)}`;
+}
+export function isValidCpf(value) {
+  const d = normalizeCpf(value);
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const digit = (len) => {
+    let sum = 0;
+    for (let i = 0; i < len; i++) sum += Number(d[i]) * (len + 1 - i);
+    const rest = (sum * 10) % 11;
+    return rest === 10 ? 0 : rest;
+  };
+  return digit(9) === Number(d[9]) && digit(10) === Number(d[10]);
+}
+export function validateOptionalCpf(value) {
+  const raw = String(value || '').trim();
+  if (!raw) return { ok: true, cpf: '' };
+  const cpf = normalizeCpf(raw);
+  if (!isValidCpf(cpf)) return { ok: false, cpf: '', error: CPF_INVALID_MESSAGE };
+  return { ok: true, cpf };
+}
+export function maskCpf(value) {
+  const d = normalizeCpf(value);
+  return d.length === 11 ? `***.***.${d.slice(6, 9)}-${d.slice(9)}` : '';
+}
+
 function publicCustomer(account) {
-  return { id: account.id, name: account.name, phone: account.phone, email: account.email };
+  return {
+    id: account.id, name: account.name, phone: account.phone,
+    email: account.email, cpfMasked: maskCpf(account.cpf),
+  };
 }
 
 function startCustomerSession(db, account) {
@@ -769,7 +813,7 @@ function startCustomerSession(db, account) {
   return { ok: true, token: session.token, role: 'customer', customer: publicCustomer(account) };
 }
 
-export async function registerCustomer(db, { name, phone, email, password } = {}) {
+export async function registerCustomer(db, { name, phone, email, password, cpf } = {}) {
   const cleanName = String(name || '').trim();
   const cleanPhone = String(phone || '').trim();
   const phoneDigits = cleanPhone.replace(/\D/g, '');
@@ -779,6 +823,8 @@ export async function registerCustomer(db, { name, phone, email, password } = {}
   if (phoneDigits.length < 10 || phoneDigits.length > 13) {
     return { ok: false, error: 'Informe um WhatsApp válido com DDD.' };
   }
+  const cpfCheck = validateOptionalCpf(cpf);
+  if (!cpfCheck.ok) return { ok: false, error: cpfCheck.error };
   if (!EMAIL_RE.test(cleanEmail)) return { ok: false, error: 'Informe um e-mail válido.' };
   if (cleanPassword.length < 8) return { ok: false, error: 'Crie uma senha com pelo menos 8 caracteres.' };
   // Um e-mail, uma conta: nao mistura cliente com empresa/master.
@@ -789,7 +835,7 @@ export async function registerCustomer(db, { name, phone, email, password } = {}
   const salt = uid('salt');
   const account = {
     id: uid('cus'), name: cleanName.slice(0, 80), phone: cleanPhone,
-    email: cleanEmail, salt,
+    email: cleanEmail, cpf: cpfCheck.cpf, salt,
     passwordHash: await hashPassword(cleanPassword, salt),
     createdAt: new Date().toISOString(),
   };
@@ -881,6 +927,7 @@ function publicOrder(o) {
     promoCode: o.promoCode || '',
     customerName: o.customerName || '',
     customerPhone: o.customerPhone || '',
+    customerCpfMasked: o.customerCpfMasked || '',
     customerAccountId: o.customerAccountId || null,
   };
 }
@@ -1513,6 +1560,9 @@ export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
     customerAccountId: account?.id || null,
     customerName: String(account?.name ?? customerName ?? '').slice(0, 80),
     customerPhone: String(account?.phone ?? customerPhone ?? '').slice(0, 30),
+    // Snapshot mascarado para conferir identidade na retirada; o CPF
+    // completo nunca entra no pedido nem no painel comum.
+    customerCpfMasked: maskCpf(account?.cpf),
     status: 'recebido', createdAt: now.toISOString(),
   };
   db.orders.push(record);
@@ -1719,6 +1769,85 @@ export function adminList(db, token, collection) {
   promoCollections(db);
   if (!allowed.includes(collection)) throw new Error('COLECAO_INVALIDA');
   return db[collection].filter(item => item.shopId === s.shopId);
+}
+
+
+// Clientes com conta da empresa da sessao (16/12/2026): nome, e-mail e
+// telefone de quem ja agendou/pediu nesta empresa. No real a lista vem
+// pronta da RPC shop_account_customers (db.accountCustomers, e-mail so
+// sai do banco para dono/master); na demonstracao deriva das contas
+// locais ligadas a agendamentos/pedidos/cadastro desta empresa, nunca
+// de outra. Conta sem interacao com a empresa nao aparece.
+export function adminAccountCustomers(db, token) {
+  const s = requireSession(db, token);
+  if (Array.isArray(db.accountCustomers)) {
+    return db.accountCustomers.filter(c => c.shopId === s.shopId);
+  }
+  const byId = new Map();
+  const touch = (accountId, at) => {
+    if (!accountId) return;
+    const cur = byId.get(accountId) || { interactions: 0, lastInteractionAt: null };
+    cur.interactions += 1;
+    if (at && (!cur.lastInteractionAt || at > cur.lastInteractionAt)) {
+      cur.lastInteractionAt = at;
+    }
+    byId.set(accountId, cur);
+  };
+  for (const a of db.appointments || []) {
+    if (a.shopId === s.shopId) touch(a.customerAccountId, a.createdAt || `${a.date}T${a.time || '00:00'}`);
+  }
+  for (const o of db.orders || []) {
+    if (o.shopId === s.shopId) touch(o.customerAccountId, o.createdAt);
+  }
+  for (const c of db.clients || []) {
+    if (c.shopId === s.shopId && c.customerAccountId && !byId.has(c.customerAccountId)) {
+      touch(c.customerAccountId, null);
+    }
+  }
+  return [...byId.entries()]
+    .map(([id, info]) => {
+      const account = customerAccounts(db).find(a => a.id === id);
+      if (!account) return null;
+      return {
+        shopId: s.shopId, customerUserId: account.id,
+        name: account.name || 'Cliente',
+        email: account.email || '', phone: account.phone || '',
+        cpfMasked: maskCpf(account.cpf),
+        lastInteractionAt: info.lastInteractionAt,
+        interactions: info.interactions,
+      };
+    })
+    .filter(Boolean)
+    .sort((x, y) => String(y.lastInteractionAt || '').localeCompare(String(x.lastInteractionAt || '')));
+}
+
+// Ver CPF completo (16/12/2026): tres etapas juntas. Dono logado na
+// empresa do cliente, confirmacao explicita digitando CONFIRMAR e
+// registro de auditoria sem o CPF. No real a RPC ainda exige duas
+// etapas (AAL2) no banco; aqui a demonstracao espelha a confirmacao,
+// a auditoria e o limite de 10 revelacoes por hora por conta.
+export function adminRevealCustomerCpf(db, token, customerUserId, confirmation) {
+  const s = requireSession(db, token);
+  if (String(confirmation || '').trim().toUpperCase() !== 'CONFIRMAR') {
+    throw new Error('CONFIRMACAO_NECESSARIA');
+  }
+  const listed = adminAccountCustomers(db, token)
+    .some(c => c.customerUserId === customerUserId);
+  if (!listed) throw new Error('NAO_ENCONTRADO');
+  const account = customerAccounts(db).find(a => a.id === customerUserId);
+  if (!account?.cpf) throw new Error('CPF_NAO_INFORMADO');
+  db.auditLog = db.auditLog || [];
+  const hourAgo = Date.now() - 60 * 60 * 1000;
+  const recent = db.auditLog.filter(a => a.action === 'reveal_customer_cpf'
+    && a.actorId === s.userId && Date.parse(a.createdAt) > hourAgo).length;
+  if (recent >= 10) throw new Error('LIMITE_REVELACOES');
+  db.auditLog.push({
+    id: uid('aud'), actorId: s.userId, action: 'reveal_customer_cpf',
+    shopId: s.shopId, customerUserId,
+    details: 'finalidade: confirmar identidade na retirada',
+    createdAt: new Date().toISOString(),
+  });
+  return { cpf: formatCpf(account.cpf) };
 }
 
 // Agenda de um profissional especifico da propria empresa.

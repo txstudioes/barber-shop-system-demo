@@ -21,7 +21,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261215aa">
+<link rel="stylesheet" href="css/style.css?v=20261215ab">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -87,18 +87,17 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261215aa';
-import { loadDb, saveDb } from './js/store.js?v=20261215aa';
+} from './js/core.js?v=20261215ab';
+import { loadDb, saveDb } from './js/store.js?v=20261215ab';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
-} from './js/real.js?v=20261215aa';
-import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261215aa';
-import { mountCaptcha } from './js/captcha.js?v=20261215aa';
-import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261215aa';
-import { mascotStickerHtml, mascotVisibleForShop, rememberMascotPreference } from './js/mascot.js?v=20261215aa';
+} from './js/real.js?v=20261215ab';
+import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261215ab';
+import { mountCaptcha } from './js/captcha.js?v=20261215ab';
+import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261215ab';
 
 const $ = id => document.getElementById(id);
 const storedRoute = takeStoredRoute();
@@ -419,7 +418,7 @@ const whatsDigits = pub.whatsapp
 const partnershipHtml = () => `<span class="kora-partnership"><span class="kora-partnership-mark" aria-hidden="true">K</span><span>Em parceria com a <strong>Kora</strong></span></span>`;
 // Rodape (pedido do Lucas, 15/12/2026): TX + KORA junto do selo de
 // parceria, discreto, nos dois modos e nos temas claro/escuro.
-const footerPartnershipHtml = () => `${mascotHtml('happy', 'kora-mascot-footer')}${partnershipHtml()}<span class="tx-kora">TX + KORA</span>`;
+const footerPartnershipHtml = () => `${partnershipHtml()}<span class="tx-kora">TX + KORA</span>`;
 // Suporte da Kora no rodape de toda vitrine (pedido do Lucas,
 // 15/12/2026): para empresas e clientes, discreto e clicavel, sem
 // substituir WhatsApp/Instagram/contato da empresa dona.
@@ -429,11 +428,6 @@ const footerSupportHtml = () => `<span>Suporte Kora: <a class="support-email" hr
 // vazia, sem link para ancora que nao existe).
 const vis = pub.visibility || {};
 const showBlock = key => vis[key] !== false;
-// Mascote por empresa: padrao mostrar; desligado no painel, nao entra
-// na vitrine, no perfil/ficha nem no login do cliente desta empresa.
-rememberMascotPreference(pub.slug, mascotVisibleForShop(pub));
-const mascotHtml = (variant = 'happy', className = '') =>
-  showBlock('mascot') ? mascotStickerHtml(variant, className) : '';
 // Campo de texto livre da empresa: titulo + paragrafos, tudo escapado
 // (sem HTML livre), so quando ligado e com texto escrito.
 const customTextSectionHtml = () => (showBlock('customText')
@@ -465,7 +459,6 @@ const companySummaryHtml = () => `
             ${pub.segment || pub.city ? `<small>${escapeHtml([pub.segment, pub.city].filter(Boolean).join(' · '))}</small>` : ''}
             ${partnershipHtml()}
           </span>
-          ${mascotHtml('happy')}
         </div>`;
 // Apresentacao de segunda a sabado (15/12/2026): domingo fechado por
 // padrao e fora da lista; o calculo de disponibilidade segue no nucleo.
@@ -651,7 +644,6 @@ function renderAccountModal(welcome = '') {
   const body = $('accountBody');
   if (!customer) {
     body.innerHTML = `
-      ${mascotHtml('happy', 'kora-mascot-profile')}
       <h2 id="accountTitle">Sua conta na ${escapeHtml(pub.name)}</h2>
       <p class="sub">Crie sua conta e fique cadastrado: seus pedidos, agendamentos
         e códigos ficam guardados aqui no seu perfil.</p>
@@ -727,7 +719,6 @@ function renderAccountModal(welcome = '') {
   const statusSteps = ['recebido', 'preparando', 'enviado', 'entregue'];
   const statusLabels = { recebido: 'Recebido', preparando: 'Preparando', enviado: 'Enviado', entregue: 'Entregue' };
   body.innerHTML = `
-    ${mascotHtml('happy', 'kora-mascot-profile')}
     <h2 id="accountTitle">Meu perfil</h2>
     ${welcome ? `<div class="msg ok" role="status">${escapeHtml(welcome)}</div>` : ''}
     ${shipped ? `<div class="shipped-banner" role="status">
@@ -1509,7 +1500,6 @@ $('page').innerHTML = `
             <!-- Login do cliente so aparece depois de escolher e confirmar
                  dia/horario. Antes disso, a vitrine inteira e livre. -->
             <div class="account-gate">
-              ${mascotHtml('laptop', 'kora-mascot-profile')}
               <p class="account-intro" id="accountIntro"></p>
 
               <div id="authArea" class="hidden">

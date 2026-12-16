@@ -12,15 +12,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261215aa">
+<link rel="stylesheet" href="css/style.css?v=20261215ab">
 </head>
 <body>
 <div id="loginView" class="login-page">
   <div class="demo-tag" id="modeTag">KORA REAL · banco ligado</div>
   <div class="center-wrap">
     <div class="card login-card" id="loginCard">
-      <img class="kora-mascot kora-mascot-sticker kora-mascot-login kora-mascot-laptop" data-kora-mascot src="assets/brand/mascot-laptop-work.webp" width="555" height="435" alt="" aria-hidden="true" loading="lazy" decoding="async">
-      <div class="brand">Kora</div>
+      <img class="kora-logo kora-logo-login" src="assets/brand/logo-kora.webp" width="708" height="264" alt="Kora Agenda" fetchpriority="high">
       <h1 style="margin-top:14px">Empresa</h1>
       <p class="sub">Entre com o e-mail e a senha da sua empresa.</p>
       <label>E-mail</label>
@@ -48,8 +47,7 @@
 
 <div id="panel" class="app hidden">
   <aside class="sidebar">
-    <div class="brand-row"><span class="brand">Kora</span></div>
-    <img class="kora-mascot kora-mascot-sticker kora-mascot-sidebar kora-mascot-lying" data-kora-mascot src="assets/brand/mascot-lying.webp?v=20261215aa" width="760" height="422" alt="" aria-hidden="true" loading="lazy" decoding="async">
+    <div class="brand-row"><img class="kora-logo kora-logo-sidebar" src="assets/brand/logo-kora.webp" width="708" height="264" alt="Kora Agenda"></div>
     <div class="shop-chip">
       <span class="avatar" id="shopAvatar">K</span>
       <span><span class="shop-name" id="shopName">Empresa</span><br>
@@ -151,21 +149,18 @@ import {
   backgroundOverlayOpacity, normalizeBackgroundIntensity, isSafeImage,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261215aa';
-import { loadDb, saveDb } from './js/store.js?v=20261215aa';
+} from './js/core.js?v=20261215ab';
+import { loadDb, saveDb } from './js/store.js?v=20261215ab';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
-} from './js/real.js?v=20261215aa';
-import { mountCaptcha } from './js/captcha.js?v=20261215aa';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261215aa';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261215aa';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215aa';
-import { applyCleanUrl } from './js/routes.js?v=20261215aa';
-import { applyMascotPreference, mascotVisibleForShop, rememberMascotPreference, rememberedMascotVisible } from './js/mascot.js?v=20261215aa';
+} from './js/real.js?v=20261215ab';
+import { mountCaptcha } from './js/captcha.js?v=20261215ab';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261215ab';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261215ab';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215ab';
+import { applyCleanUrl } from './js/routes.js?v=20261215ab';
 applyCleanUrl('empresa');
-// Login generico da empresa: respeita a ultima empresa usada neste aparelho.
-applyMascotPreference(rememberedMascotVisible());
 
 const $ = id => document.getElementById(id);
 const loginCaptcha = mountCaptcha($('loginCaptcha'), { action: 'company_login' });
@@ -327,8 +322,6 @@ function enterPanel() {
   $('loginView').classList.add('hidden');
   $('panel').classList.remove('hidden');
   const shop = adminShop(db, token);
-  rememberMascotPreference(shop.slug, mascotVisibleForShop(shop));
-  applyMascotPreference(mascotVisibleForShop(shop));
   $('shopName').textContent = shop.name;
   $('shopAvatar').textContent = (shop.name || 'K').trim().charAt(0).toUpperCase();
   $('openVitrine').href = shop.clientPath;
@@ -1361,8 +1354,6 @@ function renderVitrine(body) {
         'Botões de contato. Desligado, o número não aparece na vitrine.'],
       ['unavailable', 'Mostrar produtos/serviços esgotados ou indisponíveis',
         'Ligado, eles aparecem no fim da vitrine. Desligado, somem da vitrine e continuam no painel.'],
-      ['mascot', 'Mostrar mascote da Kora',
-        'Desligado, o mascote some do login da empresa, do painel, da vitrine e do perfil do cliente.'],
     ];
     $('visibilityArea').innerHTML = items.map(([key, label, hint]) => `
       <label class="switch-row" for="vis-${key}">
@@ -1636,8 +1627,6 @@ function renderVitrine(body) {
       $('shopName').textContent = updated.name;
       $('shopAvatar').textContent = (updated.name || 'K').trim().charAt(0).toUpperCase();
       $('openVitrine').href = updated.clientPath;
-      rememberMascotPreference(updated.slug, mascotVisibleForShop(updated));
-      applyMascotPreference(mascotVisibleForShop(updated));
       if (floatingSaveEditedWhileSaving) {
         // Editou enquanto salvava: nao redesenha o formulario para nao
         // perder o que foi digitado, e o flutuante continua aceso.
@@ -1936,10 +1925,6 @@ function renderAccountSettings(body) {
     + 'aria-label="Senha atual, oculta">'
     + '<p class="sub" style="margin-top:10px">Primeiro acesso com a senha '
     + 'inicial? Altere aqui para uma senha só sua.</p>'
-    + '<hr class="settings-sep"><h3>Mascote da Kora</h3>'
-    + '<label class="switch-row" for="showMascot"><span><strong>Mostrar mascote da Kora</strong>'
-    + '<small>Desligado, ele some do login da empresa, do painel, da vitrine e do perfil do cliente.</small></span>'
-    + `<input type="checkbox" id="showMascot"${shop.visibility?.mascot !== false ? ' checked' : ''}></label>`
     + '<hr class="settings-sep">'
     + '<button id="openChangePassword">Alterar senha</button>'
     + '<div id="changePasswordArea" class="hidden">'
@@ -1962,28 +1947,7 @@ function renderAccountSettings(body) {
     const m = $('accountMsg');
     m.textContent = text;
     m.className = `msg ${ok ? 'ok' : 'err'}`;
-  };
-  $('showMascot').onchange = async () => {
-    const input = $('showMascot');
-    const visible = input.checked;
-    input.disabled = true;
-    try {
-      adminUpdateShop(db, token, { visibility: { mascot: visible } });
-      await persistNow();
-      rememberMascotPreference(shop.slug, visible);
-      applyMascotPreference(visible);
-      msg(visible ? 'Mascote da Kora ligado para a sua empresa.'
-        : 'Mascote da Kora ocultado para a sua empresa.', true);
-    } catch (err) {
-      // Banco nao confirmou: desfaz tambem no estado local para uma
-      // gravacao futura nao salvar a escolha que a tela reverteu.
-      try { adminUpdateShop(db, token, { visibility: { mascot: !visible } }); } catch {}
-      input.checked = !visible;
-      applyMascotPreference(!visible);
-      msg(`Não consegui salvar: ${friendlyError(err)}`, false);
-    } finally { input.disabled = false; }
-  };
-  $('openChangePassword').onclick = () => {
+  };  $('openChangePassword').onclick = () => {
     $('changePasswordArea').classList.toggle('hidden');
     $('pwCurrent').focus();
   };

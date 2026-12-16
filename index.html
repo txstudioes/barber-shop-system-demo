@@ -10,11 +10,11 @@
 <meta property="og:title" content="Kora Agenda">
 <meta property="og:description" content="Sua agenda, sua vitrine, seu negócio.">
 <meta property="og:url" content="https://koraagenda.com.br/">
-<meta property="og:image" content="https://koraagenda.com.br/assets/brand/og-kora.jpg">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image" content="https://koraagenda.com.br/assets/brand/logo-kora.png">
+<meta property="og:image:width" content="708">
+<meta property="og:image:height" content="264">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://koraagenda.com.br/assets/brand/og-kora.jpg">
+<meta name="twitter:image" content="https://koraagenda.com.br/assets/brand/logo-kora.png">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
 <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
 <link rel="preload" as="script" fetchpriority="high" href="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit">
@@ -22,7 +22,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261215aa">
+<link rel="stylesheet" href="css/style.css?v=20261215ab">
 </head>
 <body>
 <main class="split">
@@ -37,7 +37,6 @@
         <li><span class="step-num">2</span> Edite sua vitrine</li>
         <li><span class="step-num">3</span> Receba agendamentos</li>
       </ol>
-      <img class="kora-mascot kora-mascot-entry" data-kora-mascot src="assets/brand/mascot-laptop-work.webp" width="555" height="435" alt="" aria-hidden="true" loading="lazy" decoding="async">
     </div>
   </section>
 
@@ -149,22 +148,18 @@ window.__koraBootTimer = setTimeout(function () {
 }, 7000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261215aa';
-import { loadDb, saveDb } from './js/store.js?v=20261215aa';
+import { login } from './js/core.js?v=20261215ab';
+import { loadDb, saveDb } from './js/store.js?v=20261215ab';
 import {
   realCompanyLogin, loadRealOwner, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261215aa';
+} from './js/real.js?v=20261215ab';
 import {
   isDemoEmail, requestPasswordReset, parseRecoveryReturn,
   resolveRecoverySession, completePasswordRecovery,
-} from './js/supabase.js?v=20261215aa';
-import { mountCaptcha } from './js/captcha.js?v=20261215aa';
-import { applyCleanUrl } from './js/routes.js?v=20261215aa';
-import { applyMascotPreference, mascotVisibleForShop, rememberMascotPreference, rememberedMascotVisible } from './js/mascot.js?v=20261215aa';
+} from './js/supabase.js?v=20261215ab';
+import { mountCaptcha } from './js/captcha.js?v=20261215ab';
+import { applyCleanUrl } from './js/routes.js?v=20261215ab';
 applyCleanUrl('');
-// Antes de saber a empresa, vale a ultima usada neste aparelho; depois
-// do login, a preferencia da empresa que entrou e lembrada abaixo.
-applyMascotPreference(rememberedMascotVisible());
 
 const $ = id => document.getElementById(id);
 const showForm = id => {
@@ -224,8 +219,6 @@ async function finishRealLogin(role) {
   if (role === 'master') { location.href = 'painel'; return; }
   const owner = await loadRealOwner();
   if (!owner?.db) throw new Error('Conta sem empresa vinculada. Fale com a Kora.');
-  rememberMascotPreference(owner.shop.slug, mascotVisibleForShop(owner.shop));
-  applyMascotPreference(mascotVisibleForShop(owner.shop));
   const sub = owner.shop.subscription;
   if (['bloqueada', 'cancelada'].includes(sub.status)) {
     m.textContent = 'Sua assinatura da Kora está pausada. Fale com a Kora para reativar sua empresa.';
@@ -248,12 +241,6 @@ $('loginForm').onsubmit = async e => {
       const res = await login(db, email, $('password').value);
       if (!res.ok) { m.textContent = res.error; m.className = 'msg err'; return; }
       sessionStorage.setItem('bss-token', res.token);
-      const demoShop = db.shops.find(shop => shop.id
-        === db.sessions.find(session => session.token === res.token)?.shopId);
-      if (demoShop) {
-        rememberMascotPreference(demoShop.slug, mascotVisibleForShop(demoShop));
-        applyMascotPreference(mascotVisibleForShop(demoShop));
-      }
       saveDb(db);
       location.href = res.role === 'master' ? 'painel' : 'empresa';
       return;

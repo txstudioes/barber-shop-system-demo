@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216b">
+<link rel="stylesheet" href="css/style.css?v=20261216c">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -149,17 +149,17 @@ import {
   backgroundOverlayOpacity, normalizeBackgroundIntensity, isSafeImage,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261216b';
-import { loadDb, saveDb } from './js/store.js?v=20261216b';
+} from './js/core.js?v=20261216c';
+import { loadDb, saveDb } from './js/store.js?v=20261216c';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
-} from './js/real.js?v=20261216b';
-import { mountCaptcha } from './js/captcha.js?v=20261216b';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261216b';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216b';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216b';
-import { applyCleanUrl } from './js/routes.js?v=20261216b';
+} from './js/real.js?v=20261216c';
+import { mountCaptcha } from './js/captcha.js?v=20261216c';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261216c';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216c';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216c';
+import { applyCleanUrl } from './js/routes.js?v=20261216c';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);
@@ -201,9 +201,13 @@ try {
     // outro dono; volta para o Master em vez de cair na demonstracao.
     location.href = 'painel';
   }
-} catch {
+} catch (err) {
   if (hasRealSession()) {
-    $('loginMsg').textContent = 'Não consegui abrir sua empresa real agora. Confira a internet e recarregue; a demonstração não foi aberta.';
+    // Falha ao conferir as duas etapas tem mensagem propria: o painel
+    // nao abre sem essa conferencia (fail-closed), nem a demonstracao.
+    $('loginMsg').textContent = err?.code === 'mfa_check_failed'
+      ? friendlyError(err)
+      : 'Não consegui abrir sua empresa real agora. Confira a internet e recarregue; a demonstração não foi aberta.';
     $('loginMsg').className = 'msg err';
   }
 }

@@ -350,7 +350,13 @@ export async function mfaStatus(key) {
   } catch (err) {
     if (err?.code === 'mfa_check_failed') throw err;
     if (/sessão expirou/i.test(err?.message || '')) throw err;
-    throw new SupabaseError(MFA_CHECK_FAILED_MESSAGE, 0, 'mfa_check_failed');
+    // Detalhe tecnico sem segredo (status/codigo/mensagem do Auth) para
+    // a pessoa poder mostrar o erro real no suporte, sem token nem senha.
+    const detail = [err?.status, err?.code, String(err?.message || '').slice(0, 160)]
+      .filter(Boolean).join(' · ');
+    throw new SupabaseError(
+      MFA_CHECK_FAILED_MESSAGE + (detail ? ` Detalhe técnico: ${detail}` : ''),
+      0, 'mfa_check_failed');
   }
   return { ...mfaState(session, factors), factors };
 }

@@ -16,7 +16,7 @@
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261215p">
+<link rel="stylesheet" href="css/style.css?v=20261215r">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -82,16 +82,17 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
   fontById, googleFontsUrl, buildWhatsAppLink,
-} from './js/core.js?v=20261215p';
-import { loadDb, saveDb } from './js/store.js?v=20261215p';
+} from './js/core.js?v=20261215r';
+import { loadDb, saveDb } from './js/store.js?v=20261215r';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
-} from './js/real.js?v=20261215p';
-import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261215p';
-import { mountCaptcha } from './js/captcha.js?v=20261215p';
+} from './js/real.js?v=20261215r';
+import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261215r';
+import { mountCaptcha } from './js/captcha.js?v=20261215r';
+import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261215r';
 
 const $ = id => document.getElementById(id);
 const storedRoute = takeStoredRoute();
@@ -732,6 +733,8 @@ function renderAccountModal(welcome = '') {
           </div>
           <small>${escapeHtml(o.delivery.label)}${o.delivery.from && o.delivery.to
             ? ` · previsão entre ${fmtDate(o.delivery.from)} e ${fmtDate(o.delivery.to)}` : ''}</small>
+          ${realMode ? `<p><span class="payment-status">${escapeHtml(paymentStatusLabel(o.paymentStatus || 'pendente'))}</span></p>
+          ${o.paymentStatus !== 'pago' && o.totalCents > 0 ? `<button type="button" data-pay-order="${o.id}" data-pay-amount="${o.totalCents}">Pagar pelo site</button><div data-pay-area="${o.id}"></div>` : ''}` : ''}
         </article>`).join('')
         : '<p class="sub">Você ainda não fez pedido nesta loja. Suas compras aparecem aqui.</p>'}
     </section>` : ''}
@@ -742,9 +745,12 @@ function renderAccountModal(welcome = '') {
         <div class="my-appt"><span><strong>${clean(a.serviceName)}</strong>
           <small>${escapeHtml(a.date.split('-').reverse().join('/'))} às ${escapeHtml(a.time)}
             · ${escapeHtml(a.barberName)} · ${a.status === 'cancelado' ? 'Cancelado' : 'Confirmado'}</small>
-          ${a.promoCode ? `<small>Código ${escapeHtml(a.promoCode)}</small>` : ''}</span>
+          ${a.promoCode ? `<small>Código ${escapeHtml(a.promoCode)}</small>` : ''}
+          ${realMode && a.finalTotalCents > 0 ? `<br><span class="payment-status">${escapeHtml(paymentStatusLabel(a.paymentStatus || 'pendente'))}</span>` : ''}</span>
           ${a.status === 'confirmado'
             ? `<button type="button" class="ghost danger" data-acc-cancel="${a.id}">Cancelar</button>` : ''}
+          ${realMode && a.status === 'confirmado' && a.paymentStatus !== 'pago' && a.finalTotalCents > 0
+            ? `<button type="button" data-pay-appointment="${a.id}" data-pay-amount="${a.finalTotalCents}">Pagar pelo site</button><div data-pay-area="${a.id}"></div>` : ''}
         </div>`).join('')
         : '<p class="sub">Você ainda não tem agendamento nesta empresa.</p>'}
     </section>` : ''}
@@ -794,6 +800,20 @@ function renderAccountModal(welcome = '') {
     } catch {
       renderAccountModal('Não foi possível cancelar esse agendamento.');
     }
+  });
+  body.querySelectorAll('[data-pay-order]').forEach(el => el.onclick = () => {
+    mountPaymentPanel(body.querySelector(`[data-pay-area="${el.dataset.payOrder}"]`), {
+      kind: 'order', orderId: el.dataset.payOrder,
+      amountCents: Number(el.dataset.payAmount || 0), title: 'Pagar pedido pelo site',
+    });
+    el.remove();
+  });
+  body.querySelectorAll('[data-pay-appointment]').forEach(el => el.onclick = () => {
+    mountPaymentPanel(body.querySelector(`[data-pay-area="${el.dataset.payAppointment}"]`), {
+      kind: 'appointment', appointmentId: el.dataset.payAppointment,
+      amountCents: Number(el.dataset.payAmount || 0), title: 'Pagar agendamento pelo site',
+    });
+    el.remove();
   });
   body.querySelectorAll('[data-rec-add]').forEach(el => el.onclick = e => {
     e.preventDefault();
@@ -1120,8 +1140,10 @@ if (pub.mode === 'catalogo') {
       <div class="cart-line discount"><span>Desconto (${escapeHtml(order.promo.code)})</span>
         <strong>−${escapeHtml(order.discountLabel)}</strong></div>` : ''}
       <div class="cart-total"><span>Total do pedido</span><strong>${escapeHtml(order.totalLabel)}</strong></div>
+      <button type="button" class="cart-checkout" id="checkoutWhats">Finalizar pedido</button>
+      <div id="orderPaymentArea"></div>
       ${order.whatsappUrl
-        ? `<a class="btnlink cart-checkout" id="checkoutWhats" target="_blank" rel="noopener" href="${escapeHtml(order.whatsappUrl)}">Finalizar pedido pelo WhatsApp</a>`
+        ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(order.whatsappUrl)}">Também enviar pelo WhatsApp</a>`
         : '<p class="sub">A loja ainda não cadastrou o WhatsApp para receber pedidos.</p>'}
       <button type="button" class="ghost" id="clearCart">Limpar carrinho</button>`
       : '<div class="empty"><strong>Seu carrinho está vazio</strong>Escolha um produto no catálogo para começar o pedido.</div>';
@@ -1218,7 +1240,7 @@ if (pub.mode === 'catalogo') {
           return;
         }
         try {
-          await realCreateOrder({
+          const orderId = await realCreateOrder({
             shopId: pub.id,
             items: cart.map(i => ({ productId: i.productId, size: i.size, qty: i.qty })),
             promoCode: appliedPromo || null,
@@ -1226,7 +1248,14 @@ if (pub.mode === 'catalogo') {
           });
           finalizedSignature = signature;
           await refreshRealProfile();
-          window.open(order.whatsappUrl, '_blank', 'noopener');
+          promoMsg = 'Pedido registrado. Agora pague pelo site ou envie pelo WhatsApp.';
+          promoMsgKind = 'ok';
+          renderCart();
+          mountPaymentPanel($('orderPaymentArea'), {
+            kind: 'order', orderId, amountCents: order.totalCents,
+            title: 'Pagar pedido pelo site',
+          });
+          $('orderPaymentArea')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         } catch (err) {
           promoMsg = friendlyError(err); promoMsgKind = 'err';
           renderCart();
@@ -2344,8 +2373,9 @@ $('book').onclick = async () => {
 
   let res;
   if (realMode) {
+    let appointmentId = '';
     try {
-      await realBook({
+      appointmentId = await realBook({
         shopId: pub.id, barberId: selectedBarberId,
         serviceId: selectedServiceId, date: selectedDate, time: selectedTime,
         products: bookingProductItems(),
@@ -2375,6 +2405,7 @@ $('book').onclick = async () => {
         serviceName: svc?.name || '', barberName: barb?.name || '',
         date: selectedDate, time: selectedTime,
       }) : '',
+      appointmentId,
     };
     slotsCache.clear();
     await refreshRealProfile();
@@ -2402,9 +2433,22 @@ $('book').onclick = async () => {
   bookingProductQty.clear();
   appliedBookingPromo = ''; realBookingPromoDiscount = null; bookingPromoMsg = '';
   // Se a loja tiver WhatsApp cadastrado, oferece enviar o resumo para ela.
-  $('whatsArea').innerHTML = res.whatsappUrl
-    ? `<a class="btnlink" target="_blank" rel="noopener" href="${escapeHtml(res.whatsappUrl)}">Enviar resumo para o WhatsApp da loja</a>`
-    : '';
+  $('whatsArea').innerHTML = '<div id="appointmentPaymentArea"></div>'
+    + (res.whatsappUrl
+      ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="${escapeHtml(res.whatsappUrl)}">Enviar resumo para o WhatsApp da loja</a>`
+      : '');
+  if (realMode && res.appointmentId) {
+    const saved = realProfile.appts.find(a => a.id === res.appointmentId);
+    if (saved?.finalTotalCents > 0) {
+      mountPaymentPanel($('appointmentPaymentArea'), {
+        kind: 'appointment', appointmentId: res.appointmentId,
+        amountCents: saved.finalTotalCents, title: 'Pagar agendamento pelo site',
+      });
+    } else {
+      $('appointmentPaymentArea').innerHTML =
+        '<p class="sub">Pagamento pelo site abre quando a empresa tiver valor fechado para este serviço. Por enquanto, confirme o valor com a empresa.</p>';
+    }
+  }
   selectedTime = null;
   bookingChoices.delete('time');
   renderBooking();

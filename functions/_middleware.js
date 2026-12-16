@@ -118,8 +118,21 @@ export async function onRequest(context) {
     if (!res.ok) throw new Error(`public_shops ${res.status}`);
     const rows = await res.json();
     if (!rows.length) {
-      const notFound = await asset(context, '/404.html');
-      return respond(await notFound.text(), 404,
+      // Nao reusar o 404.html: ele e o roteador do GitHub Pages e o
+      // script dele mandaria /<slug> para cliente.html, perdendo o
+      // 404. Corpo estatico proprio, sem script de rota.
+      return respond('<!DOCTYPE html><html lang="pt-BR"><head>'
+        + '<meta charset="utf-8"><meta name="viewport" '
+        + 'content="width=device-width, initial-scale=1">'
+        + '<title>Página não encontrada | Kora</title>'
+        + '<meta name="robots" content="noindex"></head>'
+        + '<body style="margin:0;min-height:100vh;display:flex;'
+        + 'align-items:center;justify-content:center;background:#0b0b0f;'
+        + 'color:#f4f1fa;font-family:system-ui,sans-serif;'
+        + 'text-align:center;padding:20px"><main><h1>Kora</h1>'
+        + '<p>Página não encontrada. '
+        + '<a href="/" style="color:#a78bfa">Ir para a entrada da Kora</a>'
+        + '</p></main></body></html>', 404,
         { 'x-robots-tag': 'noindex, nofollow' });
     }
     return respond(injectSeo(html, shopSeo(rows[0], url.origin)), 200);

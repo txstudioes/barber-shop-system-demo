@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216j">
+<link rel="stylesheet" href="css/style.css?v=20261216k">
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
   .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
@@ -99,6 +99,7 @@
       </div>
       <span class="demo-pill topbar-pill" id="modePillTop">KORA REAL</span>
     </header>
+    <div class="sub-banner hidden" id="syncBanner" role="alert"></div>
     <main class="content">
       <section id="tab-ceo">
         <div class="stat-grid ceo-stat-grid" id="ceoStats"></div>
@@ -152,6 +153,7 @@
             </select>
           </div>
           <div id="shops"></div>
+          <div id="shopsMore"></div>
           <div class="msg" id="shopsMsg"></div>
         </div>
       </section>
@@ -211,7 +213,11 @@
       <section id="tab-audit" class="hidden">
         <div class="card">
           <h2>Registro de auditoria</h2>
+          <div class="row"><input id="auditSearch" type="search"
+            placeholder="Buscar ação ou detalhe..." aria-label="Buscar na auditoria">
+            <button type="button" class="ghost" id="auditSearchBtn">Buscar</button></div>
           <div id="audit"></div>
+          <div id="auditMore"></div>
         </div>
       </section>
       <p class="page-foot">Kora · Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
@@ -255,19 +261,21 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261216j';
-import { loadDb, saveDb } from './js/store.js?v=20261216j';
+} from './js/core.js?v=20261216k';
+import { loadDb, saveDb } from './js/store.js?v=20261216k';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261216j';
-import { mountCaptcha } from './js/captcha.js?v=20261216j';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261216j';
+  loadMoreRealAudit, loadMoreRealShops, pageMeta, mergeLoadedIntoSnapshot, hasPendingSync,
+  serializePendingSync, parsePendingSync, mergePendingSync, nextSyncDelay,
+} from './js/real.js?v=20261216k';
+import { mountCaptcha } from './js/captcha.js?v=20261216k';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261216k';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261216j';
-import { applyCleanUrl } from './js/routes.js?v=20261216j';
+} from './js/supabase.js?v=20261216k';
+import { applyCleanUrl } from './js/routes.js?v=20261216k';
 // Link de recuperacao que cair no Master vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth.
 if (parseRecoveryReturn(location.search, location.hash)) {
@@ -295,6 +303,8 @@ let pendingMfaFactor = '';
 // etiquetada. Empresas reais nesta etapa: somente TX Studio e BHRISA.
 let realMode = false;
 let realSnap = null;
+let realUserId = '';
+let pendingRestored = false;
 let db;
 let token = sessionStorage.getItem('bss-token');
 try {
@@ -306,8 +316,19 @@ try {
   if (master?.db) {
     db = master.db;
     realMode = true;
+    realUserId = master.session?.user?.id || '';
     token = REAL_MASTER_TOKEN;
     realSnap = snapshotDb(db);
+    try {
+      const raw = localStorage.getItem(`kora-pending-sync:master:${realUserId}`);
+      const pending = parsePendingSync(raw,
+        { shopId: 'master', userId: realUserId });
+      if (pending) {
+        mergePendingSync(db, pending);
+        realSnap = pending.base;
+        pendingRestored = true;
+      }
+    } catch { /* fila ilegivel nao derruba o Master */ }
   }
 } catch (err) {
   if (hasRealSession()) {
@@ -321,13 +342,92 @@ try {
 }
 if (!realMode) db = hasRealSession() ? { shops: [], sessions: [] } : await loadDb();
 
-// Salvar de verdade: quem chama espera o banco confirmar antes de
-// mostrar sucesso. Antes o sucesso aparecia na hora e o erro caia
-// numa aba escondida, entao parecia salvo sem estar.
-async function persist() {
-  if (!realMode) { saveDb(db); return; }
-  realSnap = await syncRealMaster(db, realSnap);
+// Salvar de verdade: sucesso so depois que o banco confirma. Fila
+// pendente guardada no aparelho, parcial preservado, nova tentativa
+// automatica e conflito sem sobrescrever outra tela.
+let persistChain = Promise.resolve();
+let syncAttempt = 0;
+let syncRetryTimer = null;
+const pendingSyncKey = () => `kora-pending-sync:master:${realUserId}`;
+function storePendingSync() {
+  if (!realMode || !realSnap) return true;
+  try {
+    localStorage.setItem(pendingSyncKey(), serializePendingSync({
+      shopId: 'master', userId: realUserId,
+      base: realSnap, target: snapshotDb(db),
+    }));
+    return true;
+  } catch { return false; }
 }
+function clearPendingSync() {
+  try { localStorage.removeItem(pendingSyncKey()); } catch {}
+}
+function showSyncBanner(text) {
+  const banner = $('syncBanner');
+  if (!banner) return;
+  banner.textContent = text || '';
+  banner.classList.toggle('hidden', !text);
+  if (text && realMode) {
+    const actions = document.createElement('div');
+    actions.className = 'row';
+    const retry = document.createElement('button');
+    retry.type = 'button'; retry.className = 'ghost';
+    retry.textContent = 'Tentar enviar agora';
+    retry.onclick = () => persist().then(() => render()).catch(() => {});
+    const discard = document.createElement('button');
+    discard.type = 'button'; discard.className = 'danger';
+    discard.textContent = 'Descartar pendentes e recarregar';
+    discard.onclick = () => {
+      if (window.confirm('Descartar as alterações pendentes deste aparelho e recarregar a versão do banco?')) {
+        clearPendingSync();
+        location.reload();
+      }
+    };
+    actions.append(retry, discard);
+    banner.appendChild(actions);
+  }
+}
+function scheduleSyncRetry() {
+  clearTimeout(syncRetryTimer);
+  syncRetryTimer = setTimeout(() => {
+    persist().then(() => render()).catch(() => {});
+  }, nextSyncDelay(syncAttempt));
+}
+function persist() {
+  if (!realMode) { saveDb(db); return Promise.resolve(); }
+  storePendingSync();
+  const run = async () => {
+    try {
+      realSnap = await syncRealMaster(db, realSnap);
+      syncAttempt = 0;
+      if (hasPendingSync(db, realSnap)) {
+        storePendingSync();
+        showSyncBanner('Alterações pendentes guardadas neste aparelho. Enviando...');
+        scheduleSyncRetry();
+      } else {
+        clearPendingSync();
+        showSyncBanner('');
+      }
+    } catch (err) {
+      if (err?.confirmedSnapshot) realSnap = err.confirmedSnapshot;
+      storePendingSync();
+      showSyncBanner(err?.code === 'SYNC_CONFLICT'
+        ? `${friendlyError(err)} Sua versão continua guardada neste aparelho.`
+        : `Alterações pendentes guardadas neste aparelho. A Kora tenta de novo sozinha. Detalhe: ${friendlyError(err)}`);
+      syncAttempt += 1;
+      if (err?.code !== 'SYNC_CONFLICT') scheduleSyncRetry();
+      throw err;
+    }
+  };
+  const pending = persistChain.then(run, run);
+  persistChain = pending.catch(() => {});
+  return pending;
+}
+addEventListener('online', () => {
+  if (realMode && hasPendingSync(db, realSnap)) {
+    persist().then(() => render()).catch(() => {});
+  }
+});
 function show(id, text, kind) { const m = $(id); m.textContent = text; m.className = `msg ${kind}`; }
 const ERRORS = {
   NAO_AUTORIZADO: 'Acesso não autorizado.',
@@ -512,6 +612,23 @@ function renderShops() {
   }).join('')
     : '<p class="sub">Nenhuma empresa encontrada com essa busca/filtro.</p>';
 
+  const shopsMeta = realMode ? pageMeta(db, 'master', 'shops') : null;
+  $('shopsMore').innerHTML = shopsMeta?.hasMore
+    ? `<div class="row"><span><small>${shopsMeta.loaded} empresa(s) carregada(s). Há mais no banco.</small></span>`
+      + '<button type="button" class="ghost" id="shopsLoadMore">Carregar mais empresas</button></div>'
+    : '';
+  const shopsMoreBtn = $('shopsLoadMore');
+  if (shopsMoreBtn) shopsMoreBtn.onclick = () => runOnce(shopsMoreBtn, async () => {
+    shopsMoreBtn.textContent = 'Carregando...';
+    await loadMoreRealShops(db);
+    mergeLoadedIntoSnapshot(realSnap, db, 'shops', undefined);
+    for (const collection of ['barbers','services','products','hours','blocks',
+      'clients','appointments','clubPlans','subscriptions','promoCodes',
+      'promoUses','orders']) {
+      mergeLoadedIntoSnapshot(realSnap, db, collection, undefined);
+    }
+    render();
+  });
   // Destaque quando ha alteracao nao salva nesta empresa: compara os
   // campos com os valores que vieram do banco e acende o botao grande.
   shops.forEach(s => {
@@ -615,20 +732,66 @@ function renderShops() {
 
 function renderAudit() {
   const log = masterAuditLog(db, token);
-  $('audit').innerHTML = log.length ? log.slice(0, 20).map(l =>
-    `<div class="row"><small>${escapeHtml(l.at.slice(0, 16).replace('T', ' '))} · ${escapeHtml(l.action)} · ${escapeHtml(l.details)}</small></div>`).join('')
+  $('audit').innerHTML = log.length ? log.map(l =>
+    `<div class="row"><small>${escapeHtml(String(l.at || '').slice(0, 16).replace('T', ' '))} · ${escapeHtml(l.action)} · ${escapeHtml(l.details)}</small></div>`).join('')
     : '<p class="sub">Nenhuma ação master registrada ainda.</p>';
+  const meta = realMode ? pageMeta(db, 'master', 'auditLog') : null;
+  $('auditMore').innerHTML = meta?.hasMore
+    ? `<div class="row"><span><small>${meta.loaded} registro(s) carregado(s). Há mais no banco.</small></span>`
+      + '<button type="button" class="ghost" id="auditLoadMore">Carregar mais</button></div>'
+      + '<div class="msg" id="auditMsg" role="status"></div>'
+    : (meta?.loaded ? `<p class="sub">${meta.loaded} registro(s) carregado(s).</p>` : '');
+  const more = $('auditLoadMore');
+  if (more) more.onclick = () => runOnce(more, async () => {
+    more.textContent = 'Carregando...';
+    try {
+      await loadMoreRealAudit(db);
+      mergeLoadedIntoSnapshot(realSnap, db, 'auditLog', undefined);
+      renderAudit();
+    } catch (err) {
+      more.textContent = 'Carregar mais';
+      const msg = $('auditMsg');
+      if (msg) {
+        msg.textContent = `Não consegui carregar mais: ${friendlyError(err)}`;
+        msg.className = 'msg err';
+      }
+    }
+  });
 }
+const auditSearchBtn = $('auditSearchBtn');
+if (auditSearchBtn) auditSearchBtn.onclick = () => runOnce(auditSearchBtn, async () => {
+  if (!realMode) return;
+  await loadMoreRealAudit(db, { search: $('auditSearch').value.trim() });
+  mergeLoadedIntoSnapshot(realSnap, db, 'auditLog', undefined);
+  renderAudit();
+});
 
 let mfaMounted = false;
 function render() {
   renderCeo(); renderShops(); renderAudit();
   if (!mfaMounted) { mfaMounted = true; mountMfaSettings($('mfaSettings'), { realMode }); }
 }
-$('shopSearch').addEventListener('input', renderShops);
+let shopSearchTimer = null;
+$('shopSearch').addEventListener('input', () => {
+  renderShops();
+  if (!realMode) return;
+  clearTimeout(shopSearchTimer);
+  shopSearchTimer = setTimeout(async () => {
+    try {
+      await loadMoreRealShops(db, { search: $('shopSearch').value.trim() });
+      mergeLoadedIntoSnapshot(realSnap, db, 'shops', undefined);
+      renderShops();
+    } catch (err) {
+      show('shopsMsg', `Não consegui buscar empresas: ${friendlyError(err)}`, 'err');
+    }
+  }, 500);
+});
 $('shopStatusFilter').addEventListener('change', renderShops);
 
 function enterPanel() {
+  if (pendingRestored && realMode && hasPendingSync(db, realSnap)) {
+    persist().then(() => render()).catch(() => {});
+  }
   const label = realMode ? 'KORA REAL' : 'DEMONSTRAÇÃO';
   $('modePillSide').textContent = label;
   $('modePillTop').textContent = label;

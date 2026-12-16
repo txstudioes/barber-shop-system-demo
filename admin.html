@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261215ab">
+<link rel="stylesheet" href="css/style.css?v=20261216a">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -149,20 +149,31 @@ import {
   backgroundOverlayOpacity, normalizeBackgroundIntensity, isSafeImage,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261215ab';
-import { loadDb, saveDb } from './js/store.js?v=20261215ab';
+} from './js/core.js?v=20261216a';
+import { loadDb, saveDb } from './js/store.js?v=20261216a';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
-} from './js/real.js?v=20261215ab';
-import { mountCaptcha } from './js/captcha.js?v=20261215ab';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261215ab';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261215ab';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215ab';
-import { applyCleanUrl } from './js/routes.js?v=20261215ab';
+} from './js/real.js?v=20261216a';
+import { mountCaptcha } from './js/captcha.js?v=20261216a';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261216a';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216a';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216a';
+import { applyCleanUrl } from './js/routes.js?v=20261216a';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);
+const busyButtons = new WeakSet();
+async function runOnce(btn, fn) {
+  if (!btn || busyButtons.has(btn) || btn.disabled) return;
+  busyButtons.add(btn); btn.disabled = true;
+  try { return await fn(); }
+  finally { busyButtons.delete(btn); if (btn.isConnected) btn.disabled = false; }
+}
+const hasRealSession = () => {
+  try { return Boolean(localStorage.getItem(COMPANY_SESSION_KEY)); }
+  catch { return false; }
+};
 const loginCaptcha = mountCaptcha($('loginCaptcha'), { action: 'company_login' });
 let pendingMfaFactor = '';
 // Modo real quando ha sessao de empresa no banco; senao, demonstracao
@@ -190,8 +201,13 @@ try {
     // outro dono; volta para o Master em vez de cair na demonstracao.
     location.href = 'painel';
   }
-} catch { /* sem sessao real valida: cai para a demonstracao abaixo */ }
-if (!realMode) db = await loadDb();
+} catch {
+  if (hasRealSession()) {
+    $('loginMsg').textContent = 'Não consegui abrir sua empresa real agora. Confira a internet e recarregue; a demonstração não foi aberta.';
+    $('loginMsg').className = 'msg err';
+  }
+}
+if (!realMode) db = hasRealSession() ? { shops: [], sessions: [] } : await loadDb();
 let currentTab = 'overview';
 let editingId = null;
 let clientFilter = '';
@@ -351,7 +367,7 @@ function goTab(tab) {
   render();
 }
 
-$('loginBtn').onclick = async () => {
+$('loginBtn').onclick = () => runOnce($('loginBtn'), async () => {
   const m = $('loginMsg');
   const email = $('email').value;
   try {
@@ -381,7 +397,7 @@ $('loginBtn').onclick = async () => {
     m.textContent = friendlyError(err);
     m.className = 'msg err';
   } finally { loginCaptcha.reset(); }
-};
+});
 
 $('mfaForm').onsubmit = async e => {
   e.preventDefault();
@@ -397,7 +413,7 @@ $('mfaForm').onsubmit = async e => {
   } finally { btn.disabled = false; }
 };
 
-$('logoutBtn').onclick = async () => {
+$('logoutBtn').onclick = () => runOnce($('logoutBtn'), async () => {
   if (realMode) {
     await signOut(COMPANY_SESSION_KEY);
   } else {
@@ -407,7 +423,7 @@ $('logoutBtn').onclick = async () => {
   token = null;
   sessionStorage.removeItem('bss-token');
   location.href = './';
-};
+});
 
 document.querySelectorAll('#sideNav button').forEach(btn => btn.onclick = () => goTab(btn.dataset.tab));
 

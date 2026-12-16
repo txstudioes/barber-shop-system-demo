@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261215ab">
+<link rel="stylesheet" href="css/style.css?v=20261216a">
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
   .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
@@ -255,19 +255,19 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261215ab';
-import { loadDb, saveDb } from './js/store.js?v=20261215ab';
+} from './js/core.js?v=20261216a';
+import { loadDb, saveDb } from './js/store.js?v=20261216a';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261215ab';
-import { mountCaptcha } from './js/captcha.js?v=20261215ab';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261215ab';
+} from './js/real.js?v=20261216a';
+import { mountCaptcha } from './js/captcha.js?v=20261216a';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261216a';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261215ab';
-import { applyCleanUrl } from './js/routes.js?v=20261215ab';
+} from './js/supabase.js?v=20261216a';
+import { applyCleanUrl } from './js/routes.js?v=20261216a';
 // Link de recuperacao que cair no Master vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth.
 if (parseRecoveryReturn(location.search, location.hash)) {
@@ -276,6 +276,17 @@ if (parseRecoveryReturn(location.search, location.hash)) {
 applyCleanUrl('painel');
 
 const $ = id => document.getElementById(id);
+const busyButtons = new WeakSet();
+async function runOnce(btn, fn) {
+  if (!btn || busyButtons.has(btn) || btn.disabled) return;
+  busyButtons.add(btn); btn.disabled = true;
+  try { return await fn(); }
+  finally { busyButtons.delete(btn); if (btn.isConnected) btn.disabled = false; }
+}
+const hasRealSession = () => {
+  try { return Boolean(localStorage.getItem(COMPANY_SESSION_KEY)); }
+  catch { return false; }
+};
 const loginCaptcha = mountCaptcha($('loginCaptcha'), { action: 'master_login' });
 let recoveryCaptcha = null;
 const ensureRecoveryCaptcha = () => recoveryCaptcha ??= mountCaptcha($('recoveryCaptcha'), { action: 'password_recovery' });
@@ -298,8 +309,13 @@ try {
     token = REAL_MASTER_TOKEN;
     realSnap = snapshotDb(db);
   }
-} catch { /* sem sessao real valida: demonstracao abaixo */ }
-if (!realMode) db = await loadDb();
+} catch {
+  if (hasRealSession()) {
+    $('loginMsg').textContent = 'Não consegui abrir o Master real agora. Confira a internet e recarregue; a demonstração não foi aberta.';
+    $('loginMsg').className = 'msg err';
+  }
+}
+if (!realMode) db = hasRealSession() ? { shops: [], sessions: [] } : await loadDb();
 
 // Salvar de verdade: quem chama espera o banco confirmar antes de
 // mostrar sucesso. Antes o sucesso aparecia na hora e o erro caia
@@ -527,7 +543,7 @@ function renderShops() {
     try { sessionStorage.setItem(MASTER_OPEN_SHOP_KEY, el.dataset.openpanel); } catch {}
     location.href = 'empresa';
   });
-  document.querySelectorAll('[data-subsave]').forEach(el => el.onclick = async () => {
+  document.querySelectorAll('[data-subsave]').forEach(el => el.onclick = () => runOnce(el, async () => {
     const id = el.dataset.subsave;
     // Senha digitada aqui NAO vai junto com a assinatura: avisar em vez
     // de fingir que salvou tudo.
@@ -544,7 +560,7 @@ function renderShops() {
       return show('shopsMsg', ERRORS.MENSALIDADE_INVALIDA, 'err');
     }
     const bigBtn = $(`save-shop-${id}`);
-    bigBtn.disabled = true;
+    bigBtn.disabled = true; el.disabled = true;
     bigBtn.textContent = 'Salvando...';
     try {
       masterSetSubscription(db, token, id, {
@@ -564,8 +580,8 @@ function renderShops() {
       show('shopsMsg', ERRORS[e.message]
         || `Não salvou no banco: ${friendlyError(e)} Confira e toque em Salvar alterações de novo.`, 'err');
     }
-  });
-  document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = async () => {
+  }));
+  document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => runOnce(el, async () => {
     el.disabled = true;
     try {
       masterSetShopActive(db, token, el.dataset.toggle, el.dataset.active === '1');
@@ -576,8 +592,8 @@ function renderShops() {
       el.disabled = false;
       show('shopsMsg', `Não salvou no banco: ${friendlyError(e)}`, 'err');
     }
-  });
-  document.querySelectorAll('[data-reset]').forEach(el => el.onclick = async () => {
+  }));
+  document.querySelectorAll('[data-reset]').forEach(el => el.onclick = () => runOnce(el, async () => {
     if (realMode) {
       show('shopsMsg', 'Senha de dono real não muda por esta tela: o dono usa “Esqueci a senha” na entrada. Nada foi alterado.', 'err');
       return;
@@ -590,7 +606,7 @@ function renderShops() {
     } catch (e) {
       show('shopsMsg', ERRORS[e.message] || 'Não consegui redefinir.', 'err');
     }
-  });
+  }));
 }
 
 function renderAudit() {
@@ -617,7 +633,7 @@ function enterPanel() {
   render();
 }
 
-$('loginBtn').onclick = async () => {
+$('loginBtn').onclick = () => runOnce($('loginBtn'), async () => {
   const email = $('email').value;
   try {
     if (isDemoEmail(email)) {
@@ -650,7 +666,7 @@ $('loginBtn').onclick = async () => {
   } catch (err) {
     show('loginMsg', friendlyError(err), 'err');
   } finally { loginCaptcha.reset(); }
-};
+});
 
 $('mfaForm').onsubmit = async e => {
   e.preventDefault();
@@ -701,7 +717,7 @@ $('recoveryForm').onsubmit = async e => {
   } finally { recoveryCaptcha?.reset(); btn.disabled = false; }
 };
 
-$('logoutBtn').onclick = async () => {
+$('logoutBtn').onclick = () => runOnce($('logoutBtn'), async () => {
   if (realMode) {
     await signOut(COMPANY_SESSION_KEY);
   } else {
@@ -711,9 +727,9 @@ $('logoutBtn').onclick = async () => {
   token = null;
   sessionStorage.removeItem('bss-token');
   location.href = './';
-};
+});
 
-$('createBtn').onclick = async () => {
+$('createBtn').onclick = () => runOnce($('createBtn'), async () => {
   if (realMode) {
     // Empresa real nasce com conta do dono criada no Auth e promocao no
     // banco (guia de implantacao); o site nao tem chave secreta para
@@ -744,7 +760,7 @@ $('createBtn').onclick = async () => {
   } catch (e) {
     show('createMsg', ERRORS[e.message] || 'Não consegui criar a empresa.', 'err');
   }
-};
+});
 
 // Sessao master valida abre o painel; qualquer outra fica no login.
 if (!realMode) $('modeTag').textContent = 'DEMONSTRAÇÃO - dados fictícios';

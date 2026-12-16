@@ -21,7 +21,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261215ab">
+<link rel="stylesheet" href="css/style.css?v=20261216a">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -87,19 +87,40 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261215ab';
-import { loadDb, saveDb } from './js/store.js?v=20261215ab';
+} from './js/core.js?v=20261216a';
+import { loadDb, saveDb } from './js/store.js?v=20261216a';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
-} from './js/real.js?v=20261215ab';
-import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261215ab';
-import { mountCaptcha } from './js/captcha.js?v=20261215ab';
-import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261215ab';
+} from './js/real.js?v=20261216a';
+import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261216a';
+import { mountCaptcha } from './js/captcha.js?v=20261216a';
+import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216a';
 
 const $ = id => document.getElementById(id);
+const busyButtons = new WeakSet();
+async function runOnce(btn, fn) {
+  if (!btn || busyButtons.has(btn) || btn.disabled) return;
+  busyButtons.add(btn); btn.disabled = true;
+  try { return await fn(); }
+  finally { busyButtons.delete(btn); if (btn.isConnected) btn.disabled = false; }
+}
+const modalStack = [];
+function pushModal(name, close) {
+  if (modalStack.some(x => x.name === name)) return;
+  modalStack.push({ name, close });
+  history.pushState({ koraModal: name }, '', location.href);
+}
+function popModal(name) {
+  const i = modalStack.findIndex(x => x.name === name);
+  if (i >= 0) modalStack.splice(i, 1);
+}
+addEventListener('popstate', () => {
+  const top = modalStack.pop();
+  if (top) top.close(true);
+});
 const storedRoute = takeStoredRoute();
 const slug = new URLSearchParams(location.search).get('loja') || storedRoute?.slug || null;
 if (slug) applyCleanUrl(slug);
@@ -107,11 +128,14 @@ if (slug) applyCleanUrl(slug);
 // demonstracao cai para a demo etiquetada. Nunca mistura os dois.
 let realMode = false;
 let db = null;
+let realLoadFailed = false;
 try {
   const real = await loadRealPublicShop(slug);
   if (real?.db) { db = real.db; realMode = true; }
-} catch { /* banco indisponivel: tenta a demonstracao abaixo */ }
-if (!db) db = await loadDb();
+} catch { realLoadFailed = true; }
+const DEMO_SLUGS = new Set(['demo-a', 'demo-b', 'barbearia-ra']);
+if (!db && !realLoadFailed && DEMO_SLUGS.has(slug)) db = await loadDb();
+if (!db) db = { shops: [] };
 const saveLocal = () => { if (!realMode) saveDb(db); };
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -123,7 +147,7 @@ try {
   pub = publicShopBySlug(db, slug);
 } catch (e) {
   // Empresa pausada: pagina elegante de indisponivel, sem expor motivo.
-  const unavailable = e.message === 'EMPRESA_INDISPONIVEL';
+  const unavailable = realLoadFailed || e.message === 'EMPRESA_INDISPONIVEL';
   $('page').innerHTML = `<div class="demo-tag">${realMode ? 'KORA · empresa real' : 'DEMONSTRAÇÃO - dados fictícios'}</div>`
     + '<div class="center-wrap"><section class="card login-card">'
     + `<div class="brand">Kora</div><h1 style="margin-top:14px">${unavailable ? 'Página temporariamente indisponível' : 'Empresa não encontrada'}</h1>`
@@ -615,9 +639,11 @@ async function openAccount() {
   renderAccountModal();
   $('accountModal').classList.remove('hidden');
   document.body.classList.add('modal-open');
+  pushModal('account', closeAccount);
   $('accountClose').focus();
 }
-function closeAccount() {
+function closeAccount(fromHistory = false) {
+  if (!fromHistory) popModal('account');
   $('accountModal').classList.add('hidden');
   document.body.classList.remove('modal-open');
 }
@@ -700,9 +726,9 @@ function renderAccountModal(welcome = '') {
       setCustomerSession(res);
       renderAccountModal(`Olá, ${customer.name.split(' ')[0]}! Você está cadastrado.`);
     };
-    $('accSubmit').onclick = submit;
+    $('accSubmit').onclick = () => runOnce($('accSubmit'), submit);
     body.querySelectorAll('input').forEach(el => el.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); submit(); }
+      if (e.key === 'Enter') { e.preventDefault(); runOnce($('accSubmit'), submit); }
     }));
     return;
   }
@@ -802,7 +828,7 @@ function renderAccountModal(welcome = '') {
     clearCustomerSession();
     closeAccount();
   };
-  body.querySelectorAll('[data-acc-cancel]').forEach(el => el.onclick = async () => {
+  body.querySelectorAll('[data-acc-cancel]').forEach(el => el.onclick = () => runOnce(el, async () => {
     try {
       if (realMode) {
         await realCancelAppointment(el.dataset.accCancel);
@@ -816,7 +842,7 @@ function renderAccountModal(welcome = '') {
     } catch {
       renderAccountModal('Não foi possível cancelar esse agendamento.');
     }
-  });
+  }));
   body.querySelectorAll('[data-pay-order]').forEach(el => el.onclick = () => {
     mountPaymentPanel(body.querySelector(`[data-pay-area="${el.dataset.payOrder}"]`), {
       kind: 'order', orderId: el.dataset.payOrder,
@@ -938,9 +964,11 @@ if (pub.mode === 'catalogo') {
     renderDetail();
     $('productModal').classList.remove('hidden');
     document.body.classList.add('modal-open');
+    pushModal('detail', closeDetail);
     $('detailClose').focus();
   }
-  function closeDetail() {
+  function closeDetail(fromHistory = false) {
+    if (!fromHistory) popModal('detail');
     $('productModal').classList.add('hidden');
     document.body.classList.remove('modal-open');
     detailState = null;
@@ -1172,13 +1200,13 @@ if (pub.mode === 'catalogo') {
         if (target.qty < 1) cart = cart.filter(i => i !== target);
         target.qty = Math.min(10, target.qty);
       }
-      if (realMode) { appliedPromo = ''; realPromoDiscount = null; promoMsg = ''; }
+      appliedPromo = ''; realPromoDiscount = null; promoMsg = '';
       saveCart(); renderCart();
     });
     $('cartArea').querySelectorAll('[data-remove]').forEach(el => el.onclick = () => {
       const item = items[Number(el.dataset.remove)];
       cart = cart.filter(i => !(i.productId === item.productId && (i.size || '') === (item.size || '')));
-      if (realMode) { appliedPromo = ''; realPromoDiscount = null; promoMsg = ''; }
+      appliedPromo = ''; realPromoDiscount = null; promoMsg = '';
       saveCart(); renderCart();
     });
     const clear = $('clearCart');
@@ -1194,7 +1222,7 @@ if (pub.mode === 'catalogo') {
       };
     }
     const applyBtn = $('applyPromo');
-    if (applyBtn) applyBtn.onclick = async () => {
+    if (applyBtn) applyBtn.onclick = () => runOnce(applyBtn, async () => {
       const typed = ($('promoInput')?.value || '').trim();
       promoInput = typed;
       if (!typed) {
@@ -1231,7 +1259,7 @@ if (pub.mode === 'catalogo') {
         promoMsgKind = 'ok';
       }
       renderCart();
-    };
+    });
     const removeBtn = $('removePromo');
     if (removeBtn) removeBtn.onclick = () => {
       appliedPromo = ''; realPromoDiscount = null; promoMsg = ''; renderCart();
@@ -1240,7 +1268,7 @@ if (pub.mode === 'catalogo') {
     // por carrinho igual, mesmo tocando de novo) e abre o WhatsApp com
     // codigo, desconto e total final na mensagem.
     const checkout = $('checkoutWhats');
-    if (checkout) checkout.onclick = async e => {
+    if (checkout) checkout.onclick = e => runOnce(checkout, async () => {
       e.preventDefault();
       const signature = JSON.stringify({ cart, appliedPromo });
       if (signature === finalizedSignature) {
@@ -1288,7 +1316,7 @@ if (pub.mode === 'catalogo') {
       finalizedSignature = signature;
       saveDb(db);
       window.open(done.whatsappUrl, '_blank', 'noopener');
-    };
+    });
     // Carrinho flutuante no canto: selo soma as unidades; tocar leva ao
     // carrinho/resumo; esvaziar esconde. E o unico elemento fixo
     // inferior da vitrine (minimalista, pedido do Lucas em 14/12/2026).
@@ -1896,14 +1924,14 @@ function renderPicks() {
     </button>`).join('')
     : '<div class="empty"><strong>Equipe em breve</strong></div>';
   $('serviceList').querySelectorAll('[data-service]').forEach(el => el.onclick = () => {
-    selectedServiceId = el.dataset.service; selectedTime = null;
+    selectedServiceId = el.dataset.service; selectedTime = null; invalidateBookingPromo();
     bookingChoices.delete('time');
     const isNew = !bookingChoices.has('service');
     bookingChoices.add('service');
     resetGate(); renderBooking(); updateBookingFab(isNew);
   });
   $('barberList').querySelectorAll('[data-barber]').forEach(el => el.onclick = () => {
-    selectedBarberId = el.dataset.barber; selectedTime = null;
+    selectedBarberId = el.dataset.barber; selectedTime = null; invalidateBookingPromo();
     bookingChoices.delete('time');
     const isNew = !bookingChoices.has('barber');
     bookingChoices.add('barber');
@@ -1937,7 +1965,7 @@ function renderCalendar() {
   $('calPrev').onclick = () => { cursor = new Date(year, month - 1, 1); renderCalendar(); };
   $('calNext').onclick = () => { cursor = new Date(year, month + 1, 1); renderCalendar(); };
   $('calendarArea').querySelectorAll('[data-day]').forEach(el => el.onclick = () => {
-    selectedDate = el.dataset.day; selectedTime = null;
+    selectedDate = el.dataset.day; selectedTime = null; invalidateBookingPromo();
     bookingChoices.delete('time');
     const isNew = !bookingChoices.has('date');
     bookingChoices.add('date');
@@ -2024,7 +2052,7 @@ function renderBookingProducts() {
     const p = pub.products.find(x => x.id === id);
     const sel = bookingProductQty.get(id) || { size: p.sizes[0] || '', qty: 0 };
     sel.qty = Math.max(0, Math.min(10, sel.qty + Number(delta)));
-    bookingProductQty.set(id, sel);
+    bookingProductQty.set(id, sel); invalidateBookingPromo();
     renderBookingProducts(); renderSummary();
   });
   area.querySelectorAll('[data-bp-detail]').forEach(el => el.onclick = () => {
@@ -2033,7 +2061,7 @@ function renderBookingProducts() {
   area.querySelectorAll('[data-bp-size]').forEach(el => el.onchange = () => {
     const sel = bookingProductQty.get(el.dataset.bpSize) || { size: '', qty: 0 };
     sel.size = el.value;
-    bookingProductQty.set(el.dataset.bpSize, sel);
+    bookingProductQty.set(el.dataset.bpSize, sel); invalidateBookingPromo();
     renderSummary();
   });
 }
@@ -2049,9 +2077,11 @@ function openBookingProductDetail(productId) {
   renderBookingProductDetail();
   $('bookingProductModal').classList.remove('hidden');
   document.body.classList.add('modal-open');
+  pushModal('booking-detail', closeBookingProductDetail);
   $('bpDetailClose').focus();
 }
-function closeBookingProductDetail() {
+function closeBookingProductDetail(fromHistory = false) {
+  if (!fromHistory) popModal('booking-detail');
   $('bookingProductModal').classList.add('hidden');
   document.body.classList.remove('modal-open');
   bpDetailState = null;
@@ -2060,7 +2090,7 @@ function addBookingExtra(productId, size, qty) {
   const sel = bookingProductQty.get(productId) || { size: size || '', qty: 0 };
   sel.size = size || sel.size;
   sel.qty = Math.min(10, sel.qty + qty);
-  bookingProductQty.set(productId, sel);
+  bookingProductQty.set(productId, sel); invalidateBookingPromo();
   renderBookingProducts();
   renderSummary();
 }
@@ -2230,6 +2260,12 @@ function renderSummary() {
       : '');
 }
 
+function invalidateBookingPromo() {
+  if (!appliedBookingPromo) return;
+  appliedBookingPromo = ''; realBookingPromoDiscount = null;
+  bookingPromoMsg = 'Escolha mudou: aplique o código de novo para conferir o desconto.';
+  bookingPromoMsgKind = 'err';
+}
 function renderBookingPromo() {
   const area = $('bookingPromo');
   area.innerHTML = `<div class="promo-box">
@@ -2254,7 +2290,7 @@ function renderBookingPromo() {
     };
   }
   const applyBtn = $('applyBookingPromo');
-  if (applyBtn) applyBtn.onclick = async () => {
+  if (applyBtn) applyBtn.onclick = () => runOnce(applyBtn, async () => {
     const typed = ($('bookingPromoInput')?.value || '').trim();
     bookingPromoInput = typed;
     if (!typed) {
@@ -2301,7 +2337,7 @@ function renderBookingPromo() {
       bookingPromoMsgKind = 'ok';
     }
     renderBookingPromo(); renderSummary();
-  };
+  });
   const removeBtn = $('removeBookingPromo');
   if (removeBtn) removeBtn.onclick = () => {
     appliedBookingPromo = ''; realBookingPromoDiscount = null; bookingPromoMsg = '';
@@ -2324,21 +2360,21 @@ function renderBooking() {
 // Atalhos das secoes: selecionar sem rolar a pagina; o flutuante de
 // resumo aparece e leva ao passo de confirmacao quando a pessoa quiser.
 document.querySelectorAll('[data-pick-service]').forEach(el => el.addEventListener('click', () => {
-  selectedServiceId = el.dataset.pickService; selectedTime = null;
+  selectedServiceId = el.dataset.pickService; selectedTime = null; invalidateBookingPromo();
   bookingChoices.delete('time');
   const isNew = !bookingChoices.has('service');
   bookingChoices.add('service');
   resetGate(); renderBooking(); updateBookingFab(isNew);
 }));
 document.querySelectorAll('[data-pick-barber]').forEach(el => el.addEventListener('click', () => {
-  selectedBarberId = el.dataset.pickBarber; selectedTime = null;
+  selectedBarberId = el.dataset.pickBarber; selectedTime = null; invalidateBookingPromo();
   bookingChoices.delete('time');
   const isNew = !bookingChoices.has('barber');
   bookingChoices.add('barber');
   resetGate(); renderBooking(); updateBookingFab(isNew);
 }));
 
-$('book').onclick = async () => {
+$('book').onclick = () => runOnce($('book'), async () => {
   // Entrar so para ver os proprios agendamentos (sem agendar agora).
   if (!customer && authRevealed && authIntent === 'view') {
     const captchaToken = await bookingCaptchaToken();
@@ -2469,7 +2505,7 @@ $('book').onclick = async () => {
   bookingChoices.delete('time');
   renderBooking();
   renderMyAppointments();
-};
+});
 
 bindThemeToggle();
 bindAccount();
@@ -2489,7 +2525,7 @@ onRecommendAdd = (productId, el) => {
   if (!prod || !prod.available) return;
   const sel = bookingProductQty.get(prod.id) || { size: prod.sizes[0] || '', qty: 0 };
   sel.qty = Math.min(10, sel.qty + 1);
-  bookingProductQty.set(prod.id, sel);
+  bookingProductQty.set(prod.id, sel); invalidateBookingPromo();
   renderBookingProducts();
   renderSummary();
   el.innerHTML = ICONS.check;

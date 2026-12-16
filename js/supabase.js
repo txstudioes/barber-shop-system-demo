@@ -332,12 +332,14 @@ export const MFA_CHECK_FAILED_MESSAGE =
 export async function listMfaFactors(key) {
   const session = await requireSession(key);
   const user = await authFetch('user', undefined, session.access_token, 'GET');
-  // Resposta sem a lista de fatores nao prova "sem MFA": e falha de
-  // conferencia e quem chama trata como erro, nunca como liberado.
-  if (!Array.isArray(user?.factors)) {
+  // O Auth omite "factors" de quem nunca ativou duas etapas (o cliente
+  // oficial do Supabase trata a ausencia como lista vazia). Usuario
+  // valido sem factors = sem MFA. Resposta sem usuario, ou factors em
+  // formato inesperado, e falha de conferencia: nunca libera.
+  if (!user?.id || (user.factors !== undefined && !Array.isArray(user.factors))) {
     throw new SupabaseError(MFA_CHECK_FAILED_MESSAGE, 0, 'mfa_check_failed');
   }
-  return user.factors;
+  return user.factors || [];
 }
 
 export async function mfaStatus(key) {

@@ -11,17 +11,21 @@
 <meta property="og:title" content="Kora | Sua agenda, sua vitrine, seu negócio">
 <meta property="og:description" content="Seu cliente agenda ou pede pelo link. Você acompanha tudo no painel.">
 <meta property="og:url" content="https://koraagenda.com.br/vendas">
-<meta property="og:image" content="https://koraagenda.com.br/assets/brand/logo-kora.png">
-<meta property="og:image:width" content="708">
-<meta property="og:image:height" content="264">
-<meta property="og:image:alt" content="Logo da Kora Agenda">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:image" content="https://koraagenda.com.br/assets/brand/og-kora.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kora Agenda: sua agenda, sua vitrine, seu negócio">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://koraagenda.com.br/assets/brand/logo-kora.png">
+<meta name="twitter:title" content="Kora | Sua agenda, sua vitrine, seu negócio">
+<meta name="twitter:description" content="Seu cliente agenda ou pede pelo link. Você acompanha tudo no painel.">
+<meta name="twitter:image" content="https://koraagenda.com.br/assets/brand/og-kora.jpg">
+<meta name="twitter:image:alt" content="Kora Agenda: sua agenda, sua vitrine, seu negócio">
 <link rel="icon" href="assets/brand/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#07050d">
-<link rel="stylesheet" href="css/style.css?v=20261216a">
+<link rel="stylesheet" href="css/style.css?v=20261216b">
 <style>
   body{background:#07050d}
   .sales{max-width:1240px;margin:0 auto;padding:0 24px 56px;overflow:hidden}
@@ -105,12 +109,12 @@
   "applicationCategory": "BusinessApplication",
   "operatingSystem": "Web",
   "url": "https://koraagenda.com.br/vendas",
-  "image": "https://koraagenda.com.br/assets/brand/logo-kora.png",
+  "image": "https://koraagenda.com.br/assets/brand/og-kora.jpg",
   "logo": "https://koraagenda.com.br/assets/brand/logo-kora.png",
   "description": "Agenda, catálogo, vitrine e painel do dono para pequenos negócios.",
   "offers": [
-    {"@type": "Offer", "name": "Assinatura mensal", "price": "119.90", "priceCurrency": "BRL"},
-    {"@type": "Offer", "name": "Assinatura anual", "price": "1199.00", "priceCurrency": "BRL"}
+    {"@type": "Offer", "name": "Assinatura mensal", "price": "119.90", "priceCurrency": "BRL", "availability": "https://schema.org/InStock", "url": "https://koraagenda.com.br/vendas#preco"},
+    {"@type": "Offer", "name": "Assinatura anual", "price": "1199.00", "priceCurrency": "BRL", "availability": "https://schema.org/InStock", "url": "https://koraagenda.com.br/vendas#preco"}
   ]
 }
 </script>
@@ -118,7 +122,7 @@
 <body>
 <div class="sales">
   <header class="sales-top">
-    <a class="sales-brand" href="./" aria-label="Kora Agenda, ir para a entrada"><img class="kora-logo kora-logo-sales" src="assets/brand/logo-kora.webp" width="708" height="264" alt="Kora Agenda" fetchpriority="high"></a>
+    <a class="sales-brand" href="./" aria-label="Kora Agenda, ir para a entrada"><img class="kora-logo kora-logo-sales" src="assets/brand/logo-kora.webp" width="708" height="264" alt="Kora Agenda"></a>
     <nav aria-label="Nesta página">
       <a href="#recursos">Recursos</a>
       <a href="#como-funciona">Como funciona</a>
@@ -197,7 +201,7 @@
   </footer>
 </div>
 <script type="module">
-import { applyCleanUrl } from './js/routes.js?v=20261216a';
+import { applyCleanUrl } from './js/routes.js?v=20261216b';
 applyCleanUrl('vendas');
 </script>
 </body>

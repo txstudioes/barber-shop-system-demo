@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216a">
+<link rel="stylesheet" href="css/style.css?v=20261216b">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -149,17 +149,17 @@ import {
   backgroundOverlayOpacity, normalizeBackgroundIntensity, isSafeImage,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261216a';
-import { loadDb, saveDb } from './js/store.js?v=20261216a';
+} from './js/core.js?v=20261216b';
+import { loadDb, saveDb } from './js/store.js?v=20261216b';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
-} from './js/real.js?v=20261216a';
-import { mountCaptcha } from './js/captcha.js?v=20261216a';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261216a';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216a';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216a';
-import { applyCleanUrl } from './js/routes.js?v=20261216a';
+} from './js/real.js?v=20261216b';
+import { mountCaptcha } from './js/captcha.js?v=20261216b';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261216b';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216b';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216b';
+import { applyCleanUrl } from './js/routes.js?v=20261216b';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);

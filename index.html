@@ -5,16 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kora — Entrar</title>
 <meta name="description" content="Kora: agenda, vitrine e painel da sua empresa num lugar só. Entre com o e-mail e a senha da sua empresa.">
+<meta name="robots" content="noindex, follow">
+<link rel="canonical" href="https://koraagenda.com.br/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kora">
 <meta property="og:title" content="Kora Agenda">
 <meta property="og:description" content="Sua agenda, sua vitrine, seu negócio.">
 <meta property="og:url" content="https://koraagenda.com.br/">
-<meta property="og:image" content="https://koraagenda.com.br/assets/brand/logo-kora.png">
-<meta property="og:image:width" content="708">
-<meta property="og:image:height" content="264">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:image" content="https://koraagenda.com.br/assets/brand/og-kora.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Kora Agenda: sua agenda, sua vitrine, seu negócio">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://koraagenda.com.br/assets/brand/logo-kora.png">
+<meta name="twitter:title" content="Kora Agenda">
+<meta name="twitter:description" content="Sua agenda, sua vitrine, seu negócio.">
+<meta name="twitter:image" content="https://koraagenda.com.br/assets/brand/og-kora.jpg">
+<meta name="twitter:image:alt" content="Kora Agenda: sua agenda, sua vitrine, seu negócio">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
 <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
 <link rel="preload" as="script" fetchpriority="high" href="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit">
@@ -22,7 +29,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216a">
+<link rel="stylesheet" href="css/style.css?v=20261216b">
 </head>
 <body>
 <main class="split">
@@ -148,17 +155,17 @@ window.__koraBootTimer = setTimeout(function () {
 }, 7000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261216a';
-import { loadDb, saveDb } from './js/store.js?v=20261216a';
+import { login } from './js/core.js?v=20261216b';
+import { loadDb, saveDb } from './js/store.js?v=20261216b';
 import {
   realCompanyLogin, loadRealOwner, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261216a';
+} from './js/real.js?v=20261216b';
 import {
   isDemoEmail, requestPasswordReset, parseRecoveryReturn,
   resolveRecoverySession, completePasswordRecovery,
-} from './js/supabase.js?v=20261216a';
-import { mountCaptcha } from './js/captcha.js?v=20261216a';
-import { applyCleanUrl } from './js/routes.js?v=20261216a';
+} from './js/supabase.js?v=20261216b';
+import { mountCaptcha } from './js/captcha.js?v=20261216b';
+import { applyCleanUrl } from './js/routes.js?v=20261216b';
 applyCleanUrl('');
 
 const $ = id => document.getElementById(id);

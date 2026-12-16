@@ -14,14 +14,20 @@
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
-<meta name="twitter:card" content="summary">
+<meta property="og:site_name" content="Kora">
+<meta property="og:image" content="https://koraagenda.com.br/assets/brand/og-kora.jpg">
+<meta property="og:image:alt" content="Kora Agenda">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Agendar horário">
+<meta name="twitter:description" content="Agende seu horário online.">
+<meta name="twitter:image" content="https://koraagenda.com.br/assets/brand/og-kora.jpg">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
 <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
 <link rel="icon" href="assets/brand/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216a">
+<link rel="stylesheet" href="css/style.css?v=20261216b">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -87,17 +93,17 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261216a';
-import { loadDb, saveDb } from './js/store.js?v=20261216a';
+} from './js/core.js?v=20261216b';
+import { loadDb, saveDb } from './js/store.js?v=20261216b';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
-} from './js/real.js?v=20261216a';
-import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261216a';
-import { mountCaptcha } from './js/captcha.js?v=20261216a';
-import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216a';
+} from './js/real.js?v=20261216b';
+import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261216b';
+import { mountCaptcha } from './js/captcha.js?v=20261216b';
+import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216b';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();

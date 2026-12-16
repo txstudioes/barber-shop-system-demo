@@ -16,7 +16,8 @@
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="twitter:card" content="summary">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
-<link rel="stylesheet" href="css/style.css?v=20261215r">
+<link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
+<link rel="stylesheet" href="css/style.css?v=20261215t">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -81,18 +82,18 @@ import {
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, parsePriceLabelCents,
-  fontById, googleFontsUrl, buildWhatsAppLink,
-} from './js/core.js?v=20261215r';
-import { loadDb, saveDb } from './js/store.js?v=20261215r';
+  fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
+} from './js/core.js?v=20261215t';
+import { loadDb, saveDb } from './js/store.js?v=20261215t';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
-} from './js/real.js?v=20261215r';
-import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261215r';
-import { mountCaptcha } from './js/captcha.js?v=20261215r';
-import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261215r';
+} from './js/real.js?v=20261215t';
+import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261215t';
+import { mountCaptcha } from './js/captcha.js?v=20261215t';
+import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261215t';
 
 const $ = id => document.getElementById(id);
 const storedRoute = takeStoredRoute();
@@ -169,6 +170,17 @@ function brandOnColor(hex) {
     const fontLink = document.createElement('link');
     fontLink.rel = 'stylesheet'; fontLink.href = fontsUrl;
     document.head.appendChild(fontLink);
+  }
+  // Imagem de fundo da empresa (opcional, todas as empresas): fica
+  // atras da vitrine inteira. O tema do visitante continua mandando:
+  // camada preta no escuro e branca no claro, com intensidade do dono
+  // e minimo de leitura garantido pelo nucleo.
+  if (pub.backgroundEnabled && pub.backgroundImage) {
+    document.documentElement.classList.add('has-vitrine-background');
+    root.setProperty('--vitrine-bg-image',
+      `url("${String(pub.backgroundImage).replaceAll('"', '%22')}")`);
+    root.setProperty('--vitrine-bg-overlay',
+      String(backgroundOverlayOpacity(pub.backgroundIntensity)));
   }
   const themeMeta = document.createElement('meta');
   themeMeta.name = 'theme-color';

@@ -68,41 +68,21 @@ h2 { font-size: 1.08rem; margin-bottom: 10px; }
 .brand { font-weight: 800; font-size: 1.45rem; letter-spacing: -.02em; color: var(--text); }
 .brand::after { content: '.'; color: var(--purple-2); }
 
-/* Identidade aprovada pelo Lucas em 15/12/2026: logo Kora Agenda e
-   mascote roxo nas telas amigaveis. Cada empresa pode ocultar o mascote
-   em Configuracoes/Visibilidade (visibility.mascot, padrao mostrar):
-   desligado some do login da empresa, painel, vitrine e perfil. */
-[data-kora-mascot][hidden] { display: none !important; }
-.kora-mascot-sticker { width: 72px; border-radius: 18px; flex-shrink: 0; }
-.kora-mascot-footer { width: 46px; border-radius: 13px; }
-.kora-mascot-profile { width: 92px; border-radius: 20px; }
-.kora-mascot-login { width: 104px; margin: 0 auto 10px; border-radius: 20px; }
-.kora-mascot-sidebar { width: 76px; margin: 10px 0 2px; border-radius: 17px; }
+/* Identidade Kora: somente a logo nas paginas (15/12/2026). */
 .kora-logo {
   display: block; height: auto; object-fit: contain;
   border-radius: 14px; background: #07070c;
 }
-.kora-mascot {
-  display: block; height: auto; object-fit: cover;
-  border-radius: 26px; background: #07070c;
-  box-shadow: 0 22px 54px rgba(0, 0, 0, .38);
-}
 .kora-logo-entry { width: min(252px, 72vw); }
-.kora-mascot-entry { width: min(340px, 78vw); margin-top: 10px; }
-.kora-mascot-laptop { width: min(220px, 72vw); }
-.kora-mascot-lying { object-fit: contain; background: transparent; border-radius: 0; box-shadow: none; }
-.kora-mascot-sidebar.kora-mascot-lying { width: 132px; max-width: 100%; }
+.kora-logo-login { width: min(220px, 72vw); margin: 0 auto 10px; }
 .master-login-brand {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
 }
 .kora-logo-master { width: min(205px, 58vw); }
-.kora-mascot-master { width: 128px; border-radius: 20px; flex-shrink: 0; }
 .kora-logo-sidebar { width: 154px; }
 @media (max-width: 560px) {
   .kora-logo-entry { width: min(218px, 68vw); }
-  .kora-mascot-entry { width: min(280px, 76vw); border-radius: 22px; }
   .kora-logo-master { width: min(176px, 56vw); }
-  .kora-mascot-master { width: 84px; border-radius: 17px; }
 }
 
 .demo-tag {

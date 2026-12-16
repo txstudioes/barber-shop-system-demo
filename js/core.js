@@ -479,8 +479,8 @@ export const TX_DEMO_EMAIL = 'lucas@txstudio.demo';
 export const TX_DEMO_PASSWORD = 'tx-kora-742';
 export const TX_BRAND_COLOR = '#047857';
 export const TX_SERVICES = [
-  { id: 'serv_tx_site', shopId: TX_SHOP_ID, name: 'Reunião de briefing · Site Completo', durationMin: 30, priceLabel: 'A partir de R$ 349, domínio incluído', active: true, description: 'Reunião online para entender o seu negócio e montar o seu site completo: vitrine, agendamento ou pedido e painel do dono, com domínio próprio incluído.' },
-  { id: 'serv_tx_kora', shopId: TX_SHOP_ID, name: 'Reunião de apresentação da Kora', durationMin: 30, priceLabel: 'Consultar valor', active: true, description: 'Reunião online para conhecer a Kora, o sistema de agenda e catálogo afiliado à TX Studio: vitrine própria, agendamento e pedido online e painel do dono.' },
+  { id: 'serv_tx_site', shopId: TX_SHOP_ID, name: 'Reunião de briefing · Site Completo', durationMin: 30, priceCents: 34900, priceFrom: true, priceLabel: 'A partir de R$ 349,00', active: true, description: 'Reunião online para entender o seu negócio e montar o seu site completo: vitrine, agendamento ou pedido e painel do dono, com domínio próprio incluído.' },
+  { id: 'serv_tx_kora', shopId: TX_SHOP_ID, name: 'Reunião de apresentação da Kora', durationMin: 30, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true, description: 'Reunião online para conhecer a Kora, o sistema de agenda e catálogo afiliado à TX Studio: vitrine própria, agendamento e pedido online e painel do dono.' },
 ];
 // Horarios de demonstracao fora do trabalho do Lucas na Pif Paf
 // (seg-sex 8h-17h45 indisponivel): noites de semana e sabado.
@@ -530,13 +530,13 @@ export const MARCOS_DEMO_EMAIL = 'marcos@marcosbarbearia.demo';
 export const MARCOS_DEMO_PASSWORD = 'marcos-kora-742';
 export const MARCOS_BRAND_COLOR = '#C9A227';
 export const MARCOS_SERVICES = [
-  { id: 'serv_marcos_cabelo', shopId: MARCOS_SHOP_ID, name: 'Cabelo', durationMin: 40, priceLabel: 'Consultar valor', active: true, description: 'Só o corte, avulso: degradê, social ou o estilo que você pedir, com acabamento caprichado.' },
-  { id: 'serv_marcos_barba', shopId: MARCOS_SHOP_ID, name: 'Barba', durationMin: 30, priceLabel: 'Consultar valor', active: true, description: 'Só a barba, avulsa: alinhamento, desenho e acabamento para deixar o rosto no ponto.' },
-  { id: 'serv_marcos_sobrancelha', shopId: MARCOS_SHOP_ID, name: 'Sobrancelha', durationMin: 20, priceLabel: 'Consultar valor', active: true, description: 'Só a sobrancelha, avulsa: design e alinhamento para valorizar o olhar.' },
-  { id: 'serv_marcos_cabelo_barba', shopId: MARCOS_SHOP_ID, name: 'Cabelo + Barba', durationMin: 70, priceLabel: 'Consultar valor', active: true, description: 'Corte e barba no mesmo atendimento: o combo clássico da casa.' },
-  { id: 'serv_marcos_cabelo_sobrancelha', shopId: MARCOS_SHOP_ID, name: 'Cabelo + Sobrancelha', durationMin: 60, priceLabel: 'Consultar valor', active: true, description: 'Corte + design de sobrancelha para sair renovado.' },
-  { id: 'serv_marcos_barba_sobrancelha', shopId: MARCOS_SHOP_ID, name: 'Barba + Sobrancelha', durationMin: 50, priceLabel: 'Consultar valor', active: true, description: 'Barba alinhada e design de sobrancelha no mesmo atendimento.' },
-  { id: 'serv_marcos_pacote', shopId: MARCOS_SHOP_ID, name: 'Pacote completo', durationMin: 85, priceLabel: 'Consultar valor', active: true, description: 'Cabelo, barba e sobrancelha: o pacote completo da casa.' },
+  { id: 'serv_marcos_cabelo', shopId: MARCOS_SHOP_ID, name: 'Cabelo', durationMin: 40, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true, description: 'Só o corte, avulso: degradê, social ou o estilo que você pedir, com acabamento caprichado.' },
+  { id: 'serv_marcos_barba', shopId: MARCOS_SHOP_ID, name: 'Barba', durationMin: 30, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true, description: 'Só a barba, avulsa: alinhamento, desenho e acabamento para deixar o rosto no ponto.' },
+  { id: 'serv_marcos_sobrancelha', shopId: MARCOS_SHOP_ID, name: 'Sobrancelha', durationMin: 20, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true, description: 'Só a sobrancelha, avulsa: design e alinhamento para valorizar o olhar.' },
+  { id: 'serv_marcos_cabelo_barba', shopId: MARCOS_SHOP_ID, name: 'Cabelo + Barba', durationMin: 70, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true, description: 'Corte e barba no mesmo atendimento: o combo clássico da casa.' },
+  { id: 'serv_marcos_cabelo_sobrancelha', shopId: MARCOS_SHOP_ID, name: 'Cabelo + Sobrancelha', durationMin: 60, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true, description: 'Corte + design de sobrancelha para sair renovado.' },
+  { id: 'serv_marcos_barba_sobrancelha', shopId: MARCOS_SHOP_ID, name: 'Barba + Sobrancelha', durationMin: 50, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true, description: 'Barba alinhada e design de sobrancelha no mesmo atendimento.' },
+  { id: 'serv_marcos_pacote', shopId: MARCOS_SHOP_ID, name: 'Pacote completo', durationMin: 85, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true, description: 'Cabelo, barba e sobrancelha: o pacote completo da casa.' },
 ];
 // Horarios de DEMONSTRACAO (o Marcos ainda nao configurou os dele):
 // seg-sab 9h-19h, domingo fechado. Nao apresentar como horario real.
@@ -669,12 +669,12 @@ export async function seedDemo() {
       { id: 'barb_marcos', shopId: MARCOS_SHOP_ID, name: 'Marcos', active: true },
     ],
     services: [
-      { id: 'serv_a1', shopId: shopA.id, name: 'Corte (demonstração)', durationMin: 40, priceLabel: 'Consultar valor', active: true },
-      { id: 'serv_a2', shopId: shopA.id, name: 'Barba (demonstração)', durationMin: 30, priceLabel: 'Consultar valor', active: true },
-      { id: 'serv_b1', shopId: shopB.id, name: 'Escova (demonstração)', durationMin: 50, priceLabel: 'Consultar valor', active: true },
-      { id: 'serv_ra1', shopId: shopRA.id, name: 'Corte (demonstração)', durationMin: 40, priceLabel: 'Consultar valor', active: true },
-      { id: 'serv_ra2', shopId: shopRA.id, name: 'Barba (demonstração)', durationMin: 30, priceLabel: 'Consultar valor', active: true },
-      { id: 'serv_ra3', shopId: shopRA.id, name: 'Corte + Barba (demonstração)', durationMin: 70, priceLabel: 'Consultar valor', active: true },
+      { id: 'serv_a1', shopId: shopA.id, name: 'Corte (demonstração)', durationMin: 40, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
+      { id: 'serv_a2', shopId: shopA.id, name: 'Barba (demonstração)', durationMin: 30, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
+      { id: 'serv_b1', shopId: shopB.id, name: 'Escova (demonstração)', durationMin: 50, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
+      { id: 'serv_ra1', shopId: shopRA.id, name: 'Corte (demonstração)', durationMin: 40, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
+      { id: 'serv_ra2', shopId: shopRA.id, name: 'Barba (demonstração)', durationMin: 30, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
+      { id: 'serv_ra3', shopId: shopRA.id, name: 'Corte + Barba (demonstração)', durationMin: 70, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
       ...TX_SERVICES.map(x => ({ ...x })),
       ...MARCOS_SERVICES.map(x => ({ ...x })),
     ],
@@ -696,9 +696,9 @@ export async function seedDemo() {
     // Clube/Assinatura: nesta etapa so estrutura e cadastro, sem cobranca
     // automatica real. Plano ficticio etiquetado, sem preco real inventado.
     clubPlans: [
-      { id: 'plan_a1', shopId: shopA.id, name: 'Clube Demonstração', description: 'Plano fictício de demonstração.', priceLabel: 'Consultar valor', active: true },
-      { id: 'plan_b1', shopId: shopB.id, name: 'Clube Demonstração B', description: 'Plano fictício de demonstração.', priceLabel: 'Consultar valor', active: true },
-      { id: 'plan_ra1', shopId: shopRA.id, name: 'Clube Demonstração', description: 'Plano de exemplo, fictício de demonstração.', priceLabel: 'Consultar valor', active: true },
+      { id: 'plan_a1', shopId: shopA.id, name: 'Clube Demonstração', description: 'Plano fictício de demonstração.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
+      { id: 'plan_b1', shopId: shopB.id, name: 'Clube Demonstração B', description: 'Plano fictício de demonstração.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
+      { id: 'plan_ra1', shopId: shopRA.id, name: 'Clube Demonstração', description: 'Plano de exemplo, fictício de demonstração.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
     ],
     subscriptions: [
       { id: 'sub_a1', shopId: shopA.id, planId: 'plan_a1', clientId: 'cli_a1', status: 'ativa', notes: 'Assinante fictício de demonstração.' },
@@ -1238,6 +1238,60 @@ export function parsePriceLabelCents(label) {
     ? cents : null;
 }
 
+// Fonte unica de preco (16/12/2026): priceCents manda; priceLabel e
+// sempre derivado. null/zero = Consultar valor. priceFrom = "a partir
+// de": mostra o piso, mas nao fecha total nem base de desconto.
+export function priceLabelFromCents(cents, priceFrom = false) {
+  const v = Number(cents);
+  if (!Number.isInteger(v) || v <= 0 || v > MAX_PRICE_CENTS) return 'Consultar valor';
+  return `${priceFrom ? 'A partir de ' : ''}${formatBRL(v)}`;
+}
+export function normalizePriceFields(item = {}) {
+  let cents = null; let from = item.priceFrom === true;
+  const hasInput = item.priceInput !== undefined && item.priceInput !== null
+    && String(item.priceInput).trim() !== '';
+  if (hasInput || item.priceInput === '') {
+    const raw = String(item.priceInput ?? '').trim();
+    if (!raw || /^consultar(\s+valor)?$/i.test(raw)) { cents = null; from = false; }
+    else {
+      const m = /^a\s+partir\s+de\s+(.+)$/i.exec(raw);
+      from = !!m;
+      cents = parsePriceInputCents(m ? m[1] : raw);
+      if (cents === null) throw new Error('PRECO_INVALIDO');
+      if (cents === 0) { cents = null; from = false; }
+    }
+  } else if (item.priceCents !== undefined && item.priceCents !== null) {
+    cents = Number(item.priceCents);
+    if (!Number.isInteger(cents) || cents < 0 || cents > MAX_PRICE_CENTS) {
+      throw new Error('PRECO_INVALIDO');
+    }
+    if (cents === 0) { cents = null; from = false; }
+  } else if (item.priceLabel !== undefined) {
+    const raw = String(item.priceLabel || '').trim();
+    if (!raw || /consultar/i.test(raw)) { cents = null; from = false; }
+    else {
+      const m = /^a\s+partir\s+de\s+(R\$\s*\d{1,3}(?:\.\d{3})*(?:,\d{2})?|R\$\s*\d+(?:[.,]\d{2})?)/i.exec(raw);
+      if (m) { cents = parsePriceInputCents(m[1]); from = true; }
+      else cents = parsePriceLabelCents(raw);
+      if (cents === null || cents === 0) {
+        // Rotulo livre antigo nao vira preco: sem numero fechado, consultar.
+        if (/R\$/.test(raw) && !m) throw new Error('PRECO_INVALIDO');
+        cents = null; from = false;
+      }
+    }
+  }
+  return { priceCents: cents, priceFrom: cents ? from : false,
+    priceLabel: priceLabelFromCents(cents, from),
+    priceInput: cents ? `${from ? 'A partir de ' : ''}${formatBRL(cents)}` : '' };
+}
+// Preco fechado utilizavel em total/promo; "a partir de" retorna null.
+export function closedPriceCents(item) {
+  if (!item || item.priceFrom) return null;
+  const cents = item.priceCents !== undefined && item.priceCents !== null
+    ? Number(item.priceCents) : parsePriceLabelCents(item.priceLabel);
+  return Number.isInteger(cents) && cents > 0 && cents <= MAX_PRICE_CENTS ? cents : null;
+}
+
 // Produtos opcionais escolhidos junto do agendamento (empresa de agenda
 // com produtos cadastrados). Mesma validacao do catalogo; sem produto
 // escolhido, lista vazia e total zero, fluxo igual ao de sempre.
@@ -1705,7 +1759,7 @@ export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
 function bookingPromoBase(pub, serviceId, rawProducts) {
   const service = (pub.services || []).find(s => s.id === serviceId);
   const extras = buildBookingExtras(pub, rawProducts);
-  const servicePriceCents = service ? parsePriceLabelCents(service.priceLabel) : null;
+  const servicePriceCents = service ? closedPriceCents(service) : null;
   const baseCents = (servicePriceCents ?? 0) + extras.totalCents;
   return { service, extras, servicePriceCents, baseCents };
 }
@@ -1895,7 +1949,9 @@ export function adminList(db, token, collection) {
   db.products = db.products || [];
   promoCollections(db);
   if (!allowed.includes(collection)) throw new Error('COLECAO_INVALIDA');
-  return db[collection].filter(item => item.shopId === s.shopId);
+  const rows = db[collection].filter(item => item.shopId === s.shopId);
+  return ['services','clubPlans'].includes(collection)
+    ? rows.map(x => ({ ...x, ...normalizePriceFields(x) })) : rows;
 }
 
 
@@ -2318,7 +2374,7 @@ function validateAdminItem(db, shopId, collection, clean) {
       throw new Error('DURACAO_INVALIDA');
     }
     clean.durationMin = duration;
-    clean.priceLabel = cleanText(clean.priceLabel, 60) || 'Consultar valor';
+    Object.assign(clean, normalizePriceFields(clean));
   }
   if (collection === 'clients') {
     clean.name = cleanText(clean.name, 80);
@@ -2344,7 +2400,7 @@ function validateAdminItem(db, shopId, collection, clean) {
     clean.name = cleanText(clean.name, 100);
     if (clean.name.length < 2) throw new Error('NOME_INVALIDO');
     clean.description = cleanText(clean.description, 900);
-    clean.priceLabel = cleanText(clean.priceLabel, 60) || 'Consultar valor';
+    Object.assign(clean, normalizePriceFields(clean));
   }
   if (collection === 'subscriptions') {
     clean.notes = cleanText(clean.notes, 500);
@@ -2366,6 +2422,20 @@ export function adminUpsert(db, token, collection, item) {
     if (idx === -1) throw new Error('NAO_ENCONTRADO');
   }
   const clean = { ...(idx >= 0 ? db[collection][idx] : {}), ...raw, shopId: s.shopId };
+  if ((raw.priceInput === undefined || raw.priceInput === '')
+      && (raw.priceLabel !== undefined || raw.priceCents !== undefined)
+      && !(raw.priceInput === '' && raw.priceLabel === undefined
+        && raw.priceCents === undefined)) {
+    // Campo legado explicitamente enviado vence o derivado guardado;
+    // limpar o campo do painel (priceInput vazio sozinho) continua valendo.
+    if (raw.priceInput === undefined
+        || (idx >= 0 && raw.priceLabel !== undefined
+          && raw.priceLabel !== db[collection][idx].priceLabel)
+        || (idx >= 0 && raw.priceCents !== undefined
+          && raw.priceCents !== db[collection][idx].priceCents)) {
+      delete clean.priceInput;
+    }
+  }
   delete clean.__proto__; delete clean.constructor; delete clean.prototype;
   if (collection === 'products') Object.assign(clean, sanitizeProduct(clean));
   if (collection === 'services') {
@@ -2773,7 +2843,8 @@ export function publicShop(db, shopId) {
       ? db.services.filter(s => s.shopId === shopId && (s.active || vis.unavailable))
         .sort((a, b) => (b.active === true) - (a.active === true)) : [])
       .map(s => ({
-        id: s.id, name: s.name, durationMin: s.durationMin, priceLabel: s.priceLabel,
+        id: s.id, name: s.name, durationMin: s.durationMin,
+        ...normalizePriceFields(s),
         active: s.active === true,
         description: s.description || '',
         photos: (Array.isArray(s.photos) && s.photos.length
@@ -2783,7 +2854,7 @@ export function publicShop(db, shopId) {
       })),
     clubPlans: vis.club
       ? (db.clubPlans || []).filter(p => p.shopId === shopId && p.active)
-        .map(p => ({ id: p.id, name: p.name, description: p.description || '', priceLabel: p.priceLabel }))
+        .map(p => ({ id: p.id, name: p.name, description: p.description || '', ...normalizePriceFields(p) }))
       : [],
     // Horarios seguem para o calculo de disponibilidade; a APRESENTACAO
     // e de segunda a sabado (domingo fechado por padrao, pedido do
@@ -2911,7 +2982,7 @@ export function buildSeo(pub, pageUrl = '') {
   }));
   const serviceOffers = (pub.services || []).map(service => {
     const name = cleanName(service.name);
-    const cents = parsePriceLabelCents(service.priceLabel);
+    const cents = closedPriceCents(service);
     return {
       '@type': 'Offer',
       url: canonical ? `${canonical}#agendar` : undefined,
@@ -3176,7 +3247,7 @@ export function publicBook(db, { shopId, barberId, serviceId, date, time, custom
   const summary = {
     shopName: shop.name, serviceName: service.name, barberName: barber.name,
     clientName: name, date, time,
-    servicePriceLabel: service.priceLabel || 'Consultar valor',
+    servicePriceLabel: normalizePriceFields(service).priceLabel,
     servicePriceCents,
     products: extras.items,
     productsTotalCents: extras.totalCents,

@@ -214,6 +214,13 @@ export function validatePasswordChange(current, next, confirm) {
 // Troca de senha de verdade (updateUser do Supabase Auth). Antes de
 // trocar, confirma a senha atual entrando de novo: sessao aberta sozinha
 // nao basta para mudar a senha da conta.
+// Ordem segura das duas etapas (16/12/2026): conferir o MFA ANTES de
+// entrar de novo. Entrar de novo com a senha derruba a sessao forte
+// (aal2) para fraca (aal1); se a conferencia falhasse depois disso, a
+// pessoa ficaria com sessao fraca e a senha trocada sem codigo. Entao:
+// erro ao conferir = nao troca nada e a sessao atual fica como esta.
+// Se algo falhar depois da reentrada, a sessao forte anterior (quando
+// existia) e restaurada em vez de deixar a fraca no lugar.
 export async function updatePassword(key, current, next, confirm,
   { captchaToken = '', mfaCode = '' } = {}) {
   const problem = validatePasswordChange(current, next, confirm);
@@ -222,6 +229,16 @@ export async function updatePassword(key, current, next, confirm,
   if (!session?.user?.email) {
     throw new SupabaseError('Sua sessão expirou. Entre de novo para alterar a senha.');
   }
+  // Fail-closed: sem conferir as duas etapas, nao segue. Quem nao
+  // ativou (enabled false) continua trocando so com a senha atual.
+  const before = await mfaStatus(key);
+  if (before.enabled) {
+    const codeProblem = validateMfaCode(mfaCode);
+    if (codeProblem) {
+      throw new SupabaseError(
+        'Digite o código do aplicativo autenticador para alterar a senha.');
+    }
+  }
   try {
     await signIn(key, session.user.email, current, captchaToken);
   } catch (err) {
@@ -229,15 +246,23 @@ export async function updatePassword(key, current, next, confirm,
     if (err?.code === 'captcha_failed' || /captcha|rate limit/i.test(err?.message || '')) throw err;
     throw new SupabaseError('Senha atual incorreta.');
   }
-  // Quem ativou duas etapas precisa do codigo do autenticador para a
-  // sessao nova voltar ao nivel forte (aal2) antes de trocar a senha.
-  const status = await mfaStatus(key).catch(() => null);
-  if (status?.needsMfa) {
-    if (!String(mfaCode || '').trim()) {
-      throw new SupabaseError(
-        'Digite o código do aplicativo autenticador para alterar a senha.');
+  try {
+    // A sessao nova nasceu fraca (aal1). Quem ativou duas etapas
+    // confirma o codigo para ela voltar ao nivel forte (aal2) antes
+    // de trocar a senha. Conferencia de novo, tambem fail-closed.
+    const status = await mfaStatus(key);
+    if (status.needsMfa) {
+      if (!String(mfaCode || '').trim()) {
+        throw new SupabaseError(
+          'Digite o código do aplicativo autenticador para alterar a senha.');
+      }
+      await verifyMfa(key, status.factorId, mfaCode);
     }
-    await verifyMfa(key, status.factorId, mfaCode);
+  } catch (err) {
+    // Nao deixa a sessao fraca substituir a forte: restaura a anterior
+    // (o token forte continua valido ate vencer) e a senha nao muda.
+    if (sessionAal(session) === 'aal2') saveSession(key, session);
+    throw err;
   }
   const fresh = readSession(key);
   await authFetch('user', { password: String(next) }, fresh.access_token, 'PUT');
@@ -295,15 +320,36 @@ async function requireSession(key) {
   return session;
 }
 
+// Erro ao conferir as duas etapas NUNCA vira "nao ativou" (fail-closed,
+// 16/12/2026): painel nao abre e senha nao troca sem essa conferencia.
+// Quem nao ativou e conferido normalmente (enabled false) e entra como
+// sempre; o que barra e a falha da conferencia, nao a ausencia de MFA.
+export const MFA_CHECK_FAILED_MESSAGE =
+  'Não consegui conferir a verificação em duas etapas agora. '
+  + 'Por segurança, o painel não foi aberto. Confira a internet e '
+  + 'tente entrar de novo.';
+
 export async function listMfaFactors(key) {
   const session = await requireSession(key);
   const user = await authFetch('user', undefined, session.access_token, 'GET');
-  return Array.isArray(user?.factors) ? user.factors : [];
+  // Resposta sem a lista de fatores nao prova "sem MFA": e falha de
+  // conferencia e quem chama trata como erro, nunca como liberado.
+  if (!Array.isArray(user?.factors)) {
+    throw new SupabaseError(MFA_CHECK_FAILED_MESSAGE, 0, 'mfa_check_failed');
+  }
+  return user.factors;
 }
 
 export async function mfaStatus(key) {
   const session = await requireSession(key);
-  const factors = await listMfaFactors(key);
+  let factors;
+  try {
+    factors = await listMfaFactors(key);
+  } catch (err) {
+    if (err?.code === 'mfa_check_failed') throw err;
+    if (/sessão expirou/i.test(err?.message || '')) throw err;
+    throw new SupabaseError(MFA_CHECK_FAILED_MESSAGE, 0, 'mfa_check_failed');
+  }
   return { ...mfaState(session, factors), factors };
 }
 
@@ -339,11 +385,16 @@ export async function verifyMfa(key, factorId, code) {
     code: String(code).trim(),
   }, session.access_token);
   const next = normalizeSession(data);
-  if (next) {
-    if (!next.user) next.user = session.user;
-    saveSession(key, next);
+  // Sem sessao forte (aal2) de volta, o codigo nao foi confirmado:
+  // nao finge sucesso nem guarda sessao fraca como se tivesse passado.
+  if (!next || sessionAal(next) !== 'aal2') {
+    throw new SupabaseError(
+      'Não consegui confirmar o código do autenticador. '
+      + 'Confira o código de 6 dígitos e tente de novo.');
   }
-  return next || session;
+  if (!next.user) next.user = session.user;
+  saveSession(key, next);
+  return next;
 }
 
 export async function unenrollMfa(key, factorId) {

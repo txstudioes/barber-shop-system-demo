@@ -12,7 +12,7 @@ import {
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
   deleteRows, rpc, uploadMedia, isUuid, friendlyError, updatePassword,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
-} from './supabase.js?v=20261216b';
+} from './supabase.js?v=20261216c';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -362,8 +362,16 @@ export async function realCompanyLogin(email, password, captchaToken = '') {
   }
   // Duas etapas: quem ativou precisa confirmar o codigo do autenticador
   // antes de abrir painel. Quem nao ativou entra como sempre.
-  const mfa = await mfaStatus(COMPANY_SESSION_KEY)
-    .catch(() => ({ enabled: false, needsMfa: false, factorId: '' }));
+  // Fail-closed (16/12/2026): se a conferencia falhar, a entrada para
+  // aqui com mensagem clara e a sessao recem-criada e descartada, em
+  // vez de abrir o painel sem saber se a conta tem duas etapas.
+  let mfa;
+  try {
+    mfa = await mfaStatus(COMPANY_SESSION_KEY);
+  } catch (err) {
+    await signOut(COMPANY_SESSION_KEY);
+    throw err;
+  }
   return { role, session, needsMfa: mfa.needsMfa, mfaFactorId: mfa.factorId };
 }
 
@@ -377,9 +385,11 @@ export const realUnenrollMfa = factorId =>
 
 // Sessao salva sem o codigo confirmado nao abre painel: devolve
 // needsMfa para a tela mandar a pessoa entrar de novo confirmando.
+// Fail-closed (16/12/2026): erro ao conferir sobe como erro e o
+// painel nao abre (nem cai na demonstracao); quem nao ativou e
+// conferido como enabled false e passa normalmente.
 async function mfaGate() {
-  const mfa = await mfaStatus(COMPANY_SESSION_KEY)
-    .catch(() => ({ needsMfa: false, factorId: '' }));
+  const mfa = await mfaStatus(COMPANY_SESSION_KEY);
   return mfa.needsMfa ? mfa : null;
 }
 

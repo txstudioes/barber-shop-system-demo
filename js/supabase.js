@@ -180,11 +180,11 @@ export async function signIn(key, email, password, captchaToken = '') {
 // Cadastro do cliente final. Se o Auth pedir confirmacao de e-mail, nao
 // vem sessao: a tela avisa para confirmar antes de finalizar.
 export async function signUpCustomer(email, password,
-  { name = '', phone = '', captchaToken = '' } = {}) {
+  { name = '', phone = '', cpf = '', captchaToken = '' } = {}) {
   const data = await authFetch('signup', {
     email: String(email || '').trim().toLowerCase(),
     password: String(password || ''),
-    data: { name: String(name).slice(0, 80), phone: String(phone).slice(0, 30) },
+    data: { name: String(name).slice(0, 80), phone: String(phone).slice(0, 30), cpf: String(cpf).replace(/\D/g, '').slice(0, 11) },
     ...captchaPayload(captchaToken),
   });
   const session = normalizeSession(data);

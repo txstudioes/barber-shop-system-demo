@@ -996,15 +996,23 @@ export function formatBRL(cents) {
 // brasileiro "1.299,90" tambem. Vazio/invalido/negativo -> null, para a
 // tela barrar com mensagem em vez de salvar preco errado (bateria
 // 15/12/2026: "79.90" virava R$ 7.990,00 no painel do dono).
+export const MAX_PRICE_CENTS = 100000000;
 export function parsePriceInputCents(value) {
-  const raw = String(value ?? '').trim().replace(/\s/g, '')
-    .replace(/^R\$/i, '');
-  if (!raw) return null;
-  const normalized = raw.includes(',')
-    ? raw.replace(/\./g, '').replace(',', '.') : raw;
-  const n = Number(normalized);
-  if (!Number.isFinite(n) || n < 0) return null;
-  return Math.round(n * 100);
+  const raw = String(value ?? '').trim().replace(/^R\$\s*/i, '');
+  if (!raw || /\s/.test(raw)) return null;
+  let reais = '', centavos = '00';
+  if (/^\d+$/.test(raw)) reais = raw;
+  else if (/^\d{1,3}(\.\d{3})+$/.test(raw)) reais = raw.replace(/\./g, '');
+  else if (/^\d+,\d{1,2}$/.test(raw) || /^\d{1,3}(\.\d{3})+,\d{1,2}$/.test(raw)) {
+    [reais, centavos] = raw.replace(/\./g, '').split(',');
+    centavos = centavos.padEnd(2, '0');
+  } else if (/^\d+\.\d{1,2}$/.test(raw)) {
+    [reais, centavos] = raw.split('.');
+    centavos = centavos.padEnd(2, '0');
+  } else return null;
+  const cents = Number(reais) * 100 + Number(centavos);
+  return Number.isSafeInteger(cents) && cents >= 0 && cents <= MAX_PRICE_CENTS
+    ? cents : null;
 }
 
 // Quantidade de item de produto: inteiro de 1 a 10 (mesmo teto da tela
@@ -1163,10 +1171,13 @@ export function relatedProducts(pub, productId, limit = 6) {
 // Preco do servico em centavos quando o rotulo e um valor de verdade
 // ("R$ 50,00"). "Consultar valor" retorna null: total nao e inventado.
 export function parsePriceLabelCents(label) {
-  const m = /R\$\s*([\d.]+)(?:,(\d{2}))?/.exec(String(label || ''));
+  const text = String(label || '').trim();
+  if (/a\s+partir|consultar/i.test(text)) return null;
+  const m = /^R\$\s*(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d{2}))?$/.exec(text);
   if (!m) return null;
   const cents = parseInt(m[1].replace(/\./g, ''), 10) * 100 + parseInt(m[2] || '0', 10);
-  return Number.isFinite(cents) && cents >= 0 ? cents : null;
+  return Number.isSafeInteger(cents) && cents >= 0 && cents <= MAX_PRICE_CENTS
+    ? cents : null;
 }
 
 // Produtos opcionais escolhidos junto do agendamento (empresa de agenda
@@ -1539,7 +1550,7 @@ export function previewBookingPromo(db, { shopId, serviceId, products, promoCode
   if (!pub.bookingEnabled) {
     return { ok: false, reason: 'agendamento_desligado', error: 'Agendamento online desligado nesta empresa no momento.' };
   }
-  if (!(pub.services || []).some(x => x.id === serviceId)) {
+  if (!(pub.services || []).some(x => x.id === serviceId && x.active !== false)) {
     return { ok: false, reason: 'servico_nao_encontrado', error: 'Serviço não encontrado nesta empresa.' };
   }
   const qtyError = productQtyError(products);
@@ -2767,7 +2778,7 @@ export function publicAvailability(db, shopId, barberId, serviceId, dateISO, now
   if ((parsedDate.utc - todayUtc) / 864e5 > BOOKING_HORIZON_DAYS) return [];
   const service = pub.services.find(s => s.id === serviceId);
   const barber = pub.barbers.find(b => b.id === barberId);
-  if (!service || !barber) throw new Error('NAO_ENCONTRADO');
+  if (!service || service.active === false || !barber) throw new Error('NAO_ENCONTRADO');
   const date = new Date(`${dateISO}T12:00:00`);
   const dayHours = pub.hours.find(h => h.weekday === date.getDay());
   if (!dayHours?.open) return [];

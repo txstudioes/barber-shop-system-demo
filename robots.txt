@@ -5,5 +5,7 @@ Disallow: /painel
 Disallow: /empresa
 Disallow: /admin.html
 Disallow: /master.html
+Disallow: /cliente.html
+Disallow: /404.html
 
 Sitemap: https://koraagenda.com.br/sitemap.xml

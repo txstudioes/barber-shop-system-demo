@@ -140,6 +140,7 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 .msg { padding: 12px 14px; border-radius: 12px; margin-top: 14px; font-size: .92rem; display: none; }
 .msg.err { background: rgba(248, 113, 113, .1); color: #fecaca; border: 1px solid rgba(248, 113, 113, .45); display: block; }
 .msg.ok { background: var(--purple-soft); color: var(--accent-soft-text); border: 1px solid var(--purple-line); display: block; }
+.msg.info { background: rgba(52, 211, 153, .12); color: #a7f3d0; border: 1px solid rgba(52, 211, 153, .5); display: block; }
 .row {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 13px 0; border-bottom: 1px solid var(--border);
@@ -1362,6 +1363,7 @@ html[data-theme="light"] .promo-card { background:
   radial-gradient(520px 240px at 92% -30%, color-mix(in srgb, var(--purple) 22%, transparent), transparent 65%),
   linear-gradient(150deg, #ffffff, var(--surface-2)); }
 html[data-theme="light"] .msg.err { background: #fef2f2; color: #991b1b; border-color: #fca5a5; }
+html[data-theme="light"] .msg.info { background: #ecfdf5; color: #065f46; border-color: #6ee7b7; }
 html[data-theme="light"] .card,
 html[data-theme="light"] .service-card,
 html[data-theme="light"] .team-card,

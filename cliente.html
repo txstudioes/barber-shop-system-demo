@@ -27,7 +27,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216f">
+<link rel="stylesheet" href="css/style.css?v=20261216h">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -91,19 +91,19 @@ import {
   customerOrders, customerPromoUses, customerRecommendations,
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
-  relatedProducts, buildBookingExtras, parsePriceLabelCents,
+  relatedProducts, buildBookingExtras, parsePriceLabelCents, formatCpf,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261216f';
-import { loadDb, saveDb } from './js/store.js?v=20261216f';
+} from './js/core.js?v=20261216h';
+import { loadDb, saveDb } from './js/store.js?v=20261216h';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
-} from './js/real.js?v=20261216f';
-import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261216f';
-import { mountCaptcha } from './js/captcha.js?v=20261216f';
-import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216f';
+} from './js/real.js?v=20261216h';
+import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261216h';
+import { mountCaptcha } from './js/captcha.js?v=20261216h';
+import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216h';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -613,6 +613,20 @@ const fmtDateTime = iso => {
   return Number.isNaN(d.getTime()) ? ''
     : `${d.toLocaleDateString('pt-BR')} às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 };
+// CPF opcional: mascara enquanto digita; texto de privacidade explica
+// a finalidade (confirmar retirada/identidade) e quem ve mascarado.
+const cpfFieldHtml = id => `
+  <label for="${id}">CPF (opcional)</label>
+  <input id="${id}" inputmode="numeric" autocomplete="off" maxlength="14"
+    placeholder="000.000.000-00">
+  <p class="sub" style="margin:4px 0 0">Opcional. Usamos só para confirmar
+    sua identidade na retirada do produto. A empresa vê o CPF mascarado;
+    o completo só aparece para o dono, com duas etapas e confirmação,
+    e essa consulta fica registrada.</p>`;
+const bindCpfMask = el => {
+  if (!el) return;
+  el.addEventListener('input', () => { el.value = formatCpf(el.value); });
+};
 const fmtDate = iso => {
   const d = new Date(`${iso}T12:00:00`);
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('pt-BR');
@@ -692,6 +706,7 @@ function renderAccountModal(welcome = '') {
         <input id="accName" autocomplete="name" placeholder="Nome completo">
         <label for="accPhone">Seu WhatsApp</label>
         <input id="accPhone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000">
+        ${cpfFieldHtml('accCpf')}
       </div>
       <label for="accEmail">E-mail</label>
       <input id="accEmail" type="email" autocomplete="email" placeholder="voce@email.com">
@@ -708,6 +723,7 @@ function renderAccountModal(welcome = '') {
       accountAuthMode = el.dataset.accMode;
       renderAccountModal();
     });
+    bindCpfMask($('accCpf'));
     const accCaptcha = realMode
       ? mountCaptcha($('accCaptcha'), { action: 'customer_account' }) : null;
     const submit = async () => {
@@ -720,6 +736,7 @@ function renderAccountModal(welcome = '') {
       }
       const res = await authCustomer(accountAuthMode, {
         name: $('accName')?.value, phone: $('accPhone')?.value,
+        cpf: $('accCpf')?.value,
         email: $('accEmail').value, password: $('accPassword').value,
         captchaToken,
       });
@@ -1546,6 +1563,7 @@ $('page').innerHTML = `
                   <input id="regName" autocomplete="name" placeholder="Nome completo">
                   <label for="regPhone">Seu WhatsApp</label>
                   <input id="regPhone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000">
+                  ${cpfFieldHtml('regCpf')}
                 </div>
                 <label for="authEmail">E-mail</label>
                 <input id="authEmail" type="email" autocomplete="email" placeholder="voce@email.com">
@@ -1891,7 +1909,8 @@ $('customerLogout').onclick = () => {
   renderMyAppointments();
   show('Você saiu da sua conta de cliente.', 'ok');
 };
-['regName', 'regPhone', 'authEmail', 'authPassword'].forEach(id => {
+bindCpfMask($('regCpf'));
+['regName', 'regPhone', 'regCpf', 'authEmail', 'authPassword'].forEach(id => {
   $(id).addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); $('book').click(); }
   });
@@ -2387,6 +2406,7 @@ $('book').onclick = () => runOnce($('book'), async () => {
     if (captchaToken === null) return;
     const res = await authCustomer(authMode, {
       name: $('regName').value, phone: $('regPhone').value,
+      cpf: $('regCpf')?.value,
       email: $('authEmail').value, password: $('authPassword').value,
       captchaToken,
     });
@@ -2418,6 +2438,7 @@ $('book').onclick = () => runOnce($('book'), async () => {
     if (captchaToken === null) return;
     const res = await authCustomer(authMode, {
       name: $('regName').value, phone: $('regPhone').value,
+      cpf: $('regCpf')?.value,
       email: $('authEmail').value, password: $('authPassword').value,
       captchaToken,
     });

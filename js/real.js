@@ -12,8 +12,8 @@ import {
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
   deleteRows, rpc, uploadMedia, isUuid, friendlyError, updatePassword,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
-} from './supabase.js?v=20261216h';
-import { validateOptionalCpf } from './core.js?v=20261216h';
+} from './supabase.js?v=20261216i';
+import { validateOptionalCpf } from './core.js?v=20261216i';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -758,6 +758,12 @@ export async function realPreviewPromo(shopId, code, baseCents) {
     p_shop: shopId, p_code: code, p_base_cents: baseCents,
   }, me?.session || null);
   const row = arr(rows)[0];
+  // Previa nova retorna ok/error (recusa generica + freio sem rollback
+  // do registro da tentativa). Linha antiga sem ok continua aceita.
+  if (row && row.ok === false) {
+    throw new Error(row.error
+      || 'Esse código não está disponível nesta empresa. Confira se digitou certo.');
+  }
   return row ? { code: row.code, discountCents: row.discount_cents } : null;
 }
 

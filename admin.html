@@ -8,7 +8,11 @@
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
 <link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
 <link rel="preload" as="script" fetchpriority="high" href="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit">
-<link rel="stylesheet" href="css/style.css?v=20261215t">
+<link rel="icon" href="assets/brand/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="stylesheet" href="css/style.css?v=20261215w">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -145,17 +149,17 @@ import {
   backgroundOverlayOpacity, normalizeBackgroundIntensity, isSafeImage,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-} from './js/core.js?v=20261215t';
-import { loadDb, saveDb } from './js/store.js?v=20261215t';
+} from './js/core.js?v=20261215w';
+import { loadDb, saveDb } from './js/store.js?v=20261215w';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
-} from './js/real.js?v=20261215t';
-import { mountCaptcha } from './js/captcha.js?v=20261215t';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261215t';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261215t';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215t';
-import { applyCleanUrl } from './js/routes.js?v=20261215t';
+} from './js/real.js?v=20261215w';
+import { mountCaptcha } from './js/captcha.js?v=20261215w';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261215w';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261215w';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261215w';
+import { applyCleanUrl } from './js/routes.js?v=20261215w';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);

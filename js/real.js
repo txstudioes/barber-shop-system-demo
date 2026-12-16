@@ -12,8 +12,8 @@ import {
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
   deleteRows, rpc, uploadMedia, isUuid, friendlyError, updatePassword,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
-} from './supabase.js?v=20261216i';
-import { validateOptionalCpf } from './core.js?v=20261216i';
+} from './supabase.js?v=20261216j';
+import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261216j';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -82,8 +82,9 @@ export const barberFromRow = r => ({
 export const serviceFromRow = r => ({
   id: r.id, shopId: r.shop_id, name: r.name,
   durationMin: r.duration_min,
-  priceLabel: r.price_label || 'Consultar valor',
-  priceCents: r.price_cents ?? null,
+  ...normalizePriceFields({ priceCents: r.price_cents ?? null,
+    priceFrom: r.price_from === true,
+    priceLabel: r.price_cents == null ? r.price_label : undefined }),
   description: str(r.description),
   photos: arr(r.photos), videoUrl: str(r.video_url),
   active: r.active !== false,
@@ -93,7 +94,7 @@ export const productFromRow = r => ({
   id: r.id, shopId: r.shop_id, name: r.name,
   category: str(r.category), description: str(r.description),
   priceCents: r.price_cents ?? 0,
-  priceLabel: '',
+  priceLabel: formatBRL(r.price_cents ?? 0),
   colors: arr(r.colors), sizes: arr(r.sizes),
   photoUrl: str(r.photo_url), photos: arr(r.photos),
   videoUrl: str(r.video_url),
@@ -141,7 +142,9 @@ export function appointmentFromRow(r, products = []) {
 export const clubPlanFromRow = r => ({
   id: r.id, shopId: r.shop_id, name: r.name,
   description: str(r.description),
-  priceLabel: r.price_label || 'Consultar valor',
+  ...normalizePriceFields({ priceCents: r.price_cents ?? null,
+    priceFrom: r.price_from === true,
+    priceLabel: r.price_cents == null ? r.price_label : undefined }),
   active: r.active !== false,
 });
 
@@ -243,8 +246,9 @@ const COLLECTIONS = {
     table: 'services', fromRow: serviceFromRow,
     toRow: x => ({
       shop_id: x.shopId, name: x.name, duration_min: x.durationMin,
-      price_label: x.priceLabel || 'Consultar valor',
-      price_cents: x.priceCents ?? null,
+      price_label: normalizePriceFields(x).priceLabel,
+      price_cents: normalizePriceFields(x).priceCents,
+      price_from: normalizePriceFields(x).priceFrom,
       description: x.description || '',
       photos: arr(x.photos), video_url: x.videoUrl || '',
       active: x.active !== false,
@@ -271,7 +275,10 @@ const COLLECTIONS = {
     table: 'club_plans', fromRow: clubPlanFromRow,
     toRow: x => ({
       shop_id: x.shopId, name: x.name, description: x.description || '',
-      price_label: x.priceLabel || 'Consultar valor', active: x.active !== false,
+      price_label: normalizePriceFields(x).priceLabel,
+      price_cents: normalizePriceFields(x).priceCents,
+      price_from: normalizePriceFields(x).priceFrom,
+      active: x.active !== false,
     }),
   },
   subscriptions: {

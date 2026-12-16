@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216j">
+<link rel="stylesheet" href="css/style.css?v=20261216k">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -150,18 +150,20 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf,
-} from './js/core.js?v=20261216j';
-import { loadDb, saveDb } from './js/store.js?v=20261216j';
+} from './js/core.js?v=20261216k';
+import { loadDb, saveDb } from './js/store.js?v=20261216k';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
-  realRevealCustomerCpf,
-} from './js/real.js?v=20261216j';
-import { mountCaptcha } from './js/captcha.js?v=20261216j';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261216j';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216j';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216j';
-import { applyCleanUrl } from './js/routes.js?v=20261216j';
+  realRevealCustomerCpf, loadMoreRealCollection, pageMeta,
+  mergeLoadedIntoSnapshot, hasPendingSync, serializePendingSync,
+  parsePendingSync, mergePendingSync, nextSyncDelay,
+} from './js/real.js?v=20261216k';
+import { mountCaptcha } from './js/captcha.js?v=20261216k';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261216k';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216k';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216k';
+import { applyCleanUrl } from './js/routes.js?v=20261216k';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);
@@ -183,6 +185,8 @@ let pendingMfaFactor = '';
 let realMode = false;
 let viaMaster = false;
 let realSnap = null;
+let realUserId = '';
+let pendingRestored = false;
 let db;
 let token = sessionStorage.getItem('bss-token');
 try {
@@ -194,9 +198,24 @@ try {
   if (owner?.db) {
     db = owner.db;
     realMode = true;
+    realUserId = owner.session?.user?.id || '';
     viaMaster = owner.viaMaster === true;
     token = REAL_COMPANY_TOKEN;
     realSnap = snapshotDb(db);
+    // Fila pendente deste aparelho/empresa: reaplica sobre a leitura
+    // fresca sem apagar item novo de outra tela. Conflito continua
+    // protegido pelo updated_at da base guardada.
+    try {
+      const shopId = db.shops[0]?.id;
+      const raw = localStorage.getItem(
+        `kora-pending-sync:${shopId}:${realUserId}`);
+      const pending = parsePendingSync(raw, { shopId, userId: realUserId });
+      if (pending) {
+        mergePendingSync(db, pending);
+        realSnap = pending.base;
+        pendingRestored = true;
+      }
+    } catch { /* fila ilegivel nao derruba o painel */ }
   }
   else if (owner?.role === 'master') {
     // Master sem empresa propria: painel do dono nao abre empresa de
@@ -236,27 +255,90 @@ const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', '
 
 let syncTimer = null;
 let persistChain = Promise.resolve();
+let syncAttempt = 0;
+let syncRetryTimer = null;
+const pendingSyncKey = () => {
+  const shopId = db?.shops?.[0]?.id || '';
+  return `kora-pending-sync:${shopId}:${realUserId}`;
+};
+function storePendingSync() {
+  if (!realMode || !realSnap) return true;
+  try {
+    localStorage.setItem(pendingSyncKey(), serializePendingSync({
+      shopId: db.shops[0]?.id, userId: realUserId,
+      base: realSnap, target: snapshotDb(db),
+    }));
+    return true;
+  } catch { return false; }
+}
+function clearPendingSync() {
+  try { localStorage.removeItem(pendingSyncKey()); } catch {}
+}
+function showSyncBanner(text) {
+  const banner = $('subscriptionBanner');
+  if (!banner) return;
+  banner.dataset.syncError = text ? '1' : '';
+  banner.textContent = text || '';
+  banner.classList.toggle('hidden', !text);
+  if (text && realMode) {
+    const actions = document.createElement('div');
+    actions.className = 'row';
+    const retry = document.createElement('button');
+    retry.type = 'button'; retry.className = 'ghost';
+    retry.textContent = 'Tentar enviar agora';
+    retry.onclick = () => persistNow().then(() => render()).catch(() => {});
+    const discard = document.createElement('button');
+    discard.type = 'button'; discard.className = 'danger';
+    discard.textContent = 'Descartar pendentes e recarregar';
+    discard.onclick = () => {
+      if (window.confirm('Descartar as alterações pendentes deste aparelho e recarregar a versão do banco?')) {
+        clearPendingSync();
+        location.reload();
+      }
+    };
+    actions.append(retry, discard);
+    banner.appendChild(actions);
+  }
+}
+function scheduleSyncRetry() {
+  clearTimeout(syncRetryTimer);
+  syncRetryTimer = setTimeout(() => {
+    persistNow().catch(() => {});
+  }, nextSyncDelay(syncAttempt));
+}
 // Grava agora e devolve a promessa: quem chama com await so mostra
-// sucesso depois que o banco confirma (nada de sucesso falso). As
-// gravacoes entram numa fila, uma de cada vez, sempre pela diferenca
-// mais recente entre a tela e o ultimo estado confirmado no banco.
+// sucesso depois que o banco confirma (nada de sucesso falso). Fila
+// serial, envio congelado na camada real, parcial preservado e nova
+// tentativa automatica; conflito nao tenta de novo sozinho.
 function persistNow() {
   clearTimeout(syncTimer);
   const run = async () => {
     if (!realMode) { saveDb(db); return; }
+    storePendingSync();
     try {
       realSnap = await syncRealOwner(db, realSnap);
-      const banner = $('subscriptionBanner');
-      if (banner.dataset.syncError) {
-        banner.textContent = '';
-        banner.classList.add('hidden');
-        delete banner.dataset.syncError;
+      syncAttempt = 0;
+      if (hasPendingSync(db, realSnap)) {
+        storePendingSync();
+        showSyncBanner('Alterações pendentes: você editou durante a gravação. '
+          + 'Elas ficaram guardadas e serão enviadas agora.');
+        scheduleSyncRetry();
+      } else {
+        clearPendingSync();
+        if ($('subscriptionBanner')?.dataset.syncError) showSyncBanner('');
       }
     } catch (err) {
-      const banner = $('subscriptionBanner');
-      banner.dataset.syncError = '1';
-      banner.textContent = `Não consegui salvar no banco: ${friendlyError(err)} Confira a conexão e toque em Salvar alterações para tentar outra vez.`;
-      banner.classList.remove('hidden');
+      if (err?.confirmedSnapshot) realSnap = err.confirmedSnapshot;
+      const stored = storePendingSync();
+      syncAttempt += 1;
+      const offline = navigator.onLine === false;
+      showSyncBanner(err?.code === 'SYNC_CONFLICT'
+        ? `${friendlyError(err)}${stored ? ' Sua versão continua guardada neste aparelho.' : ''}`
+        : `Alterações pendentes: não consegui salvar no banco agora. `
+          + `${offline ? 'Você está sem internet. ' : ''}`
+          + `${stored ? 'Elas ficaram guardadas neste aparelho e a Kora tenta de novo sozinha.' : 'Não feche esta tela: toque em Salvar alterações para tentar outra vez.'} `
+          + `Detalhe: ${friendlyError(err)}`);
+      if (err?.code !== 'SYNC_CONFLICT') scheduleSyncRetry();
       throw err;
     }
   };
@@ -266,10 +348,62 @@ function persistNow() {
 }
 function persist() {
   if (!realMode) { saveDb(db); return; }
-  // Edicoes seguidas juntam numa gravacao so; o erro aparece no banner
-  // e a proxima edicao tenta de novo com a diferenca inteira.
+  storePendingSync();
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => { persistNow().catch(() => {}); }, 400);
+}
+addEventListener('online', () => {
+  if (realMode && hasPendingSync(db, realSnap)) {
+    showSyncBanner('Internet voltou. Enviando alterações pendentes...');
+    persistNow().catch(() => {});
+  }
+});
+addEventListener('offline', () => {
+  if (realMode && hasPendingSync(db, realSnap)) {
+    storePendingSync();
+    showSyncBanner('Sem internet: alterações pendentes guardadas neste aparelho. '
+      + 'Quando a conexão voltar, a Kora envia sozinha.');
+  }
+});
+
+// Paginacao nas abas: primeira pagina no login, resto sob demanda ou
+// busca no servidor. Pagina nova entra tambem no snapshot confirmado.
+function paginationFooter(collection, label = 'Carregar mais') {
+  if (!realMode) return '';
+  const shopId = db.shops[0]?.id;
+  const meta = pageMeta(db, shopId, collection);
+  if (!meta.hasMore) return meta.loaded
+    ? `<p class="sub">${meta.loaded} item(ns) carregado(s).</p>` : '';
+  return `<div class="row"><span><small>${meta.loaded} item(ns) carregado(s). `
+    + `Há mais no banco.</small></span>`
+    + `<button type="button" class="ghost" data-load-more="${collection}">${label}</button></div>`
+    + `<div class="msg" data-load-more-msg="${collection}" role="status"></div>`;
+}
+function bindLoadMore(body) {
+  body.querySelectorAll('[data-load-more]').forEach(btn => {
+    btn.onclick = () => runOnce(btn, async () => {
+      const collection = btn.dataset.loadMore;
+      btn.textContent = 'Carregando...';
+      try {
+        await loadMoreRealCollection(db, collection, db.shops[0].id);
+        mergeLoadedIntoSnapshot(realSnap, db, collection, db.shops[0].id);
+        render();
+      } catch (err) {
+        btn.textContent = 'Carregar mais';
+        const msg = body.querySelector(`[data-load-more-msg="${collection}"]`);
+        if (msg) {
+          msg.textContent = `Não consegui carregar mais: ${friendlyError(err)}`;
+          msg.className = 'msg err';
+        }
+      }
+    });
+  });
+}
+async function searchRealCollection(collection, term) {
+  if (!realMode) return;
+  await loadMoreRealCollection(db, collection, db.shops[0].id,
+    { search: term });
+  mergeLoadedIntoSnapshot(realSnap, db, collection, db.shops[0].id);
 }
 
 // Botao flutuante Salvar alteracoes da aba Vitrine: discreto quando
@@ -360,8 +494,14 @@ function enterPanel() {
   });
   if (catalog && ['agenda', 'services', 'barbers', 'club', 'hours'].includes(currentTab)) currentTab = 'overview';
   const warning = shop.subscription?.warning || '';
-  $('subscriptionBanner').textContent = warning;
-  $('subscriptionBanner').classList.toggle('hidden', !warning);
+  if (pendingRestored && hasPendingSync(db, realSnap)) {
+    showSyncBanner('Alterações pendentes guardadas neste aparelho. '
+      + 'Enviando para o banco...');
+    persistNow().catch(() => {});
+  } else if (!$('subscriptionBanner').dataset.syncError) {
+    $('subscriptionBanner').textContent = warning;
+    $('subscriptionBanner').classList.toggle('hidden', !warning);
+  }
   render();
 }
 
@@ -434,10 +574,24 @@ $('logoutBtn').onclick = () => runOnce($('logoutBtn'), async () => {
 document.querySelectorAll('#sideNav button').forEach(btn => btn.onclick = () => goTab(btn.dataset.tab));
 
 // Busca da barra superior: filtra os clientes da propria empresa.
+let clientSearchTimer = null;
 $('globalSearch').addEventListener('input', () => {
   clientFilter = $('globalSearch').value.trim().toLowerCase();
   if (currentTab !== 'clients') goTab('clients');
   else render();
+  if (!realMode) return;
+  clearTimeout(clientSearchTimer);
+  clientSearchTimer = setTimeout(async () => {
+    try {
+      await Promise.all([
+        searchRealCollection('clients', clientFilter),
+        searchRealCollection('accountCustomers', clientFilter),
+      ]);
+      if (currentTab === 'clients') render();
+    } catch (err) {
+      showSyncBanner(`Não consegui buscar clientes no banco: ${friendlyError(err)}`);
+    }
+  }, 500);
 });
 
 function nameOf(collection, id) {
@@ -501,6 +655,7 @@ function renderCrud(body, collection, title, fields, describe, filterFn = null) 
           filterFn && allItems.length
             ? 'Nenhum resultado para essa busca.'
             : 'Cadastre o primeiro item no formulário ao lado.'}</div>`}
+      ${paginationFooter(collection)}
     </section>
     <section class="card form-card">
       <h2>${editing ? 'Editar' : 'Adicionar'}</h2>
@@ -511,6 +666,7 @@ function renderCrud(body, collection, title, fields, describe, filterFn = null) 
       <div class="msg" id="crudMsg"></div>
     </section>
   </div>`;
+  bindLoadMore(body);
   body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
     try {
       adminDelete(db, token, collection, el.dataset.del);
@@ -612,7 +768,7 @@ function renderOverview(body) {
     <div class="stat-grid">
       ${stat('Agendamentos de hoje', todayCount, 'confirmados para hoje', true)}
       ${stat('Próximos 7 dias', weekCount, 'agendamentos confirmados')}
-      ${stat('Clientes', clients.length, 'cadastrados na sua empresa')}
+      ${stat('Clientes', db.counts?.totals?.clients ?? clients.length, 'cadastrados na sua empresa')}
       ${stat('Profissionais', barbers.length, 'ativos atendendo')}
       ${stat('Serviços', services.length, 'ativos na vitrine')}
     </div>
@@ -672,10 +828,10 @@ function renderOverviewCatalog(body, shop) {
     </article>`;
   body.innerHTML = `
     <div class="stat-grid">
-      ${stat('Produtos no catálogo', products.length, 'na vitrine da loja', true)}
-      ${stat('Disponíveis', available.length, 'prontos para pedir')}
+      ${stat('Produtos no catálogo', db.counts?.totals?.products ?? products.length, 'na vitrine da loja', true)}
+      ${stat('Disponíveis', db.counts?.totals?.productsAvailable ?? available.length, 'prontos para pedir')}
       ${stat('Esgotados', soldOut.length, 'marcados na vitrine')}
-      ${stat('Clientes', clients.length, 'cadastrados na sua empresa')}
+      ${stat('Clientes', db.counts?.totals?.clients ?? clients.length, 'cadastrados na sua empresa')}
     </div>
     <div class="overview-grid">
       <div class="overview-col">
@@ -717,8 +873,13 @@ function renderOverviewCatalog(body, shop) {
 function renderProducts(body) {
   const shop = adminShop(db, token);
   const catalog = shop.mode === 'catalogo';
-  const products = adminList(db, token, 'products');
-  const editing = editingId ? products.find(i => i.id === editingId) : null;
+  const allProducts = adminList(db, token, 'products');
+  const productTerm = (pageMeta(db, shop.id, 'products').search || '').toLowerCase();
+  const products = productTerm
+    ? allProducts.filter(p => [p.name, p.category, p.description]
+        .join(' ').toLowerCase().includes(productTerm))
+    : allProducts;
+  const editing = editingId ? allProducts.find(i => i.id === editingId) : null;
   let photos = [...(editing?.photos?.length ? editing.photos
     : (editing?.photoUrl ? [editing.photoUrl] : []))].slice(0, 5);
   let videoUrl = editing?.videoUrl || '';
@@ -727,6 +888,10 @@ function renderProducts(body) {
       <div class="section-head"><h2>Produtos</h2>
         <small>${products.length} cadastrado(s) · ${products.filter(p => p.available !== false).length} disponível(is)</small></div>
       ${catalog ? '' : '<p class="sub">Estes produtos aparecem para o cliente no resumo do agendamento, para comprar junto do atendimento. Sem produto cadastrado, nada aparece.</p>'}
+      ${realMode ? `<div class="row"><input id="productSearch" type="search"
+        placeholder="Buscar produto no banco..." aria-label="Buscar produto"
+        value="${escapeHtml(pageMeta(db, shop.id, 'products').search || '')}">
+        <button type="button" class="ghost" id="productSearchBtn">Buscar</button></div>` : ''}
       ${products.length ? `<div class="item-grid">${products.map(p => `
         <article class="item-card">
           ${(p.photos?.[0] || p.photoUrl) ? `<img class="product-thumb" loading="lazy" decoding="async" src="${escapeHtml(p.photos?.[0] || p.photoUrl)}" alt="${escapeHtml(p.name)}">` : ''}
@@ -740,6 +905,7 @@ function renderProducts(body) {
           </div>
         </article>`).join('')}</div>`
       : '<div class="empty"><strong>Nenhum produto ainda</strong>Cadastre o primeiro no formulário ao lado.</div>'}
+      ${paginationFooter('products')}
     </section>
     <section class="card form-card">
       <h2>${editing ? 'Editar produto' : 'Adicionar produto'}</h2>
@@ -837,6 +1003,12 @@ function renderProducts(body) {
     if (v) videoUrl = v;
     drawVideo();
   };
+  bindLoadMore(body);
+  const productSearchBtn = $('productSearchBtn');
+  if (productSearchBtn) productSearchBtn.onclick = () => runOnce(productSearchBtn, async () => {
+    await searchRealCollection('products', $('productSearch').value.trim());
+    render();
+  });
   body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
     try {
       adminDelete(db, token, 'products', el.dataset.del);
@@ -1915,8 +2087,10 @@ function renderOrders(body) {
     : `<div class="empty"><strong>Nenhum pedido ainda</strong>
         Quando um cliente finalizar um pedido na vitrine, ele aparece aqui
         para você acompanhar e mudar o status.</div>`}
+    ${paginationFooter('orders')}
     <div class="msg" id="ordersMsg" role="status"></div>
   </section>`;
+  bindLoadMore(body);
   body.querySelectorAll('[data-order-status]').forEach(el => el.onchange = () => {
     try {
       const updated = adminSetOrderStatus(db, token, el.dataset.orderStatus, el.value);
@@ -2024,7 +2198,8 @@ function render() {
         + '</select></div></div><div id="agendaList">'
         + (all.length ? all.map(apptRow).join('')
           : '<div class="empty"><strong>Nenhum agendamento ainda</strong>Quando um cliente agendar pela vitrine, aparece aqui.</div>')
-        + '</div></section>';
+        + '</div>' + paginationFooter('appointments') + '</section>';
+      bindLoadMore(body);
       bindCancels(body);
       $('agendaBarber').onchange = () => {
         const list = $('agendaBarber').value
@@ -2093,6 +2268,7 @@ function render() {
               clientFilter && accountAll.length
                 ? 'Nenhum resultado para essa busca.'
                 : 'Quando um cliente criar conta e agendar ou pedir aqui, ele aparece nesta lista com nome, e-mail e telefone.'}</div>`}
+        ${paginationFooter('accountCustomers')}
       </section><div id="clientsCrud"></div>`;
       renderCrud($('clientsCrud'), 'clients', 'Clientes cadastrados pela empresa',
         [['name', 'Nome'], ['phone', 'Número de telefone']],
@@ -2101,6 +2277,7 @@ function render() {
           ? c => c.name.toLowerCase().includes(clientFilter)
               || String(c.phone || '').includes(clientFilter)
           : null);
+      bindLoadMore(body);
       // Ver CPF completo: confirmacao explicita na hora (digitar
       // CONFIRMAR), finalidade avisada; no real a RPC exige dono
       // logado + duas etapas (AAL2), audita e limita por hora.

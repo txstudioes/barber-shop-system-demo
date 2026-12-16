@@ -11,13 +11,13 @@ https://www.koraagenda.com.br/* https://koraagenda.com.br/:splat 301
 /painel/ /master.html 200
 /empresa /admin.html 200
 /empresa/ /admin.html 200
-/vendas /vendas.html 200
-/vendas/ /vendas.html 200
+# /vendas NAO entra aqui: o Pages ja serve vendas.html no link limpo
+# e redireciona /vendas.html para /vendas; regra nossa nos dois
+# sentidos gerava ERR_TOO_MANY_REDIRECTS (visto 16/12 no pages.dev).
 /entrar /index.html 200
 /entrar/ /index.html 200
 # Links antigos com .html vao para o link limpo (query preservada).
 /index.html / 301
 /master.html /painel 301
 /admin.html /empresa 301
-/vendas.html /vendas 301
 # cliente.html?loja=<slug> continua funcionando como esta.

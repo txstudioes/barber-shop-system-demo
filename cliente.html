@@ -102,7 +102,7 @@ import {
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
 } from './js/real.js?v=20261216k';
-import { applyCleanUrl, takeStoredRoute } from './js/routes.js?v=20261216k';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261216k';
 import { mountCaptcha } from './js/captcha.js?v=20261216k';
 import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216k';
 
@@ -129,7 +129,12 @@ addEventListener('popstate', () => {
   if (top) top.close(true);
 });
 const storedRoute = takeStoredRoute();
-const slug = new URLSearchParams(location.search).get('loja') || storedRoute?.slug || null;
+// Cloudflare Pages entrega esta tela direto em /<slug> (sem passar
+// pelo 404.html do GitHub Pages): o slug tambem vem do caminho.
+const slug = new URLSearchParams(location.search).get('loja')
+  || storedRoute?.slug
+  || resolveRoute(location.pathname, location.hostname)?.slug
+  || null;
 if (slug) applyCleanUrl(slug);
 // Empresa real no banco tem prioridade pelo slug; slug que so existe na
 // demonstracao cai para a demo etiquetada. Nunca mistura os dois.

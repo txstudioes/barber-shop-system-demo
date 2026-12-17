@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217s">
-<script src="js/image-fallback.js?v=20261217s"></script>
+<link rel="stylesheet" href="css/style.css?v=20261217t">
+<script src="js/image-fallback.js?v=20261217t"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -99,8 +99,8 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261217s';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217s';
+} from './js/core.js?v=20261217t';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217t';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -110,13 +110,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261217s';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217s';
-import { mountCaptcha } from './js/captcha.js?v=20261217s';
+} from './js/real.js?v=20261217t';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217t';
+import { mountCaptcha } from './js/captcha.js?v=20261217t';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261217s';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217s';
+} from './js/payment.js?v=20261217t';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217t';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -445,12 +445,12 @@ function bindThemeToggle() {
 
 // ---- Carrossel de banners do topo (opcao da empresa, 14/12/2026) ----
 // Desligado por padrao: sem ativar na aba Vitrine (ou sem banners), a
-// vitrine mostra a capa unica de sempre. Ativado com banners, roda
-// AUTOMATICO a cada poucos segundos, com transicao suave e indicadores;
-// pausa ao tocar/passar o mouse, quando a aba nao esta visivel e para
-// quem prefere menos movimento (prefers-reduced-motion). Arrastar
-// tambem funciona. Altura fixa nos dois formatos: trocar de banner nao
-// empurra o conteudo.
+// vitrine mostra a capa unica de sempre. Ativado com banners, vira
+// faixa continua igual a da TX Studio: as fotos deslizam sozinhas, em
+// loop sem emenda e devagar. Pausa ao tocar/passar o mouse, quando a
+// aba nao esta visivel e para quem prefere menos movimento
+// (prefers-reduced-motion). Altura fixa nos dois formatos, sem empurrar
+// o conteudo.
 const carouselBanners = pub.carouselEnabled && Array.isArray(pub.banners) ? pub.banners : [];
 // Posicao escolhida pela empresa: 'topo' (hero), 'meio' (depois dos
 // destaques, antes do catalogo/agendamento) ou 'baixo' (antes do
@@ -459,21 +459,23 @@ const carouselPosition = ['topo', 'meio', 'baixo'].includes(pub.carouselPosition
   ? pub.carouselPosition : 'topo';
 const heroBanners = carouselPosition === 'topo' ? carouselBanners : [];
 function carouselMarkup() {
-  return `
-      <div class="hero-carousel" id="heroCarousel" role="region"
-        aria-roledescription="carrossel" aria-label="Banners de ${escapeHtml(pub.name)}">
-        ${carouselBanners.map((b, i) => `
-        <figure class="hero-slide${i === 0 ? ' is-active' : ''}" aria-hidden="${i !== 0}">
+  const moving = carouselBanners.length > 1;
+  const slide = (b, i, duplicate = false) => `
+        <figure class="hero-slide" ${duplicate ? 'aria-hidden="true"' : ''}>
           <img class="hero-cover" src="${escapeHtml(b.image)}"
-            alt="${escapeHtml(b.title || `Banner de ${pub.name}`)}" decoding="async"
-            ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>
+            alt="${duplicate ? '' : escapeHtml(b.title || `Banner de ${pub.name}`)}" decoding="async"
+            ${!duplicate && i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>
           ${b.title ? `<figcaption class="hero-banner-title">${escapeHtml(b.title)}</figcaption>` : ''}
-        </figure>`).join('')}
-        ${carouselBanners.length > 1 ? `<div class="hero-dots" role="group" aria-label="Escolher banner">
-          ${carouselBanners.map((b, i) => `<button type="button" class="hero-dot${i === 0 ? ' is-active' : ''}"
-            data-hero-dot="${i}" aria-label="Ir para o banner ${i + 1} de ${carouselBanners.length}"
-            ${i === 0 ? 'aria-current="true"' : ''}></button>`).join('')}
-        </div>` : ''}
+        </figure>`;
+  const group = duplicate => `
+        <div class="hero-carousel-group" ${duplicate ? 'aria-hidden="true"' : ''}>${carouselBanners.map((b, i) => slide(b, i, duplicate)).join('')}
+        </div>`;
+  return `
+      <div class="hero-carousel${moving ? ' is-moving' : ''}" id="heroCarousel" role="region"
+        aria-roledescription="carrossel" aria-label="Banners de ${escapeHtml(pub.name)}"
+        style="--carousel-duration:${Math.max(30, carouselBanners.length * 12)}s">
+        <div class="hero-carousel-track">${group(false)}${moving ? group(true) : ''}
+        </div>
       </div>`;
 }
 function carouselSectionHtml(position) {
@@ -504,63 +506,21 @@ function heroSectionHtml(actionsHtml) {
 }
 function initHeroCarousel() {
   const root = $('heroCarousel');
-  if (!root) return;
-  const slides = [...root.querySelectorAll('.hero-slide')];
-  const dots = [...root.querySelectorAll('[data-hero-dot]')];
-  if (slides.length < 2) return;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let index = 0;
-  let timer = null;
+  if (!root || !root.classList.contains('is-moving')) return;
   let resumeTimer = null;
-  let hovering = false;
-  let touching = false;
-  function show(next) {
-    index = (next + slides.length) % slides.length;
-    slides.forEach((el, i) => {
-      el.classList.toggle('is-active', i === index);
-      el.setAttribute('aria-hidden', String(i !== index));
-    });
-    dots.forEach((el, i) => {
-      el.classList.toggle('is-active', i === index);
-      if (i === index) el.setAttribute('aria-current', 'true');
-      else el.removeAttribute('aria-current');
-    });
-  }
-  function stop() { if (timer) { clearInterval(timer); timer = null; } }
-  function start() {
-    stop();
-    if (reduced || hovering || touching || document.hidden) return;
-    timer = setInterval(() => show(index + 1), 4500);
-  }
-  function pauseThenResume(ms = 6000) {
-    stop();
+  const pause = () => { root.classList.add('is-paused'); clearTimeout(resumeTimer); };
+  const resumeSoon = () => {
     clearTimeout(resumeTimer);
-    resumeTimer = setTimeout(start, ms);
-  }
-  dots.forEach(el => el.onclick = () => { show(Number(el.dataset.heroDot)); pauseThenResume(); });
-  root.addEventListener('mouseenter', () => { hovering = true; stop(); });
-  root.addEventListener('mouseleave', () => { hovering = false; start(); });
-  root.addEventListener('focusin', () => { hovering = true; stop(); });
-  root.addEventListener('focusout', () => { hovering = false; start(); });
+    resumeTimer = setTimeout(() => {
+      if (!document.hidden) root.classList.remove('is-paused');
+    }, 3500);
+  };
+  root.addEventListener('pointerdown', pause);
+  root.addEventListener('pointerup', resumeSoon);
+  root.addEventListener('pointercancel', resumeSoon);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop(); else start();
+    root.classList.toggle('is-paused', document.hidden);
   });
-  // Arrastar (dedo ou mouse): passou do limiar, troca; tocar pausa e
-  // volta a rodar sozinho depois de alguns segundos.
-  let startX = null;
-  root.addEventListener('pointerdown', e => {
-    touching = true; startX = e.clientX; stop(); clearTimeout(resumeTimer);
-  });
-  root.addEventListener('pointerup', e => {
-    touching = false;
-    if (startX !== null && Math.abs(e.clientX - startX) > 40) {
-      show(index + (e.clientX < startX ? 1 : -1));
-    }
-    startX = null;
-    pauseThenResume();
-  });
-  root.addEventListener('pointercancel', () => { touching = false; startX = null; pauseThenResume(); });
-  start();
 }
 
 // ---- Botao flutuante universal: carrinho ou resumo (14/12/2026) ----

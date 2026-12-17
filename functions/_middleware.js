@@ -9,7 +9,7 @@
 // vencem os valores publicos abaixo.
 const RESERVED = new Set([
   'painel', 'empresa', 'entrar', 'master', 'admin', 'cliente',
-  'index', 'api', 'kora', 'loja', 'vitrine', 'vendas',
+  'index', 'api', 'kora', 'loja', 'vitrine', 'vendas', 'privacidade',
 ]);
 const DEMO_SLUGS = new Set(['demo-a', 'demo-b', 'barbearia-ra']);
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

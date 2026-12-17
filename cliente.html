@@ -27,7 +27,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216k">
+<link rel="stylesheet" href="css/style.css?v=20261216l">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -93,18 +93,21 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, closedPriceCents, formatCpf,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261216k';
-import { loadDb, saveDb } from './js/store.js?v=20261216k';
+} from './js/core.js?v=20261216l';
+import { loadDb, saveDb } from './js/store.js?v=20261216l';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
+  realCustomerGoogleUrl, realCaptureGoogleReturn, realCompleteCustomerProfile,
+  realLinkCustomerToShop,
+  customerProfileIncomplete,
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261216k';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261216k';
-import { mountCaptcha } from './js/captcha.js?v=20261216k';
-import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216k';
+} from './js/real.js?v=20261216l';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261216l';
+import { mountCaptcha } from './js/captcha.js?v=20261216l';
+import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216l';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -166,7 +169,8 @@ try {
     + `<p class="sub">${unavailable
       ? 'Esta empresa está com os agendamentos online pausados no momento. Tente de novo mais tarde ou fale direto com a empresa.'
       : 'Confira o link que a empresa te passou.'}</p></section></div>`;
-  window.__koraBooted = true; clearTimeout(window.__koraBootTimer);
+  if (realMode && customer && customerProfileIncomplete(customer)) openAccount();
+window.__koraBooted = true; clearTimeout(window.__koraBootTimer);
   throw new Error('loja invalida');
 }
 
@@ -540,10 +544,20 @@ const BENEFIT_ICONS = [ICONS.calendar, ICONS.shield, ICONS.zap, ICONS.heart];
 const CUSTOMER_TOKEN_KEY = 'kora-customer-token';
 let customerToken = null;
 let customer = null;
+let googleReturnError = '';
+if (realMode && (location.hash.includes('access_token=') || location.hash.includes('error'))) {
+  try {
+    const ret = await realCaptureGoogleReturn(location.hash, location.search, pub.id);
+    if (!ret.ok) googleReturnError = ret.error || '';
+  } catch (err) { googleReturnError = friendlyError(err); }
+  history.replaceState(null, '', `/${slug}`);
+}
 if (realMode) {
   try {
     const me = await realCustomer();
-    if (me) { customer = me.profile; customerToken = 'kora-real-customer'; }
+    if (me) { customer = me.profile; customerToken = 'kora-real-customer';
+      // Ja logado ao abrir a vitrine: vincula a esta empresa.
+      realLinkCustomerToShop(pub.id, 'vitrine').catch(() => {}); }
   } catch { customer = null; customerToken = null; }
 } else {
   try { customerToken = localStorage.getItem(CUSTOMER_TOKEN_KEY); } catch {}
@@ -592,13 +606,13 @@ await refreshRealProfile();
 async function authCustomer(mode, fields) {
   if (!realMode) {
     return mode === 'register'
-      ? registerCustomer(db, fields)
-      : loginCustomer(db, fields.email, fields.password);
+      ? registerCustomer(db, { ...fields, shopId: pub.id })
+      : loginCustomer(db, fields.email, fields.password, pub.id);
   }
   try {
     const res = mode === 'register'
-      ? await realCustomerRegister(fields)
-      : await realCustomerLogin(fields.email, fields.password, fields.captchaToken);
+      ? await realCustomerRegister({ ...fields, shopId: pub.id })
+      : await realCustomerLogin(fields.email, fields.password, fields.captchaToken, pub.id);
     if (res.ok) {
       customer = res.customer;
       customerToken = res.token;
@@ -632,6 +646,13 @@ const cpfFieldHtml = id => `
 const bindCpfMask = el => {
   if (!el) return;
   el.addEventListener('input', () => { el.value = formatCpf(el.value); });
+};
+const googleButtonHtml = id => realMode ? `
+  <button type="button" class="google-btn" id="${id}">
+    <span class="google-g" aria-hidden="true">G</span> Entrar com Google</button>
+  <p class="auth-divider"><span>ou com e-mail e senha</span></p>` : '';
+const startGoogle = () => {
+  location.href = realCustomerGoogleUrl(`${location.origin}/${slug}`);
 };
 const fmtDate = iso => {
   const d = new Date(`${iso}T12:00:00`);
@@ -699,6 +720,8 @@ function renderAccountModal(welcome = '') {
       <h2 id="accountTitle">Sua conta na ${escapeHtml(pub.name)}</h2>
       <p class="sub">Crie sua conta e fique cadastrado: seus pedidos, agendamentos
         e códigos ficam guardados aqui no seu perfil.</p>
+      ${googleButtonHtml('accGoogle')}
+      ${googleReturnError ? `<div class="msg err" role="alert">${escapeHtml(googleReturnError)}</div>` : ''}
       <div class="auth-tabs" role="tablist" aria-label="Conta de cliente">
         <button type="button" role="tab" data-acc-mode="login"
           class="${accountAuthMode === 'login' ? 'sel' : ''}"
@@ -730,6 +753,7 @@ function renderAccountModal(welcome = '') {
       renderAccountModal();
     });
     bindCpfMask($('accCpf'));
+    if ($('accGoogle')) $('accGoogle').onclick = startGoogle;
     const accCaptcha = realMode
       ? mountCaptcha($('accCaptcha'), { action: 'customer_account' }) : null;
     const submit = async () => {
@@ -764,6 +788,27 @@ function renderAccountModal(welcome = '') {
   // Perfil: dados, ultimas compras, agendamentos, codigos usados e
   // indicacoes. Universal: secao so aparece quando faz sentido naquela
   // empresa (pedido/entrega no catalogo, agendamento no servico).
+  if (realMode && customerProfileIncomplete(customer)) {
+    body.innerHTML = `
+      <h2 id="accountTitle">Falta só completar</h2>
+      <p class="sub">Você entrou com Google. Confirme seu nome e WhatsApp
+        para a empresa falar com você sobre pedido ou agendamento.</p>
+      <label for="completeName">Seu nome</label>
+      <input id="completeName" autocomplete="name" value="${escapeHtml(customer.name === 'Cliente' ? '' : customer.name)}">
+      <label for="completePhone">Seu WhatsApp</label>
+      <input id="completePhone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000"
+        value="${escapeHtml(/^0+$/.test(String(customer.phone||'').replace(/\D/g,'')) ? '' : customer.phone)}">
+      <button type="button" id="completeSubmit">Salvar e continuar</button>
+      <div class="msg" id="completeMsg" role="status"></div>`;
+    $('completeSubmit').onclick = () => runOnce($('completeSubmit'), async () => {
+      const res = await realCompleteCustomerProfile({
+        name: $('completeName').value, phone: $('completePhone').value });
+      if (!res.ok) { const m=$('completeMsg'); m.textContent=res.error; m.className='msg err'; return; }
+      setCustomerSession(res);
+      renderAccountModal('Pronto! Perfil completo.');
+    });
+    return;
+  }
   const orders = realMode ? realProfile.orders : customerOrders(db, customerToken, pub.id);
   const appts = realMode ? realProfile.appts : customerAppointments(db, customerToken, pub.id);
   const uses = realMode ? realProfile.uses : customerPromoUses(db, customerToken, pub.id);
@@ -1480,7 +1525,7 @@ if (pub.mode === 'catalogo') {
   <footer class="site-footer">
     <div class="footer-bottom">
       <span>© ${new Date().getFullYear()} ${escapeHtml(pub.name)}. Todos os direitos reservados.</span>
-      <span class="footer-partnership">${footerPartnershipHtml()} · ${footerSupportHtml()} · <a href="./">Entrada</a></span>
+      <span class="footer-partnership">${footerPartnershipHtml()} · ${footerSupportHtml()} · <a href="privacidade">Privacidade</a> · <a href="./">Entrada</a></span>
     </div>
   </footer>
   ${showBlock('catalog') ? `<div class="product-modal hidden" id="productModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
@@ -1610,6 +1655,7 @@ $('page').innerHTML = `
               <p class="account-intro" id="accountIntro"></p>
 
               <div id="authArea" class="hidden">
+                ${googleButtonHtml('bookingGoogle')}
                 <div class="auth-tabs" role="tablist" aria-label="Conta de cliente">
                   <button type="button" role="tab" data-auth-mode="login">Já tenho conta</button>
                   <button type="button" role="tab" data-auth-mode="register">Criar conta</button>
@@ -1781,7 +1827,7 @@ $('page').innerHTML = `
     </div>
     <div class="footer-bottom">
       <span>© ${new Date().getFullYear()} ${escapeHtml(pub.name)}. Todos os direitos reservados.</span>
-      <span class="footer-partnership">${footerPartnershipHtml()} · ${footerSupportHtml()} · <a href="./">Entrada</a></span>
+      <span class="footer-partnership">${footerPartnershipHtml()} · ${footerSupportHtml()} · <a href="privacidade">Privacidade</a> · <a href="./">Entrada</a></span>
     </div>
   </footer>
   ${accountModalHtml()}
@@ -1966,6 +2012,7 @@ $('customerLogout').onclick = () => {
   show('Você saiu da sua conta de cliente.', 'ok');
 };
 bindCpfMask($('regCpf'));
+if ($('bookingGoogle')) $('bookingGoogle').onclick = startGoogle;
 ['regName', 'regPhone', 'regCpf', 'authEmail', 'authPassword'].forEach(id => {
   $(id).addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); $('book').click(); }

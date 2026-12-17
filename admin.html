@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216k">
+<link rel="stylesheet" href="css/style.css?v=20261216l">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -150,20 +150,20 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf,
-} from './js/core.js?v=20261216k';
-import { loadDb, saveDb } from './js/store.js?v=20261216k';
+} from './js/core.js?v=20261216l';
+import { loadDb, saveDb } from './js/store.js?v=20261216l';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
   realRevealCustomerCpf, loadMoreRealCollection, pageMeta,
   mergeLoadedIntoSnapshot, hasPendingSync, serializePendingSync,
   parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261216k';
-import { mountCaptcha } from './js/captcha.js?v=20261216k';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261216k';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216k';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216k';
-import { applyCleanUrl } from './js/routes.js?v=20261216k';
+} from './js/real.js?v=20261216l';
+import { mountCaptcha } from './js/captcha.js?v=20261216l';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261216l';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216l';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216l';
+import { applyCleanUrl } from './js/routes.js?v=20261216l';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);
@@ -2246,9 +2246,9 @@ function render() {
       body.innerHTML = `<section class="card" style="margin-bottom:20px">
         <div class="section-head"><h2>Clientes com conta</h2>
           <small>${account.length} de ${accountAll.length} cliente(s)</small></div>
-        <p class="sub">Quem criou conta e já agendou ou pediu na sua empresa.</p>
+        <p class="sub">Quem criou conta ou entrou na sua vitrine, e quem já agendou ou pediu.</p>
         ${db.accountCustomersError
-          ? `<div class="empty"><strong>Lista ainda não ativada</strong>${escapeHtml(db.accountCustomersError)}</div>`
+          ? `<div class="empty"><strong>Clientes com conta</strong>${escapeHtml(db.accountCustomersError)}</div>`
           : account.length ? `<div class="item-grid">${account.map(c => `
             <article class="item-card">
               <div class="person-row"><span class="avatar">${escapeHtml(initials(c.name))}</span>
@@ -2267,7 +2267,7 @@ function render() {
           : `<div class="empty"><strong>Nenhum cliente com conta ainda</strong>${
               clientFilter && accountAll.length
                 ? 'Nenhum resultado para essa busca.'
-                : 'Quando um cliente criar conta e agendar ou pedir aqui, ele aparece nesta lista com nome, e-mail e telefone.'}</div>`}
+                : 'Quando um cliente criar conta ou entrar na sua vitrine, ele aparece nesta lista com nome, e-mail e telefone.'}</div>`}
         ${paginationFooter('accountCustomers')}
       </section><div id="clientsCrud"></div>`;
       renderCrud($('clientsCrud'), 'clients', 'Clientes cadastrados pela empresa',

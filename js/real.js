@@ -12,6 +12,7 @@ import {
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
   deleteRows, rpc, rest, uploadMedia, isUuid, friendlyError, updatePassword, selectPage,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
+  googleOAuthUrl, captureOAuthCustomerSession,
 } from './supabase.js?v=20261216k';
 import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261216k';
 
@@ -474,6 +475,9 @@ async function loadAccountCustomersPage(db, session, shopId,
     // Banco ainda sem a migration de paginacao: usa a RPC antiga uma
     // vez, limitada na tela, sem quebrar o painel.
     if (offset > 0 || search) throw err;
+    // Fallback antigo so quando a funcao paginada nao existe; erro de
+    // permissao/MFA nao tenta de novo nem vira "nao ativada".
+    if (!isMissingRpcError(err)) throw err;
     rows = await rpcFn('shop_account_customers', { p_shop: shopId }, session);
     rows = arr(rows).slice(0, size);
     return { rows, hasMore: false, nextOffset: rows.length, limit: size };
@@ -485,12 +489,29 @@ async function loadAccountCustomersPage(db, session, shopId,
   };
 }
 
+export const isMissingRpcError = err => /PGRST202|42883|does not exist|not find the function|could not find/i
+  .test(`${err?.code || ''} ${err?.message || err || ''}`);
+export function accountCustomersErrorMessage(err) {
+  const text = `${err?.code || ''} ${err?.message || err || ''}`;
+  if (/sem permissao|permission denied|42501/i.test(text)) {
+    return 'Sem permissão para ver esta lista nesta sessão. '
+      + 'Saia e entre de novo na empresa; se você ativou as duas '
+      + 'etapas, confirme o código do autenticador.';
+  }
+  if (isMissingRpcError(err)) {
+    return 'A lista de clientes com conta ainda não foi ativada no '
+      + 'banco. O restante do painel funciona normal.';
+  }
+  return 'Não foi possível carregar os clientes com conta agora. '
+    + 'Confira a conexão e recarregue o painel.';
+}
 const accountCustomerFromRow = (shopId, r) => ({
   shopId, customerUserId: r.customer_user_id || null,
   name: r.name || 'Cliente', email: r.email || '',
   phone: r.phone || '', cpfMasked: r.cpf_masked || '',
   lastInteractionAt: r.last_interaction_at || null,
   interactions: r.interactions || 0,
+  linkedAt: r.linked_at || null, linkSource: r.link_source || '',
 });
 
 async function loadShopData(db, session, shopIds, deps = {}) {
@@ -521,9 +542,8 @@ async function loadShopData(db, session, shopIds, deps = {}) {
         items.map(x => ({ ...x, id: `${shopId}:${x.customerUserId}` }))).items;
       setPageMeta(db, shopId, 'accountCustomers', page);
     }));
-  } catch {
-    db.accountCustomersError = 'A lista de clientes com conta ainda não '
-      + 'foi ativada no banco. O restante do painel funciona normal.';
+  } catch (err) {
+    db.accountCustomersError = accountCustomersErrorMessage(err);
   }
   // Totais exatos por empresa (a lista em tela e paginada). Banco
   // antigo sem a RPC nao quebra: a tela mostra o carregado.
@@ -1383,7 +1403,18 @@ export async function realCustomer() {
   };
 }
 
-export async function realCustomerRegister({ name, phone, email, password, cpf, captchaToken }) {
+export async function realLinkCustomerToShop(shopId, source = 'vitrine', deps = {}) {
+  if (!shopId) return false;
+  const session = deps.session
+    || await (deps.ensureSession || ensureSession)(CUSTOMER_SESSION_KEY);
+  if (!session) return false;
+  await (deps.rpc || rpc)('link_customer_to_shop',
+    { p_shop: shopId, p_source: source }, session);
+  return true;
+}
+const linkQuietly = (shopId, source) =>
+  realLinkCustomerToShop(shopId, source).catch(() => false);
+export async function realCustomerRegister({ name, phone, email, password, cpf, captchaToken, shopId }) {
   const cpfCheck = validateOptionalCpf(cpf);
   if (!cpfCheck.ok) return { ok: false, error: cpfCheck.error };
   const { session, needsEmailConfirm } = await signUpCustomer(
@@ -1398,18 +1429,61 @@ export async function realCustomerRegister({ name, phone, email, password, cpf, 
       error: 'Conta criada. Confirme seu e-mail pelo link que enviamos e depois toque em “Já tenho conta” para finalizar.',
     };
   }
+  await linkQuietly(shopId, 'cadastro');
   const me = await realCustomer();
   return { ok: true, token: REAL_CUSTOMER_TOKEN, customer: me?.profile };
 }
 
-export async function realCustomerLogin(email, password, captchaToken = '') {
+export async function realCustomerLogin(email, password, captchaToken = '', shopId = null) {
   await signIn(CUSTOMER_SESSION_KEY, email, password, captchaToken);
   const me = await realCustomer();
   if (!me) {
     await signOut(CUSTOMER_SESSION_KEY);
     return { ok: false, error: 'E-mail ou senha incorretos.' };
   }
+  await linkQuietly(shopId, 'login');
   return { ok: true, token: REAL_CUSTOMER_TOKEN, customer: me.profile };
+}
+
+
+export const customerProfileIncomplete = profile => !profile
+  || !String(profile.name || '').trim() || profile.name === 'Cliente'
+  || String(profile.phone || '').replace(/\D/g, '').length < 10
+  || /^0+$/.test(String(profile.phone || '').replace(/\D/g, ''));
+export function realCustomerGoogleUrl(redirectTo) { return googleOAuthUrl(redirectTo); }
+export async function realCaptureGoogleReturn(hash, search, shopId = null) {
+  const { session, error } = await captureOAuthCustomerSession(hash, search);
+  if (error || !session) return { ok: false, error };
+  const me = await realCustomer();
+  if (!me) { await signOut(CUSTOMER_SESSION_KEY);
+    return { ok: false, error: 'Esta conta não é de cliente. Entre com outra conta Google.' }; }
+  // Nome do Google completa perfil generico criado pelo trigger.
+  if ((me.profile.name === 'Cliente' || !me.profile.name) && session.user.name) {
+    await updateRows('customer_profiles', `user_id=eq.${session.user.id}`,
+      { name: String(session.user.name).slice(0, 80) }, session).catch(() => null);
+    me.profile.name = session.user.name;
+  }
+  await linkQuietly(shopId, 'google');
+  return { ok: true, token: REAL_CUSTOMER_TOKEN, customer: me.profile,
+    needsProfile: customerProfileIncomplete(me.profile) };
+}
+export async function realCompleteCustomerProfile({ name, phone }) {
+  const session = await ensureSession(CUSTOMER_SESSION_KEY);
+  if (!session) return { ok: false, error: 'Sua sessão expirou. Entre de novo.' };
+  const cleanName = String(name || '').trim().slice(0, 80);
+  const cleanPhone = String(phone || '').trim().slice(0, 30);
+  if (cleanName.length < 2) return { ok: false, error: 'Digite seu nome.' };
+  if (cleanPhone.replace(/\D/g, '').length < 10)
+    return { ok: false, error: 'Digite seu WhatsApp com DDD.' };
+  const rows = await updateRows('customer_profiles',
+    `user_id=eq.${session.user.id}`, { name: cleanName, phone: cleanPhone }, session);
+  if (!rows?.length) {
+    await insertRows('customer_profiles',
+      [{ user_id: session.user.id, name: cleanName, phone: cleanPhone }], session);
+  }
+  const me = await realCustomer();
+  return { ok: true, token: REAL_CUSTOMER_TOKEN, customer: me?.profile,
+    needsProfile: customerProfileIncomplete(me?.profile) };
 }
 
 export async function realCustomerLogout() {

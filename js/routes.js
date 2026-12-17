@@ -3,6 +3,7 @@
 //   koraagenda.com.br/painel      Kora Master
 //   koraagenda.com.br/empresa     painel do dono
 //   koraagenda.com.br/vendas      pagina de vendas da Kora
+//   koraagenda.com.br/privacidade politica de privacidade
 //   koraagenda.com.br/<slug>      vitrine de qualquer empresa
 // GitHub Pages e estatico: quem interpreta o caminho e o 404.html, que
 // guarda a rota e manda para a tela certa; a tela devolve a URL limpa
@@ -12,7 +13,7 @@ export const KORA_ORIGIN = 'https://koraagenda.com.br';
 export const ROUTE_KEY = 'kora-clean-route';
 export const RESERVED_ROUTES = [
   'painel', 'empresa', 'entrar', 'master', 'admin', 'cliente',
-  'index', 'api', 'kora', 'loja', 'vitrine', 'vendas',
+  'index', 'api', 'kora', 'loja', 'vitrine', 'vendas', 'privacidade',
 ];
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -42,6 +43,9 @@ export function resolveRoute(pathname = '/', hostname = '') {
   }
   if (rest === 'vendas' || rest === 'vendas.html') {
     return { screen: 'vendas.html', clean: 'vendas', base };
+  }
+  if (rest === 'privacidade' || rest === 'privacidade.html') {
+    return { screen: 'privacidade.html', clean: 'privacidade', base };
   }
   if (rest === 'cliente.html') return { screen: 'cliente.html', clean: null, base };
   if (SLUG_RE.test(rest) && !RESERVED_ROUTES.includes(rest)) {

@@ -192,6 +192,45 @@ export async function signUpCustomer(email, password,
   return { session, needsEmailConfirm: !session };
 }
 
+
+// Entrar com Google (cliente final, 16/12/2026): OAuth do Supabase
+// Auth. A volta cai na propria vitrine (redirect_to = /<slug>) com a
+// sessao no fragmento da URL; a tela captura, guarda SO na sessao do
+// cliente e limpa a URL. Login de empresa/Master nao usa este caminho.
+export function googleOAuthUrl(redirectTo) {
+  const q = new URLSearchParams({ provider: 'google', redirect_to: String(redirectTo || '') });
+  return `${SUPABASE_URL}/auth/v1/authorize?${q}`;
+}
+export function parseOAuthReturn(hash = '', search = '') {
+  const frag = new URLSearchParams(String(hash || '').replace(/^#/, ''));
+  const query = new URLSearchParams(String(search || '').replace(/^\?/, ''));
+  const error = frag.get('error_description') || frag.get('error')
+    || query.get('error_description') || query.get('error') || '';
+  if (error) return { session: null, error: friendlyError(error) };
+  const access = frag.get('access_token') || '';
+  if (!access) return { session: null, error: '' };
+  return {
+    error: '',
+    session: {
+      access_token: access,
+      refresh_token: frag.get('refresh_token') || '',
+      expires_at: Number(frag.get('expires_at'))
+        || Math.floor(Date.now() / 1000) + (Number(frag.get('expires_in')) || 3600),
+      user: null,
+    },
+  };
+}
+export async function captureOAuthCustomerSession(hash = '', search = '') {
+  const { session, error } = parseOAuthReturn(hash, search);
+  if (error || !session) return { session: null, error };
+  const user = await authFetch('user', undefined, session.access_token, 'GET');
+  if (!user?.id) throw new SupabaseError('Não consegui concluir a entrada com Google. Tente de novo.');
+  const full = { ...session, user: { id: user.id, email: user.email || '',
+    name: user.user_metadata?.full_name || user.user_metadata?.name || '' } };
+  saveSession(CUSTOMER_SESSION_KEY, full);
+  return { session: full, error: '' };
+}
+
 export async function ensureSession(key) {
   const session = readSession(key);
   if (!session) return null;

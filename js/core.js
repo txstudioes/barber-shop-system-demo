@@ -824,7 +824,17 @@ function startCustomerSession(db, account) {
   return { ok: true, token: session.token, role: 'customer', customer: publicCustomer(account) };
 }
 
-export async function registerCustomer(db, { name, phone, email, password, cpf } = {}) {
+export function linkCustomerToShop(db, accountId, shopId, source = 'vitrine') {
+  if (!accountId || !shopId) return false;
+  db.shopCustomerLinks = db.shopCustomerLinks || [];
+  const cur = db.shopCustomerLinks.find(l =>
+    l.shopId === shopId && l.customerAccountId === accountId);
+  if (cur) { cur.lastSeenAt = new Date().toISOString(); return true; }
+  db.shopCustomerLinks.push({ shopId, customerAccountId: accountId, source,
+    createdAt: new Date().toISOString(), lastSeenAt: new Date().toISOString() });
+  return true;
+}
+export async function registerCustomer(db, { name, phone, email, password, cpf, shopId } = {}) {
   const cleanName = String(name || '').trim();
   const cleanPhone = String(phone || '').trim();
   const phoneDigits = cleanPhone.replace(/\D/g, '');
@@ -851,10 +861,11 @@ export async function registerCustomer(db, { name, phone, email, password, cpf }
     createdAt: new Date().toISOString(),
   };
   customerAccounts(db).push(account);
+  linkCustomerToShop(db, account.id, shopId, 'cadastro');
   return startCustomerSession(db, account);
 }
 
-export async function loginCustomer(db, email, password) {
+export async function loginCustomer(db, email, password, shopId = null) {
   const cleanEmail = String(email || '').trim().toLowerCase();
   const account = customerAccounts(db).find(a => a.email === cleanEmail);
   // Mesma resposta para e-mail inexistente e senha errada.
@@ -863,6 +874,7 @@ export async function loginCustomer(db, email, password) {
   if (!timingSafeEqual(hash, account.passwordHash)) {
     return { ok: false, error: 'E-mail ou senha incorretos.' };
   }
+  linkCustomerToShop(db, account.id, shopId, 'login');
   return startCustomerSession(db, account);
 }
 
@@ -1986,6 +1998,9 @@ export function adminAccountCustomers(db, token) {
     if (c.shopId === s.shopId && c.customerAccountId && !byId.has(c.customerAccountId)) {
       touch(c.customerAccountId, null);
     }
+  }
+  for (const l of db.shopCustomerLinks || []) {
+    if (l.shopId === s.shopId) touch(l.customerAccountId, l.lastSeenAt || l.createdAt);
   }
   return [...byId.entries()]
     .map(([id, info]) => {

@@ -13,8 +13,8 @@ import {
   deleteRows, rpc, rest, uploadMedia, isUuid, friendlyError, updatePassword, selectPage,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
   googleOAuthUrl, captureOAuthCustomerSession,
-} from './supabase.js?v=20261217e';
-import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217e';
+} from './supabase.js?v=20261217g';
+import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217g';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -559,8 +559,10 @@ export function accountCustomersErrorMessage(err) {
     return 'A lista de clientes com conta ainda não foi ativada no '
       + 'banco. O restante do painel funciona normal.';
   }
+  const code = String(err?.code || '').trim();
   return 'Não foi possível carregar os clientes com conta agora. '
-    + 'Confira a conexão e recarregue o painel.';
+    + 'Confira a conexão e recarregue o painel.'
+    + (code ? ` (código ${code})` : '');
 }
 const accountCustomerFromRow = (shopId, r) => ({
   shopId, customerUserId: r.customer_user_id || null,
@@ -616,6 +618,32 @@ async function loadShopData(db, session, shopIds, deps = {}) {
     } catch { /* contagem agregada ainda nao ativada */ }
   }));
   return db;
+}
+
+// Recarrega a primeira pagina de clientes com conta (17/12/2026):
+// abrir a aba Clientes nao pode ficar preso num erro antigo da
+// abertura do painel (ex.: migration aplicada com a tela aberta).
+export async function refreshAccountCustomers(db, shopId, deps = {}) {
+  const session = deps.session
+    || await (deps.ensureSession || ensureSession)(COMPANY_SESSION_KEY);
+  if (!session) throw new Error('Sessão expirada. Entre de novo.');
+  try {
+    const page = await loadAccountCustomersPage(db, session, shopId, {}, deps);
+    const items = page.rows.map(r => ({
+      ...accountCustomerFromRow(shopId, r),
+      id: `${shopId}:${r.customer_user_id || ''}`,
+    }));
+    db.accountCustomers = [
+      ...arr(db.accountCustomers).filter(c => c.shopId !== shopId),
+      ...items,
+    ];
+    db.accountCustomersError = '';
+    setPageMeta(db, shopId, 'accountCustomers', page);
+    return items;
+  } catch (err) {
+    db.accountCustomersError = accountCustomersErrorMessage(err);
+    throw err;
+  }
 }
 
 // Carregar mais / buscar no servidor. Busca nova recomeca do zero e

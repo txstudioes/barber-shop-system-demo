@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217u">
-<script src="js/image-fallback.js?v=20261217u"></script>
+<link rel="stylesheet" href="css/style.css?v=20261217v">
+<script src="js/image-fallback.js?v=20261217v"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -99,8 +99,8 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261217u';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217u';
+} from './js/core.js?v=20261217v';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217v';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -110,13 +110,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261217u';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217u';
-import { mountCaptcha } from './js/captcha.js?v=20261217u';
+} from './js/real.js?v=20261217v';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217v';
+import { mountCaptcha } from './js/captcha.js?v=20261217v';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261217u';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217u';
+} from './js/payment.js?v=20261217v';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217v';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -725,31 +725,30 @@ const txLandingHtml = () => pub.slug !== 'tx-studio' ? '' : `
       <div class="tx-contact"><h2>Bora tirar o seu negócio do só Instagram?</h2><p>Manda tipo do negócio e cidade, Instagram da loja e o que você quer no site.</p><div class="tx-ctas">${whatsDigits?`<a class="btnlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">Chamar no WhatsApp</a>`:''}<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/lctx_santos/">Instagram @lctx_santos</a></div><p>TX Studio · Serra, Espírito Santo</p></div>
     </section>`;
 
-// Barbearia RA (17/12/2026): Lucas achou a grade de servicos vazia e
-// pediu Reels/fotos do perfil no lugar. Os cards abrem as publicacoes
-// reais do @barbeariara; as capas usam a arte ja aprovada da RA, sem
-// baixar nem republicar foto de cliente. O agendamento continua com a
-// escolha de servico normal, so a secao vitrine muda.
+// Barbearia RA: fotos do ambiente e do trabalho em faixa que se
+// mexe sozinha, sem video e sem botao de play. Cards abrem o
+// Instagram da casa.
 const isBarbeariaRa = pub.slug === 'barbearia-ra';
-const RA_REELS = [
-  { href: 'https://www.instagram.com/reel/DhBJA6xT5yI/', image: 'assets/brand/ra-banner-capa.webp', tag: 'Reels', title: 'Dia do noivo', text: 'Corte e barba na preparacao' },
-  { href: 'https://www.instagram.com/p/DgQGkyWJfhN/', image: 'assets/brand/ra-capa.webp', tag: 'Foto', title: 'Cuidado e precisao', text: 'Toalha quente e acabamento' },
-  { href: 'https://www.instagram.com/p/DLFcARXs9XB/', image: 'assets/brand/ra-banner-kid.webp', tag: 'Foto', title: 'Primeiro corte', text: 'O cuidado com os pequenos' },
-  { href: 'https://www.instagram.com/p/DOs9gPkEa_8/', image: 'assets/brand/ra-banner-clube.webp', tag: 'Foto', title: 'Clube RA', text: 'Membro do clube da casa' },
-  { href: 'https://www.instagram.com/reel/Dg7Muw0TK3d/', image: 'assets/brand/ra-logo.webp', tag: 'Reels', title: 'Comecar em grande estilo', text: 'Direto do perfil da RA' },
+const RA_FOTOS = [
+  { href: 'https://www.instagram.com/barbeariara/', image: 'assets/brand/ra-foto-ambiente.webp', title: 'Nosso ambiente', text: 'A casa pronta pra te receber' },
+  { href: 'https://www.instagram.com/p/DgQGkyWJfhN/', image: 'assets/brand/ra-foto-toalha.webp', title: 'Cuidado e precisao', text: 'Toalha quente e acabamento' },
+  { href: 'https://www.instagram.com/p/DgQGkyWJfhN/', image: 'assets/brand/ra-foto-barba.webp', title: 'Barba na navalha', text: 'Detalhe em cada passada' },
+  { href: 'https://www.instagram.com/p/DdGcNOmFpm4/', image: 'assets/brand/ra-foto-corte.webp', title: 'Corte finalizado', text: 'Visual pronto pra sair' },
 ];
 const raReelsHtml = () => !isBarbeariaRa ? '' : `
-    <section class="site-section" id="reels" aria-label="Reels e fotos da Barbearia RA">
-      <h2>Reels e fotos</h2>
-      <p class="sub">Direto do Instagram <a href="https://www.instagram.com/barbeariara/" target="_blank" rel="noopener">@barbeariara</a>: veja o trabalho da casa antes de agendar.</p>
-      <div class="reels-strip">${RA_REELS.map(r => `
-        <a class="reel-card" href="${r.href}" target="_blank" rel="noopener" aria-label="Abrir ${escapeHtml(r.title)} no Instagram da Barbearia RA">
-          <img src="${r.image}" alt="" loading="lazy" decoding="async">
-          <span class="reel-shade"></span>
-          <span class="reel-tag">${r.tag}</span>
-          <span class="reel-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
-          <span class="reel-copy"><strong>${escapeHtml(r.title)}</strong><small>${escapeHtml(r.text)}</small></span>
-        </a>`).join('')}
+    <section class="site-section" id="reels" aria-label="Fotos da Barbearia RA">
+      <h2>Fotos da casa</h2>
+      <p class="sub">Ambiente e trabalho da Barbearia RA. Veja mais no Instagram <a href="https://www.instagram.com/barbeariara/" target="_blank" rel="noopener">@barbeariara</a>.</p>
+      <div class="photos-marquee" aria-label="Faixa de fotos em movimento">
+        <div class="photos-track">${[false,true].map(dup => `
+          <div class="photos-group" ${dup ? 'aria-hidden="true"' : ''}>${RA_FOTOS.map(r => `
+            <a class="photo-card" href="${r.href}" target="_blank" rel="noopener" ${dup ? 'tabindex="-1"' : ''} aria-label="Ver ${escapeHtml(r.title)} no Instagram da Barbearia RA">
+              <img src="${r.image}" alt="${escapeHtml(r.title)} na Barbearia RA" loading="lazy" decoding="async">
+              <span class="reel-shade"></span>
+              <span class="reel-copy"><strong>${escapeHtml(r.title)}</strong><small>${escapeHtml(r.text)}</small></span>
+            </a>`).join('')}
+          </div>`).join('')}
+        </div>
       </div>
     </section>`;
 // Clubes visiveis logo no topo (17/12/2026): bannerzinho pequeno por
@@ -2326,7 +2325,7 @@ if (pub.mode === 'catalogo') {
 
 const navLinks = [
   ['#inicio', 'Início'],
-  ...(isBarbeariaRa ? [['#reels', 'Reels']] : showBlock('services') ? [['#servicos', 'Serviços']] : []),
+  ...(isBarbeariaRa ? [['#reels', 'Fotos']] : showBlock('services') ? [['#servicos', 'Serviços']] : []),
   ...(showBlock('professionals') ? [['#profissionais', 'Profissionais']] : []),
   ...(pub.clubPlans.length ? [['#clube', 'Clube']] : []), ['#contato', 'Contato'],
 ];

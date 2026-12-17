@@ -29,8 +29,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217j">
-<script src="js/image-fallback.js?v=20261217j"></script>
+<link rel="stylesheet" href="css/style.css?v=20261217l">
+<script src="js/image-fallback.js?v=20261217l"></script>
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -115,6 +115,7 @@
         demo-a-123.</p>
 
       <p class="split-master"><a href="vendas">Conhecer a Kora e ver o preço</a></p>
+      <p class="split-master"><a href="profissional">Acesso do profissional</a></p>
       <p class="split-master"><a href="painel">Acesso Kora Master</a></p>
       <p class="split-master"><a href="privacidade">Privacidade</a></p>
       <p class="split-master page-support">Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
@@ -165,17 +166,17 @@ window.__koraBootTimer = setTimeout(function () {
 }, 15000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261217j';
-import { loadDb, saveDb } from './js/store.js?v=20261217j';
+import { login } from './js/core.js?v=20261217l';
+import { loadDb, saveDb } from './js/store.js?v=20261217l';
 import {
   realCompanyLogin, loadRealOwner, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261217j';
+} from './js/real.js?v=20261217l';
 import {
   isDemoEmail, requestPasswordReset, parseRecoveryReturn,
   resolveRecoverySession, completePasswordRecovery,
-} from './js/supabase.js?v=20261217j';
-import { mountCaptcha } from './js/captcha.js?v=20261217j';
-import { applyCleanUrl } from './js/routes.js?v=20261217j';
+} from './js/supabase.js?v=20261217l';
+import { mountCaptcha } from './js/captcha.js?v=20261217l';
+import { applyCleanUrl } from './js/routes.js?v=20261217l';
 applyCleanUrl('');
 
 const $ = id => document.getElementById(id);

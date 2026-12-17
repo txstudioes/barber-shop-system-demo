@@ -28,7 +28,7 @@
 // proposito: import relativo quebraria em caminho aninhado. A mesma
 // regra vive testada em js/routes.js; mudou aqui, muda la.
 var ROUTE_KEY = 'kora-clean-route';
-var RESERVED = ['painel','empresa','entrar','master','admin','cliente','index','api','kora','loja','vitrine','vendas','privacidade'];
+var RESERVED = ['painel','empresa','profissional','entrar','master','admin','cliente','index','api','kora','loja','vitrine','vendas','privacidade'];
 function resolveRoute(pathname, hostname) {
   var base = '/';
   if (/\.github\.io$/i.test(hostname)) {
@@ -41,6 +41,7 @@ function resolveRoute(pathname, hostname) {
   if (!rest || rest === 'index.html' || rest === 'entrar') return {screen:'index.html', clean:'', base:base};
   if (rest === 'painel' || rest === 'master.html') return {screen:'master.html', clean:'painel', base:base};
   if (rest === 'empresa' || rest === 'admin.html') return {screen:'admin.html', clean:'empresa', base:base};
+  if (rest === 'profissional' || rest === 'profissional.html') return {screen:'profissional.html', clean:'profissional', base:base};
   if (rest === 'vendas' || rest === 'vendas.html') return {screen:'vendas.html', clean:'vendas', base:base};
   if (rest === 'privacidade' || rest === 'privacidade.html') return {screen:'privacidade.html', clean:'privacidade', base:base};
   if (rest === 'cliente.html') return {screen:'cliente.html', clean:null, base:base};

@@ -12,8 +12,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217j">
-<script src="js/image-fallback.js?v=20261217j"></script>
+<link rel="stylesheet" href="css/style.css?v=20261217l">
+<script src="js/image-fallback.js?v=20261217l"></script>
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -197,28 +197,33 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf, formatDeliveryAddress,
-} from './js/core.js?v=20261217j';
-import { loadDb, saveDb } from './js/store.js?v=20261217j';
+} from './js/core.js?v=20261217l';
+import { loadDb, saveDb } from './js/store.js?v=20261217l';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
   realRevealCustomerCpf, loadMoreRealCollection, pageMeta,
-  refreshAccountCustomers,
+  fetchAllCustomersForPdf,
   mergeLoadedIntoSnapshot, hasPendingSync, serializePendingSync,
+  ownerListProfessionals, ownerCreateProfessionalInvite,
+  ownerSetProfessionalStatus, ownerSaveProfessionalShift,
+  ownerCancelProfessionalInvite,
+  professionalInviteUrl,
   parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261217j';
-import { mountCaptcha } from './js/captcha.js?v=20261217j';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261217j';
-import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261217j';
+} from './js/real.js?v=20261217l';
+import { mountCaptcha } from './js/captcha.js?v=20261217l';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261217l';
+import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261217l';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261217j';
-import { applyCleanUrl } from './js/routes.js?v=20261217j';
-import { mountGlassNav } from './js/glass-nav.js?v=20261217j';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217j';
-import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261217j';
-import { normalizePixKey } from './js/pix.js?v=20261217j';
+} from './js/supabase.js?v=20261217l';
+import { applyCleanUrl } from './js/routes.js?v=20261217l';
+import { mountGlassNav } from './js/glass-nav.js?v=20261217l';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217l';
+import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261217l';
+import { normalizePixKey } from './js/pix.js?v=20261217l';
+import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261217l';
 // Link de recuperacao que cair na empresa vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth (mesmo fluxo do
 // Master e da entrada).
@@ -307,7 +312,7 @@ const AREAS = {
   products: ['Produtos', 'Produtos da empresa: foto, vídeo, preço e disponibilidade'],
   promos: ['Códigos promocionais', 'Códigos de desconto e quanto cada um vendeu'],
   orders: ['Pedidos', 'Pedidos recebidos e status de entrega'],
-  barbers: ['Profissionais', 'Quem atende na sua empresa'],
+  barbers: ['Profissionais', 'Quem atende e quem tem acesso de profissional'],
   club: ['Clube/Assinatura', 'Planos e assinantes'],
   clients: ['Clientes', 'Nome, e-mail e telefone de quem tem conta e de quem você cadastrou'],
   hours: ['Horários', 'Funcionamento da empresa'],
@@ -701,10 +706,10 @@ function enterPanel() {
   document.querySelectorAll('#sideNav button').forEach(btn => {
     const tab = btn.dataset.tab;
     btn.classList.toggle('hidden', (catalog
-      && ['agenda', 'services', 'barbers', 'club', 'hours'].includes(tab))
+      && ['agenda', 'services', 'club', 'hours'].includes(tab))
       || (realMode && tab === 'club'));
   });
-  if ((catalog && ['agenda', 'services', 'barbers', 'club', 'hours'].includes(currentTab))
+  if ((catalog && ['agenda', 'services', 'club', 'hours'].includes(currentTab))
       || (realMode && currentTab === 'club')) currentTab = 'overview';
   const warning = shop.subscription?.warning || '';
   if (pendingRestored && hasPendingSync(db, realSnap)) {
@@ -718,23 +723,12 @@ function enterPanel() {
   render();
 }
 
-let accountCustomersRefreshedAt = 0;
 function goTab(tab) {
   // Clube so na demonstracao: no real, qualquer caminho cai na visao geral.
   if (realMode && tab === 'club') tab = 'overview';
   if (tab !== currentTab && !confirmDiscardDirty()) return;
   currentTab = tab;
   editingId = null;
-  // Aba Clientes recarrega a lista do banco ao abrir (sem ficar presa
-  // num erro antigo); no maximo uma vez a cada 15s.
-  if (tab === 'clients' && realMode
-      && Date.now() - accountCustomersRefreshedAt > 15000) {
-    accountCustomersRefreshedAt = Date.now();
-    refreshAccountCustomers(db, db.shops[0]?.id)
-      // Recarga automatica nao redesenha por cima de cadastro digitado.
-      .then(() => { if (currentTab === 'clients' && !isFormDirty()) render(); })
-      .catch(() => { if (currentTab === 'clients' && !isFormDirty()) render(); });
-  }
   document.querySelectorAll('#sideNav button').forEach(x =>
     x.classList.toggle('sel', x.dataset.tab === tab));
   if (matchMedia('(max-width: 860px)').matches) {
@@ -1243,7 +1237,7 @@ function renderOverviewCatalog(body, shop) {
               ${p.photoUrl ? `<img class="thumb thumb-logo" loading="lazy" decoding="async" src="${escapeHtml(p.photoUrl)}" alt="">`
                 : `<span class="avatar">${escapeHtml(initials(p.name))}</span>`}
               <span class="who"><strong>${escapeHtml(p.name)}</strong>
-              <small>${formatBRL(p.priceCents)} · ${p.available === false ? 'Esgotado' : 'Disponível'}</small></span></div></div>`).join('')
+              <small>${formatBRL(p.priceCents)} · ${p.available === false ? 'Esgotado' : 'Disponível'}${Number.isInteger(p.stockQty) ? ` · ${p.stockQty} em estoque` : ''}</small></span></div></div>`).join('')
             : '<div class="empty"><strong>Nenhum produto ainda</strong>Cadastre o primeiro na aba Produtos.</div>'}
         </section>
       </div>
@@ -1303,7 +1297,7 @@ function renderProducts(body) {
           ${(p.photos?.[0] || p.photoUrl) ? `<img class="product-thumb" loading="lazy" decoding="async" src="${escapeHtml(p.photos?.[0] || p.photoUrl)}" alt="${escapeHtml(p.name)}">` : ''}
           <div class="person-row"><span class="who"><strong>${escapeHtml(p.name)}</strong>
             <small>${formatBRL(p.priceCents)}${p.category ? ` · ${escapeHtml(p.category)}` : ''}
-            · ${p.available === false ? 'Esgotado' : 'Disponível'}
+            · ${p.available === false ? 'Esgotado' : 'Disponível'}${Number.isInteger(p.stockQty) ? ` · ${p.stockQty} em estoque` : ''}
             · ${(p.photos || []).length} foto(s)${p.videoUrl ? ' · 1 vídeo' : ''}</small></span></div>
           <div class="item-actions">
             <button class="ghost" data-edit="${p.id}">Editar</button>
@@ -1320,6 +1314,9 @@ function renderProducts(body) {
       <label>Preço (R$)</label>
       <input id="pPrice" inputmode="decimal" placeholder="Ex.: 79,90"
         value="${editing ? (editing.priceCents / 100).toFixed(2).replace('.', ',') : ''}">
+      <label>Quantidade em estoque (opcional; vazio = não controlar)</label>
+      <input id="pStockQty" type="number" min="0" step="1" inputmode="numeric"
+        value="${Number.isInteger(editing?.stockQty) ? editing.stockQty : ''}">
       <label>Categoria</label>
       <input id="pCategory" value="${escapeHtml(editing?.category ?? '')}" placeholder="Ex.: Vestidos">
       <label>Tamanhos (separados por vírgula, opcional)</label>
@@ -1458,6 +1455,13 @@ function renderProducts(body) {
       msg('Confira o preço: use só números, ex.: 79,90 ou 79.90.');
       return;
     }
+    const stockRaw = $('pStockQty').value.trim();
+    const stockQty = stockRaw === '' ? null : Number(stockRaw);
+    if (stockQty !== null
+        && (!Number.isInteger(stockQty) || stockQty < 0)) {
+      msg('Quantidade inválida: use um número inteiro a partir de zero, ou deixe vazio.');
+      return;
+    }
     const linkVideo = $('pVideoUrl').value.trim();
     const backup = mutationBackup(['products']);
     const wasAvailable = editing ? editing.available !== false : false;
@@ -1473,7 +1477,8 @@ function renderProducts(body) {
         photoUrl: photos[0] || '',
         photos: [...photos],
         videoUrl: linkVideo || videoUrl,
-        available: nowAvailable,
+        available: stockQty === null ? nowAvailable : stockQty > 0,
+        stockQty,
       });
     } catch (e) {
       revertUnconfirmed(backup);
@@ -2871,6 +2876,234 @@ function renderAccountSettings(body) {
   };
 }
 
+// Acesso de profissional (17/12/2026): o dono cria o convite e manda
+// o link. O profissional entra com login proprio em /profissional,
+// sem configuracao nem financeiro do dono. Escala montada aqui.
+async function renderProfessionalAccess(area, shop, opts = {}) {
+  if (!area) return;
+  if (!realMode) {
+    area.innerHTML = `<section class="card">
+      <h2>Acesso do profissional</h2>
+      <p class="sub">Na conta real, você cria o convite aqui e o
+        profissional entra com login próprio em
+        <strong>koraagenda.com.br/profissional</strong>, separado do
+        seu login de dono.</p>
+    </section>`;
+    return;
+  }
+  area.innerHTML = `<section class="card">
+    <div class="section-head"><h2>Acesso do profissional</h2></div>
+    <p class="sub">Carregando profissionais...</p>
+  </section>`;
+  let data;
+  try {
+    data = await ownerListProfessionals(shop.id);
+  } catch (err) {
+    area.innerHTML = `<section class="card">
+      <h2>Acesso do profissional</h2>
+      <div class="msg err">Não consegui carregar: ${escapeHtml(friendlyError(err))}</div>
+    </section>`;
+    return;
+  }
+  if (!area.isConnected) return;
+  const barbers = adminList(db, token, 'barbers');
+  const statusLabel = { invited: 'Convite pendente', active: 'Ativo',
+    disabled: 'Desativado' };
+  const shiftText = person => data.shifts
+    .filter(x => x.professionalId === person.id && x.active)
+    .sort((a, b) => a.weekday - b.weekday)
+    .map(x => `${WEEKDAYS[x.weekday]} ${x.open || ''}–${x.close || ''}`)
+    .join(' · ');
+  area.innerHTML = `<div class="crud-grid">
+    <section class="card">
+      <div class="section-head"><h2>Acesso do profissional</h2>
+        <small>${data.professionals.length} acesso(s)</small></div>
+      <p class="sub">Cada profissional entra com login próprio em
+        <strong>koraagenda.com.br/profissional</strong>. Ele cadastra
+        cliente, cobra, muda quantidade de produto, agenda, desmarca,
+        confirma retirada, baixa o PDF de clientes e vê a escala.
+        Na agenda ele vê e mexe nos horários da equipe toda.
+        Configuração e financeiro continuam só com você.</p>
+      ${data.professionals.length ? data.professionals.map(person => `
+        <div class="row"><div>
+          <strong>${escapeHtml(person.name)}</strong><br>
+          <small>${escapeHtml(person.email)} ·
+            ${escapeHtml(statusLabel[person.status] || person.status)}
+            ${shiftText(person) ? `<br>Escala: ${escapeHtml(shiftText(person))}` : ''}
+          </small></div>
+          <span class="actions">
+            ${person.status === 'active'
+              ? `<button type="button" class="danger" data-prof-status="${person.id}|disabled">Desativar</button>`
+              : person.status === 'invited'
+                ? `<button type="button" class="ghost" data-prof-renew="${person.id}">Novo convite</button>
+                   <button type="button" class="danger" data-prof-cancel="${person.id}">Cancelar convite</button>`
+                : `${person.userId
+                    ? `<button type="button" class="ghost" data-prof-status="${person.id}|active">Reativar</button>` : ''}
+                   <button type="button" class="ghost" data-prof-renew="${person.id}">Novo convite</button>`}
+          </span></div>`).join('')
+        : '<div class="empty"><strong>Nenhum profissional com acesso ainda</strong>Crie o primeiro convite ao lado.</div>'}
+      <div class="msg" id="professionalListMsg" role="status"></div>
+    </section>
+    <section class="card form-card">
+      <h2>Convidar profissional</h2>
+      <label for="profName">Nome</label>
+      <input id="profName" autocomplete="off">
+      <label for="profEmail">E-mail dele</label>
+      <input id="profEmail" type="email" autocomplete="off"
+        placeholder="profissional@email.com">
+      <label for="profBarber">Profissional da agenda (opcional)</label>
+      <select id="profBarber">
+        <option value="">Sem vínculo com a agenda</option>
+        ${barbers.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('')}
+      </select>
+      <button type="button" id="createProfessionalInvite">Criar convite</button>
+      <div id="professionalInviteResult"></div>
+      <div class="msg" id="professionalInviteMsg" role="status"></div>
+      <h2 style="margin-top:24px">Escala de trabalho</h2>
+      <label for="shiftProfessional">Profissional</label>
+      <select id="shiftProfessional">
+        ${data.professionals.map(person =>
+          `<option value="${person.id}">${escapeHtml(person.name)}</option>`).join('')}
+      </select>
+      <label for="shiftWeekday">Dia</label>
+      <select id="shiftWeekday">
+        ${WEEKDAYS.map((day, i) =>
+          `<option value="${i}"${i === 1 ? ' selected' : ''}>${day}</option>`).join('')}
+      </select>
+      <div class="toolbar">
+        <div class="field"><label for="shiftOpen">Entra</label>
+          <input id="shiftOpen" type="time"></div>
+        <div class="field"><label for="shiftClose">Sai</label>
+          <input id="shiftClose" type="time"></div>
+      </div>
+      <p class="sub">Deixe os dois vazios para folga nesse dia.</p>
+      <button type="button" id="saveProfessionalShift"
+        ${data.professionals.length ? '' : 'disabled'}>Salvar escala</button>
+      <div class="msg" id="professionalShiftMsg" role="status"></div>
+    </section>
+  </div>`;
+  const showInvite = invite => {
+    const link = professionalInviteUrl(invite.inviteToken, location.origin);
+    $('professionalInviteResult').innerHTML = `
+      <label>Link do convite (vale 7 dias, mande para o profissional)</label>
+      <textarea readonly rows="3" id="professionalInviteLink">${escapeHtml(link)}</textarea>
+      <button type="button" class="ghost" id="copyProfessionalInvite">Copiar link</button>`;
+    $('copyProfessionalInvite').onclick = async () => {
+      const m = $('professionalInviteMsg');
+      try {
+        await navigator.clipboard.writeText(link);
+        m.textContent = 'Link copiado. Mande para o profissional.';
+        m.className = 'msg ok';
+      } catch {
+        $('professionalInviteLink').select();
+        m.textContent = 'Segure no link acima para copiar.';
+        m.className = 'msg err';
+      }
+    };
+  };
+  if (opts.invite) {
+    showInvite(opts.invite);
+    const m = $('professionalInviteMsg');
+    m.textContent = opts.inviteMsg || 'Convite criado.';
+    m.className = 'msg ok';
+  }
+  if (opts.shiftMsg) {
+    const m = $('professionalShiftMsg');
+    m.textContent = opts.shiftMsg;
+    m.className = 'msg ok';
+  }
+  $('createProfessionalInvite').onclick = () =>
+    runOnce($('createProfessionalInvite'), async () => {
+      const m = $('professionalInviteMsg');
+      try {
+        const invite = await ownerCreateProfessionalInvite(shop.id, {
+          name: $('profName').value, email: $('profEmail').value,
+          barberId: $('profBarber').value || null,
+        });
+        await renderProfessionalAccess(area, shop, { invite,
+          inviteMsg: 'Convite criado. O profissional cria a conta '
+            + 'com esse mesmo e-mail e aceita pelo link.' });
+      } catch (err) {
+        m.textContent = friendlyError(err);
+        m.className = 'msg err';
+      }
+    });
+  area.querySelectorAll('[data-prof-status]').forEach(btn => {
+    btn.onclick = () => runOnce(btn, async () => {
+      const [id, status] = btn.dataset.profStatus.split('|');
+      const person = data.professionals.find(x => x.id === id);
+      if (status === 'disabled' && !confirmNamed(
+        `Desativar o acesso de ${person?.name || 'este profissional'}?`)) return;
+      try {
+        await ownerSetProfessionalStatus(shop.id, id, status);
+        render();
+      } catch (err) {
+        const m = $('professionalListMsg');
+        m.textContent = friendlyError(err);
+        m.className = 'msg err';
+      }
+    });
+  });
+  area.querySelectorAll('[data-prof-renew]').forEach(btn => {
+    btn.onclick = () => runOnce(btn, async () => {
+      const person = data.professionals.find(
+        x => x.id === btn.dataset.profRenew);
+      if (!person) return;
+      try {
+        const invite = await ownerCreateProfessionalInvite(shop.id, {
+          name: person.name, email: person.email,
+          barberId: person.barberId,
+        });
+        await renderProfessionalAccess(area, shop, { invite,
+          inviteMsg: 'Novo convite criado. O link antigo parou de valer.' });
+        $('professionalInviteResult')?.scrollIntoView({ block: 'nearest' });
+      } catch (err) {
+        const m = $('professionalListMsg');
+        m.textContent = friendlyError(err);
+        m.className = 'msg err';
+      }
+    });
+  });
+  area.querySelectorAll('[data-prof-cancel]').forEach(btn => {
+    btn.onclick = () => runOnce(btn, async () => {
+      const person = data.professionals.find(
+        x => x.id === btn.dataset.profCancel);
+      if (!confirmNamed(`Cancelar o convite de ${person?.name || 'este profissional'}? O link para de valer na hora.`)) return;
+      try {
+        await ownerCancelProfessionalInvite(shop.id, btn.dataset.profCancel);
+        await renderProfessionalAccess(area, shop);
+      } catch (err) {
+        const m = $('professionalListMsg');
+        m.textContent = friendlyError(err);
+        m.className = 'msg err';
+      }
+    });
+  });
+  const saveShift = $('saveProfessionalShift');
+  if (saveShift) saveShift.onclick = () => runOnce(saveShift, async () => {
+    const m = $('professionalShiftMsg');
+    const open = $('shiftOpen').value;
+    const close = $('shiftClose').value;
+    if (Boolean(open) !== Boolean(close) || (open && open >= close)) {
+      m.textContent = 'Confira a escala: entrada antes da saída, '
+        + 'ou os dois vazios para folga.';
+      m.className = 'msg err';
+      return;
+    }
+    try {
+      await ownerSaveProfessionalShift(shop.id, {
+        professionalId: $('shiftProfessional').value,
+        weekday: Number($('shiftWeekday').value), open, close,
+      });
+      await renderProfessionalAccess(area, shop,
+        { shiftMsg: 'Escala salva.' });
+    } catch (err) {
+      m.textContent = friendlyError(err);
+      m.className = 'msg err';
+    }
+  });
+}
+
 function render() {
   const body = $('tabBody');
   if (currentTab !== 'vitrine') hideFloatingSave();
@@ -2932,95 +3165,91 @@ function render() {
     }
 
     if (currentTab === 'barbers') {
-      renderCrud(body, 'barbers', 'Profissionais',
-        [['name', 'Nome do profissional']],
-        () => 'profissional da empresa');
+      const shop = adminShop(db, token);
+      if (shop.mode === 'catalogo') {
+        body.innerHTML = '<div id="professionalAccessArea"></div>';
+      } else {
+        renderCrud(body, 'barbers', 'Profissionais',
+          [['name', 'Nome do profissional']],
+          () => 'profissional da empresa');
+        body.insertAdjacentHTML('beforeend',
+          '<div id="professionalAccessArea" style="margin-top:20px"></div>');
+      }
+      renderProfessionalAccess($('professionalAccessArea'), shop);
     }
 
     if (currentTab === 'clients') {
-      // Clientes com conta: quem ja agendou/pediu nesta empresa, com
-      // nome, e-mail e telefone. Cadastro manual continua abaixo.
-      const accountAll = adminAccountCustomers(db, token);
-      const account = clientFilter
-        ? accountAll.filter(c => c.name.toLowerCase().includes(clientFilter)
-            || String(c.email || '').toLowerCase().includes(clientFilter)
-            || String(c.phone || '').includes(clientFilter))
-        : accountAll;
-      const fmtDate = iso => iso
-        ? new Date(iso).toLocaleDateString('pt-BR') : '';
-      body.innerHTML = `<section class="card" style="margin-bottom:20px">
-        <div class="section-head"><h2>Clientes com conta</h2>
-          <small>${listCountLabel({
-            shown: account.length, loaded: accountAll.length,
-            hasMore: realMode
-              && pageMeta(db, db.shops[0]?.id, 'accountCustomers').hasMore,
-            noun: 'cliente(s) com conta',
-          })}</small></div>
-        <p class="sub">Quem criou conta ou entrou na sua vitrine, e quem já agendou ou pediu.</p>
-        ${db.accountCustomersError
-          ? `<div class="empty"><strong>Clientes com conta</strong>${escapeHtml(db.accountCustomersError)}</div>`
-          : account.length ? `<div class="item-grid">${account.map(c => `
-            <article class="item-card">
-              <div class="person-row"><span class="avatar">${escapeHtml(initials(c.name))}</span>
-                <span class="who"><strong>${escapeHtml(c.name)}</strong>
-                <small>${escapeHtml(c.email || 'sem e-mail')}</small>
-                <small>${escapeHtml(c.phone || 'sem telefone')}${c.lastInteractionAt
-                  ? ` · última vez em ${fmtDate(c.lastInteractionAt)}` : ''}</small>
-                ${c.cpfMasked ? `<small>CPF ${escapeHtml(c.cpfMasked)}</small>` : ''}
-                </span></div>
-              ${c.cpfMasked && c.customerUserId ? `<button type="button" class="ghost"
-                data-reveal-cpf="${escapeHtml(c.customerUserId)}"
-                data-reveal-shop="${escapeHtml(c.shopId)}"
-                data-reveal-name="${escapeHtml(c.name)}">Ver CPF completo</button>
-              <div class="msg" data-reveal-msg="${escapeHtml(c.customerUserId)}" role="status"></div>` : ''}
-            </article>`).join('')}</div>`
-          : `<div class="empty"><strong>Nenhum cliente com conta ainda</strong>${
-              clientFilter && accountAll.length
-                ? 'Nenhum resultado para essa busca.'
-                : 'Quando um cliente criar conta ou entrar na sua vitrine, ele aparece nesta lista com nome, e-mail e telefone.'}</div>`}
-        ${paginationFooter('accountCustomers')}
-      </section><div id="clientsCrud"></div>`;
-      renderCrud($('clientsCrud'), 'clients', 'Clientes cadastrados pela empresa',
-        [['name', 'Nome'], ['phone', 'Número de telefone']],
-        i => i.phone || '',
-        clientFilter
-          ? c => c.name.toLowerCase().includes(clientFilter)
-              || String(c.phone || '').includes(clientFilter)
-          : null);
-      bindLoadMore(body);
-      // Ver CPF completo: confirmacao explicita na hora (digitar
-      // CONFIRMAR), finalidade avisada; no real a RPC exige dono
-      // logado + duas etapas (AAL2), audita e limita por hora.
-      body.querySelectorAll('[data-reveal-cpf]').forEach(btn => {
-        btn.onclick = () => runOnce(btn, async () => {
-          const msg = body.querySelector(
-            `[data-reveal-msg="${btn.dataset.revealCpf}"]`);
-          const typed = window.prompt(
-            `Ver o CPF completo de ${btn.dataset.revealName}?\n\n`
-            + 'Use só para confirmar a identidade na retirada. '
-            + 'Esta consulta fica registrada com seu usuário, data e hora.\n\n'
-            + 'Digite CONFIRMAR para continuar:');
-          if (String(typed || '').trim().toUpperCase() !== 'CONFIRMAR') {
-            if (msg) { msg.textContent = 'Consulta cancelada.'; msg.className = 'msg'; }
-            return;
+      // Decisao do Lucas (17/12/2026): a aba Clientes fica, mas sem
+      // lista nem cadastro dentro dela. So o botao de baixar o PDF
+      // com nome, e-mail, telefone, endereco e CPF com somente os
+      // 3 ultimos digitos visiveis.
+      body.innerHTML = `<section class="card">
+        <div class="section-head"><h2>Clientes</h2></div>
+        <p class="sub">Baixe o PDF com todos os clientes da empresa:
+          nome, e-mail, telefone, endereço e CPF somente com os
+          3 últimos dígitos visíveis.</p>
+        <button type="button" id="downloadClientsPdf">Baixar PDF dos clientes</button>
+        <div class="msg" id="clientsPdfMsg" role="status"></div>
+      </section>`;
+      const btn = $('downloadClientsPdf');
+      btn.onclick = () => runOnce(btn, async () => {
+        const msg = $('clientsPdfMsg');
+        const shop = adminShop(db, token);
+        btn.disabled = true;
+        btn.textContent = 'Preparando PDF...';
+        msg.textContent = '';
+        msg.className = 'msg';
+        try {
+          let customers;
+          if (realMode) {
+            customers = await fetchAllCustomersForPdf(shop.id);
+          } else {
+            const account = adminAccountCustomers(db, token);
+            const accountIds = new Set(account.map(c => c.customerUserId));
+            const orders = adminOrders(db, token);
+            customers = [
+              ...account.map(c => ({
+                name: c.name, email: c.email, phone: c.phone,
+                cpfMasked: c.cpfMasked,
+                address: orders
+                  .filter(o => o.customerUserId === c.customerUserId
+                    && o.deliveryAddress)
+                  .sort((a, b) => String(b.createdAt || '')
+                    .localeCompare(String(a.createdAt || '')))[0]
+                  ?.deliveryAddress || null,
+              })),
+              ...adminList(db, token, 'clients')
+                .filter(c => !c.customerUserId
+                  || !accountIds.has(c.customerUserId))
+                .map(c => ({ name: c.name, email: c.email || '',
+                  phone: c.phone || '', address: null, cpfMasked: '' })),
+            ].sort((a, b) => String(a.name || '')
+              .localeCompare(String(b.name || ''), 'pt-BR'));
           }
-          try {
-            const res = realMode
-              ? await realRevealCustomerCpf(btn.dataset.revealShop, btn.dataset.revealCpf)
-              : adminRevealCustomerCpf(db, token, btn.dataset.revealCpf, typed);
-            if (!realMode) saveDb(db);
-            if (msg) {
-              msg.textContent = `CPF completo: ${res.cpf}. Confira e não compartilhe.`;
-              msg.className = 'msg ok';
-            }
-          } catch (err) {
-            if (msg) {
-              msg.textContent = realMode ? friendlyError(err)
-                : 'Não foi possível revelar o CPF agora.';
-              msg.className = 'msg err';
-            }
-          }
-        });
+          const bytes = buildClientsPdf({
+            shopName: shop.name, customers, generatedAt: new Date(),
+          });
+          const url = URL.createObjectURL(new Blob([bytes],
+            { type: 'application/pdf' }));
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = clientsPdfFilename(shop.name);
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+          msg.textContent = `PDF baixado com ${customers.length} cliente(s). `
+            + 'Guarde com cuidado: tem dados pessoais dos clientes.';
+          msg.className = 'msg ok';
+        } catch (err) {
+          msg.textContent = realMode
+            ? `Não consegui baixar o PDF: ${friendlyError(err)}`
+            : 'Não consegui baixar o PDF agora.';
+          msg.className = 'msg err';
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Baixar PDF dos clientes';
+        }
       });
     }
 

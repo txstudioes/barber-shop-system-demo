@@ -14,9 +14,13 @@
   X-Robots-Tag: noindex, nofollow
 /empresa
   X-Robots-Tag: noindex, nofollow
+/profissional
+  X-Robots-Tag: noindex, nofollow
 /master.html
   X-Robots-Tag: noindex, nofollow
 /admin.html
+  X-Robots-Tag: noindex, nofollow
+/profissional.html
   X-Robots-Tag: noindex, nofollow
 /js/*
   Cache-Control: public, max-age=31536000, immutable

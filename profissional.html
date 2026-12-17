@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kora - Profissional</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
+<link rel="preconnect" href="https://challenges.cloudflare.com" crossorigin>
+<link rel="preload" as="script" fetchpriority="high" href="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit">
+<link rel="icon" href="assets/brand/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
+<meta name="theme-color" content="#0b0b0f">
+<link rel="stylesheet" href="css/style.css?v=20261217l">
+<script src="js/image-fallback.js?v=20261217l"></script>
+</head>
+<body>
+<div id="loginView" class="login-page">
+  <div class="center-wrap">
+    <div class="card login-card">
+      <img class="kora-logo kora-logo-login" src="assets/brand/logo-kora.webp" width="708" height="264" alt="Kora Agenda" fetchpriority="high">
+      <h1 style="margin-top:14px">Profissional</h1>
+      <p class="sub">Entre com o seu login de profissional, separado do
+        login do dono. O acesso nasce do convite que o dono cria no
+        painel da empresa.</p>
+      <p class="sub hidden" id="inviteNotice">Você abriu um convite.
+        Entre ou crie sua conta com o mesmo e-mail do convite para aceitar.</p>
+      <div class="auth-tabs" role="tablist" aria-label="Entrar ou criar conta">
+        <button type="button" id="tabLogin" class="sel">Já tenho conta</button>
+        <button type="button" id="tabRegister">Criar minha conta</button>
+      </div>
+      <form id="loginForm" novalidate>
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="username" placeholder="seu@email.com">
+        <label for="password">Senha</label>
+        <input id="password" type="password" autocomplete="current-password">
+        <div class="captcha-slot" id="loginCaptcha"></div>
+        <button id="loginBtn" type="submit">Entrar</button>
+        <p class="split-master" style="margin-top:14px">
+          <a href="#" id="forgotLink">Esqueci minha senha</a></p>
+      </form>
+      <form id="registerForm" novalidate hidden>
+        <label for="regName">Seu nome</label>
+        <input id="regName" autocomplete="name">
+        <label for="regEmail">E-mail do convite</label>
+        <input id="regEmail" type="email" autocomplete="username" placeholder="seu@email.com">
+        <label for="regPassword">Crie uma senha (pelo menos 10 caracteres)</label>
+        <input id="regPassword" type="password" autocomplete="new-password">
+        <div class="captcha-slot" id="registerCaptcha"></div>
+        <button id="registerBtn" type="submit">Criar conta e aceitar convite</button>
+      </form>
+      <form id="mfaForm" novalidate hidden>
+        <p class="sub">Sua conta tem verificação em duas etapas. Digite o
+          código de 6 dígitos do aplicativo autenticador.</p>
+        <label for="mfaCode">Código do autenticador</label>
+        <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code"
+          maxlength="6" placeholder="000000">
+        <button id="mfaBtn" type="submit">Confirmar código e entrar</button>
+      </form>
+      <form id="recoveryForm" novalidate hidden>
+        <label for="recoveryEmail">E-mail da conta</label>
+        <input id="recoveryEmail" type="email" autocomplete="username"
+          placeholder="seu@email.com">
+        <div class="captcha-slot" id="recoveryCaptcha"></div>
+        <button id="recoveryBtn" type="submit">
+          Enviar link para criar senha nova</button>
+        <p class="split-master" style="margin-top:14px">
+          <a href="#" id="recoveryBack">Voltar para entrar</a></p>
+      </form>
+      <form id="newPasswordForm" novalidate hidden>
+        <p class="sub">Crie a senha nova da sua conta de profissional.</p>
+        <label for="newPassword">Senha nova (pelo menos 10 caracteres)</label>
+        <input id="newPassword" type="password" autocomplete="new-password">
+        <label for="newPasswordConfirm">Repita a senha nova</label>
+        <input id="newPasswordConfirm" type="password" autocomplete="new-password">
+        <button id="newPasswordBtn" type="submit">Salvar senha nova</button>
+      </form>
+      <div class="msg" id="loginMsg" role="alert"></div>
+    </div>
+    <p class="page-foot">Kora · <a href="./">Entrada</a> · Suporte Kora:
+      <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
+  </div>
+</div>
+
+<div id="panel" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand-row"><img class="kora-logo kora-logo-sidebar" src="assets/brand/logo-kora.webp" width="708" height="264" alt="Kora Agenda"></div>
+    <div class="shop-chip">
+      <span class="avatar" id="shopAvatar">K</span>
+      <span><span class="shop-name" id="shopName">Empresa</span><br>
+      <small id="professionalName">Profissional</small></span>
+    </div>
+    <label for="shopSelect" id="shopSelectLabel" class="hidden">Empresa</label>
+    <select id="shopSelect" class="hidden" aria-label="Empresa"></select>
+    <div class="nav-label">MENU</div>
+    <nav class="side-nav" id="sideNav" aria-label="Áreas do profissional">
+      <button data-tab="today" class="sel" aria-current="page">Hoje</button>
+      <button data-tab="agenda">Agenda</button>
+      <button data-tab="clients">Clientes</button>
+      <button data-tab="products">Produtos</button>
+      <button data-tab="orders">Pedidos</button>
+      <button data-tab="charge">Cobrança</button>
+      <button data-tab="shift">Escala</button>
+    </nav>
+    <div class="sidebar-foot">
+      <button class="logout-btn" id="logoutBtn">Sair</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="titles">
+        <h1 id="areaTitle">Hoje</h1>
+        <small id="areaSub">Seu dia na empresa</small>
+      </div>
+    </header>
+    <main class="content" id="tabBody"></main>
+    <footer class="page-foot">
+      <p>Kora · Suporte Kora:
+        <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
+    </footer>
+  </div>
+</div>
+
+<script>
+window.__koraBootTimer = setTimeout(function () {
+  if (window.__koraBooted) return;
+  var box = document.createElement('div');
+  box.setAttribute('role', 'alert');
+  box.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;'
+    + 'align-items:center;justify-content:center;padding:20px;'
+    + 'background:#0b0b0f;color:#f4f1fa;font-family:system-ui,sans-serif;text-align:center';
+  box.innerHTML = '<div style="max-width:420px"><h1 style="font-size:22px;margin:0 0 10px">'
+    + 'A página não carregou</h1><p style="opacity:.85;line-height:1.5">'
+    + 'Confira a internet e recarregue a página.</p>'
+    + '<button onclick="location.reload()" style="margin:8px;padding:12px 20px;border:0;'
+    + 'border-radius:12px;background:#6D28D9;color:#fff;font-size:16px">Recarregar</button></div>';
+  document.body.appendChild(box);
+}, 15000);
+</script>
+<script type="module">
+import { escapeHtml, formatBRL, formatDeliveryAddress } from './js/core.js?v=20261217l';
+import {
+  loadRealProfessional, realProfessionalLogin, realProfessionalRegister,
+  realProfessionalVerifyMfa, realProfessionalLogout,
+  realAcceptProfessionalInvite, professionalRegisterClient,
+  professionalSetProductStock, professionalBookAppointment,
+  professionalCancelAppointment, professionalConfirmPickup,
+  fetchAllCustomersForPdf, friendlyError,
+} from './js/real.js?v=20261217l';
+import { mountCaptcha } from './js/captcha.js?v=20261217l';
+import { mountPaymentPanel } from './js/payment.js?v=20261217l';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217l';
+import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261217l';
+import {
+  PROFESSIONAL_SESSION_KEY, requestPasswordReset,
+  resolveRecoverySession, completePasswordRecovery,
+} from './js/supabase.js?v=20261217l';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261217l';
+import { applyCleanUrl } from './js/routes.js?v=20261217l';
+import { mountGlassNav } from './js/glass-nav.js?v=20261217l';
+
+applyCleanUrl('profissional');
+const $ = id => document.getElementById(id);
+let inviteToken = new URLSearchParams(location.search).get('convite') || '';
+try {
+  if (inviteToken) {
+    sessionStorage.setItem('kora-professional-invite', inviteToken);
+    history.replaceState(null, '', location.pathname);
+  } else {
+    inviteToken = sessionStorage.getItem('kora-professional-invite') || '';
+  }
+} catch { /* sem armazenamento, o token da URL ainda vale */ }
+if (inviteToken) $('inviteNotice').classList.remove('hidden');
+const busy = new WeakSet();
+async function runOnce(btn, fn) {
+  if (!btn || busy.has(btn) || btn.disabled) return;
+  busy.add(btn); btn.disabled = true;
+  try { return await fn(); }
+  finally { busy.delete(btn); if (btn.isConnected) btn.disabled = false; }
+}
+const loginCaptcha = mountCaptcha($('loginCaptcha'),
+  { action: 'professional_login' });
+let registerCaptcha = null;
+let recoveryCaptcha = null;
+let pendingMfaFactor = '';
+let state = null;
+let currentTab = 'today';
+let selectedShopId = '';
+let chargeTarget = '';
+const AREAS = {
+  today: ['Hoje', 'Seu dia na empresa'],
+  agenda: ['Agenda', 'Agendar, ver e desmarcar horários'],
+  clients: ['Clientes', 'Cadastrar cliente e baixar a lista em PDF'],
+  products: ['Produtos', 'Quantidade em estoque'],
+  orders: ['Pedidos', 'Pedidos e confirmação de retirada'],
+  charge: ['Cobrança', 'Cobrar pedido ou agendamento pelo valor registrado'],
+  shift: ['Escala', 'Seus dias e horários de trabalho'],
+};
+const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta',
+  'Sexta', 'Sábado'];
+const todayISO = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    + `-${String(d.getDate()).padStart(2, '0')}`;
+};
+const dateLabel = iso => String(iso || '').split('-').reverse().join('/');
+const loginMsg = (text, ok = false) => {
+  const m = $('loginMsg');
+  m.textContent = text;
+  m.className = `msg ${ok ? 'ok' : 'err'}`;
+};
+function showAuth(which) {
+  $('loginForm').hidden = which !== 'login';
+  $('registerForm').hidden = which !== 'register';
+  $('recoveryForm').hidden = which !== 'recovery';
+  $('tabLogin').classList.toggle('sel', which === 'login');
+  $('tabRegister').classList.toggle('sel', which === 'register');
+}
+$('tabLogin').onclick = () => showAuth('login');
+$('tabRegister').onclick = () => {
+  showAuth('register');
+  registerCaptcha ??= mountCaptcha($('registerCaptcha'),
+    { action: 'professional_signup' });
+};
+$('forgotLink').onclick = event => {
+  event.preventDefault();
+  showAuth('recovery');
+  recoveryCaptcha ??= mountCaptcha($('recoveryCaptcha'),
+    { action: 'password_recovery' });
+};
+$('recoveryBack').onclick = event => {
+  event.preventDefault();
+  showAuth('login');
+};
+
+async function acceptInviteIfNeeded() {
+  if (!inviteToken) return null;
+  const accepted = await realAcceptProfessionalInvite(inviteToken);
+  inviteToken = '';
+  try { sessionStorage.removeItem('kora-professional-invite'); } catch {}
+  history.replaceState(null, '', location.pathname);
+  return accepted;
+}
+async function openPanel() {
+  let loaded = await loadRealProfessional(selectedShopId);
+  if (loaded?.needsMfa) {
+    pendingMfaFactor = loaded.mfaFactorId;
+    $('mfaForm').hidden = false;
+    $('loginForm').hidden = true;
+    $('registerForm').hidden = true;
+    $('mfaCode').focus();
+    return false;
+  }
+  if (inviteToken) {
+    try {
+      const accepted = await acceptInviteIfNeeded();
+      if (accepted?.shop_id) selectedShopId = accepted.shop_id;
+      loaded = await loadRealProfessional(selectedShopId);
+    } catch (err) {
+      if (!loaded?.context) throw err;
+      inviteToken = '';
+      try { sessionStorage.removeItem('kora-professional-invite'); } catch {}
+    }
+  }
+  if (!loaded?.context) {
+    loginMsg('Sua conta ainda não tem acesso de profissional ativo. '
+      + 'Peça o link do convite para o dono da empresa e abra ele '
+      + 'entrado com o mesmo e-mail do convite.');
+    return false;
+  }
+  state = loaded;
+  selectedShopId = loaded.context.shop.id;
+  const agendaBtn = document.querySelector('#sideNav [data-tab="agenda"]');
+  if (agendaBtn) agendaBtn.hidden = loaded.context.shop.mode === 'catalogo';
+  if (loaded.context.shop.mode === 'catalogo' && currentTab === 'agenda') {
+    currentTab = 'today';
+  }
+  $('loginView').classList.add('hidden');
+  $('panel').classList.remove('hidden');
+  $('shopName').textContent = loaded.context.shop.name;
+  $('shopAvatar').textContent =
+    (loaded.context.shop.name || 'K').trim().charAt(0).toUpperCase();
+  $('professionalName').textContent = loaded.context.professionalName;
+  const select = $('shopSelect');
+  select.innerHTML = loaded.contexts.map(c =>
+    `<option value="${c.shop.id}"${c.shop.id === selectedShopId
+      ? ' selected' : ''}>${escapeHtml(c.shop.name)}</option>`).join('');
+  const many = loaded.contexts.length > 1;
+  select.classList.toggle('hidden', !many);
+  $('shopSelectLabel').classList.toggle('hidden', !many);
+  render();
+  return true;
+}
+async function reload() {
+  const loaded = await loadRealProfessional(selectedShopId);
+  if (loaded?.context) {
+    state = loaded;
+    selectedShopId = loaded.context.shop.id;
+    render();
+    return;
+  }
+  state = null;
+  $('panel').classList.add('hidden');
+  $('loginView').classList.remove('hidden');
+  loginMsg('Seu acesso de profissional foi desativado ou a empresa '
+    + 'foi pausada. Fale com o dono da empresa.');
+}
+$('shopSelect').onchange = async () => {
+  selectedShopId = $('shopSelect').value;
+  await openPanel();
+};
+$('loginForm').onsubmit = event => {
+  event.preventDefault();
+  runOnce($('loginBtn'), async () => {
+    try {
+      const { needsMfa, mfaFactorId } = await realProfessionalLogin(
+        $('email').value, $('password').value,
+        await loginCaptcha.getToken());
+      if (needsMfa) {
+        pendingMfaFactor = mfaFactorId;
+        $('mfaForm').hidden = false;
+        $('loginForm').hidden = true;
+        $('mfaCode').focus();
+        return;
+      }
+      await openPanel();
+    } catch (err) {
+      loginMsg(friendlyError(err));
+    } finally { loginCaptcha.reset(); }
+  });
+};
+$('registerForm').onsubmit = event => {
+  event.preventDefault();
+  runOnce($('registerBtn'), async () => {
+    try {
+      const { session, needsEmailConfirm } =
+        await realProfessionalRegister({
+          name: $('regName').value, email: $('regEmail').value,
+          password: $('regPassword').value,
+          captchaToken: await registerCaptcha.getToken(),
+          emailRedirectTo: `${location.origin}/profissional`
+            + (inviteToken
+              ? `?convite=${encodeURIComponent(inviteToken)}` : ''),
+        });
+      if (needsEmailConfirm || !session) {
+        showAuth('login');
+        $('email').value = $('regEmail').value;
+        loginMsg('Conta criada. Confirme seu e-mail pelo link que '
+          + 'enviamos: ele volta para esta página e aceita o convite. '
+          + 'Se fechar a aba, abra o link do convite de novo.', true);
+        return;
+      }
+      await openPanel();
+    } catch (err) {
+      loginMsg(friendlyError(err));
+    } finally { registerCaptcha?.reset(); }
+  });
+};
+$('mfaForm').onsubmit = event => {
+  event.preventDefault();
+  runOnce($('mfaBtn'), async () => {
+    try {
+      await realProfessionalVerifyMfa(pendingMfaFactor, $('mfaCode').value);
+      $('mfaForm').hidden = true;
+      await openPanel();
+    } catch (err) {
+      loginMsg(friendlyError(err));
+    }
+  });
+};
+$('recoveryForm').onsubmit = event => {
+  event.preventDefault();
+  runOnce($('recoveryBtn'), async () => {
+    try {
+      await requestPasswordReset($('recoveryEmail').value,
+        await recoveryCaptcha.getToken(),
+        `${location.origin}/profissional`);
+      loginMsg('Se esse e-mail tiver conta, o link para criar senha '
+        + 'nova chega em alguns minutos. Depois volte para esta página '
+        + 'e entre com a senha nova.', true);
+    } catch (err) {
+      loginMsg(friendlyError(err));
+    } finally { recoveryCaptcha?.reset(); }
+  });
+};
+$('logoutBtn').onclick = async () => {
+  await realProfessionalLogout();
+  location.reload();
+};
+document.querySelectorAll('#sideNav button').forEach(btn => {
+  btn.onclick = () => {
+    currentTab = btn.dataset.tab;
+    document.querySelectorAll('#sideNav button').forEach(x => {
+      x.classList.toggle('sel', x === btn);
+      if (x === btn) x.setAttribute('aria-current', 'page');
+      else x.removeAttribute('aria-current');
+    });
+    render();
+  };
+});
+mountGlassNav($('sideNav'));
+
+const db = () => state.db;
+const shop = () => state.context.shop;
+const nameOf = (collection, id) =>
+  db()[collection].find(x => x.id === id)?.name || '';
+const clientOf = appt => db().clients.find(c => c.id === appt.clientId);
+function appointmentRow(a) {
+  const client = clientOf(a);
+  return `<div class="row"><div>
+    <strong>${escapeHtml(a.time || '')} · ${escapeHtml(client?.name || a.clientName || 'Cliente')}</strong><br>
+    <small>${escapeHtml(dateLabel(a.date))} ·
+      ${escapeHtml(nameOf('services', a.serviceId))} ·
+      ${escapeHtml(nameOf('barbers', a.barberId))} ·
+      ${escapeHtml(a.status)}
+      ${a.finalTotalCents != null
+        ? ` · ${escapeHtml(formatBRL(a.finalTotalCents))}` : ' · Consultar valor'}
+    </small></div>
+    <span class="actions">
+      ${a.paymentStatus !== 'pago' && a.finalTotalCents > 0
+          && ['confirmado', 'concluido'].includes(a.status)
+        ? `<button type="button" class="ghost" data-charge="appointment:${a.id}">Cobrar</button>` : ''}
+      ${a.status === 'confirmado'
+        ? `<button type="button" class="danger" data-cancel="${a.id}">Desmarcar</button>`
+        : ''}
+    </span></div>`;
+}
+function orderRow(o) {
+  const items = (o.items || []).map(i =>
+    `${i.qty}x ${i.name}${i.size ? ` (${i.size})` : ''}`).join(', ');
+  return `<div class="row"><div>
+    <strong>${escapeHtml(o.customerName || 'Cliente')} ·
+      ${escapeHtml(formatBRL(o.totalCents || 0))}</strong><br>
+    <small>${escapeHtml(items)}<br>
+      ${escapeHtml(o.createdAt ? dateLabel(String(o.createdAt).slice(0, 10)) : '')}
+      ${o.customerPhone ? ` · ${escapeHtml(o.customerPhone)}` : ''}<br>
+      ${escapeHtml(o.status)} · ${escapeHtml(o.paymentStatus || 'pendente')}
+      ${o.fulfillmentType ? ` · ${escapeHtml(o.fulfillmentType)}` : ''}
+      ${o.deliveryAddress
+        ? `<br>${escapeHtml(formatDeliveryAddress(o.deliveryAddress))}` : ''}
+    </small></div>
+    <span class="actions">
+      ${o.paymentStatus !== 'pago'
+        ? `<button type="button" class="ghost" data-charge="order:${o.id}">Cobrar</button>` : ''}
+      ${o.fulfillmentType === 'retirada' && o.status !== 'entregue'
+        ? `<button type="button" data-pickup="${o.id}">Confirmar retirada</button>`
+        : ''}
+    </span></div>`;
+}
+function bindActions(body) {
+  body.querySelectorAll('[data-cancel]').forEach(btn => {
+    btn.onclick = () => runOnce(btn, async () => {
+      if (!window.confirm('Desmarcar este horário?')) return;
+      try {
+        await professionalCancelAppointment(shop().id, btn.dataset.cancel);
+        await reload();
+      } catch (err) { window.alert(friendlyError(err)); }
+    });
+  });
+  body.querySelectorAll('[data-pickup]').forEach(btn => {
+    btn.onclick = () => runOnce(btn, async () => {
+      const order = db().orders.find(o => o.id === btn.dataset.pickup);
+      const warn = order && order.paymentStatus !== 'pago'
+        ? ` ATENÇÃO: este pedido ainda está ${order.paymentStatus || 'pendente'}`
+          + ` (${formatBRL(order.totalCents || 0)}). Confira o pagamento`
+          + ' e quem está retirando'
+          + (order.customerPhone ? ` (${order.customerPhone})` : '') + '.'
+        : '';
+      if (!window.confirm('Confirmar que o cliente retirou o pedido?' + warn)) return;
+      try {
+        await professionalConfirmPickup(shop().id, btn.dataset.pickup);
+        await reload();
+      } catch (err) { window.alert(friendlyError(err)); }
+    });
+  });
+  body.querySelectorAll('[data-charge]').forEach(btn => {
+    btn.onclick = () => {
+      chargeTarget = btn.dataset.charge;
+      document.querySelector('#sideNav [data-tab="charge"]').click();
+    };
+  });
+}
+
+function renderToday(body) {
+  const today = todayISO();
+  const appts = db().appointments
+    .filter(a => a.date === today && a.status !== 'cancelado')
+    .sort((a, b) => String(a.time).localeCompare(String(b.time)));
+  const pickups = db().orders.filter(o =>
+    o.fulfillmentType === 'retirada' && o.status !== 'entregue');
+  body.innerHTML = `<section class="card">
+      <div class="section-head"><h2>Hoje · ${escapeHtml(dateLabel(today))}</h2>
+      <small>${appts.length} horário(s) · ${pickups.length} retirada(s)</small></div>
+      ${appts.length ? appts.map(appointmentRow).join('')
+        : '<div class="empty"><strong>Nenhum horário hoje</strong>Quando agendarem, aparece aqui.</div>'}
+    </section>
+    <section class="card">
+      <div class="section-head"><h2>Retiradas esperando</h2></div>
+      ${pickups.length ? pickups.map(orderRow).join('')
+        : '<div class="empty"><strong>Nenhuma retirada esperando</strong>Pedidos para retirar aparecem aqui.</div>'}
+    </section>`;
+  bindActions(body);
+}
+
+function renderAgenda(body) {
+  const upcoming = db().appointments
+    .filter(a => a.date >= todayISO() && a.status !== 'cancelado')
+    .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`));
+  body.innerHTML = `<div class="crud-grid">
+    <section class="card">
+      <div class="section-head"><h2>Agenda</h2>
+        <small>${upcoming.length} horário(s)</small></div>
+      ${upcoming.length ? upcoming.map(appointmentRow).join('')
+        : '<div class="empty"><strong>Nenhum horário marcado</strong>Agende ao lado.</div>'}
+    </section>
+    <section class="card form-card">
+      <h2>Agendar horário</h2>
+      <label for="bookClient">Cliente</label>
+      <select id="bookClient">${db().clients.map(c =>
+        `<option value="${c.id}">${escapeHtml(c.name)}${c.phone
+          ? ` · ${escapeHtml(c.phone)}` : ''}</option>`).join('')}</select>
+      <label for="bookBarber">Profissional</label>
+      <select id="bookBarber">${db().barbers.filter(b => b.active !== false)
+        .map(b => `<option value="${b.id}"${b.id === state.context.barberId
+          ? ' selected' : ''}>${escapeHtml(b.name)}</option>`).join('')}</select>
+      <label for="bookService">Serviço</label>
+      <select id="bookService">${db().services.filter(s => s.active !== false)
+        .map(s => `<option value="${s.id}">${escapeHtml(s.name)} ·
+          ${escapeHtml(s.priceLabel || 'Consultar valor')}</option>`).join('')}</select>
+      <label for="bookDate">Dia</label>
+      <input id="bookDate" type="date" value="${todayISO()}">
+      <label for="bookTime">Hora</label>
+      <input id="bookTime" type="time" step="1800">
+      <label for="bookProduct">Produto junto (opcional)</label>
+      <select id="bookProduct"><option value="">Nenhum</option>
+        ${db().products.filter(p => p.available !== false).map(p =>
+          `<option value="${p.id}">${escapeHtml(p.name)} ·
+            ${escapeHtml(formatBRL(p.priceCents))}</option>`).join('')}</select>
+      <label for="bookProductSize">Tamanho do produto</label>
+      <select id="bookProductSize"><option value="">Sem tamanho</option></select>
+      <label for="bookProductQty">Quantidade do produto</label>
+      <input id="bookProductQty" type="number" min="1" max="10" value="1">
+      <button type="button" id="bookBtn">Agendar</button>
+      <div class="msg" id="bookMsg" role="status"></div>
+    </section>
+  </div>`;
+  bindActions(body);
+  const syncSizes = () => {
+    const product = db().products.find(p => p.id === $('bookProduct').value);
+    const sizes = Array.isArray(product?.sizes) ? product.sizes : [];
+    $('bookProductSize').innerHTML = sizes.length
+      ? sizes.map(size => `<option value="${escapeHtml(size)}">${escapeHtml(size)}</option>`).join('')
+      : '<option value="">Sem tamanho</option>';
+  };
+  $('bookProduct').onchange = syncSizes;
+  syncSizes();
+  $('bookBtn').onclick = () => runOnce($('bookBtn'), async () => {
+    const m = $('bookMsg');
+    try {
+      if (!$('bookClient').value || !$('bookBarber').value
+          || !$('bookService').value || !$('bookDate').value
+          || !$('bookTime').value) {
+        throw new Error('Escolha cliente, profissional, serviço, dia e hora.');
+      }
+      const productId = $('bookProduct').value;
+      await professionalBookAppointment(shop().id, {
+        clientId: $('bookClient').value,
+        barberId: $('bookBarber').value,
+        serviceId: $('bookService').value,
+        date: $('bookDate').value,
+        time: $('bookTime').value,
+        products: productId
+          ? [{ productId, size: $('bookProductSize').value,
+               qty: Number($('bookProductQty').value) || 1 }]
+          : [],
+      });
+      await reload();
+    } catch (err) {
+      m.textContent = friendlyError(err);
+      m.className = 'msg err';
+    }
+  });
+}
+
+function renderClients(body) {
+  body.innerHTML = `<div class="crud-grid">
+    <section class="card">
+      <div class="section-head"><h2>Clientes</h2>
+        <small>${db().clients.length} cadastrado(s) mostrado(s)</small></div>
+      <p class="sub">Baixe a lista completa em PDF, com nome, e-mail,
+        telefone, endereço e CPF somente com os 3 últimos dígitos.</p>
+      <button type="button" id="downloadClientsPdf">Baixar PDF dos clientes</button>
+      <div class="msg" id="clientsPdfMsg" role="status"></div>
+      ${db().clients.length ? db().clients.map(c => `<div class="row"><div>
+        <strong>${escapeHtml(c.name)}</strong><br>
+        <small>${escapeHtml([c.email, c.phone].filter(Boolean).join(' · ')
+          || 'Sem contato cadastrado')}</small></div></div>`).join('')
+        : '<div class="empty"><strong>Nenhum cliente ainda</strong>Cadastre ao lado.</div>'}
+    </section>
+    <section class="card form-card">
+      <h2>Cadastrar cliente</h2>
+      <label for="clientName">Nome</label>
+      <input id="clientName" autocomplete="off">
+      <label for="clientEmail">E-mail (opcional)</label>
+      <input id="clientEmail" type="email" autocomplete="off">
+      <label for="clientPhone">Telefone/WhatsApp (opcional)</label>
+      <input id="clientPhone" type="tel" autocomplete="off">
+      <label for="clientCpf">CPF (opcional)</label>
+      <input id="clientCpf" inputmode="numeric" autocomplete="off"
+        placeholder="Só os números">
+      <p class="sub">O CPF completo não fica guardado: a Kora guarda
+        somente os 3 últimos dígitos.</p>
+      <h3>Endereço (opcional)</h3>
+      <label for="clientCep">CEP</label>
+      <input id="clientCep" inputmode="numeric" autocomplete="off">
+      <label for="clientStreet">Rua</label>
+      <input id="clientStreet" autocomplete="off">
+      <label for="clientNumber">Número</label>
+      <input id="clientNumber" autocomplete="off">
+      <label for="clientNeighborhood">Bairro</label>
+      <input id="clientNeighborhood" autocomplete="off">
+      <label for="clientCity">Cidade</label>
+      <input id="clientCity" autocomplete="off">
+      <label for="clientUf">UF</label>
+      <input id="clientUf" maxlength="2" autocomplete="off">
+      <label for="clientComplement">Complemento (opcional)</label>
+      <input id="clientComplement" autocomplete="off">
+      <label for="clientReference">Ponto de referência (opcional)</label>
+      <input id="clientReference" autocomplete="off">
+      <button type="button" id="saveClient">Cadastrar cliente</button>
+      <div class="msg" id="clientMsg" role="status"></div>
+    </section>
+  </div>`;
+  $('clientCep').onblur = async () => {
+    const cep = $('clientCep').value.replace(/\D/g, '');
+    if (cep.length !== 8) return;
+    try {
+      const res = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
+      const data = await res.json();
+      if (data?.erro) return;
+      if (!$('clientStreet').value) $('clientStreet').value = data.logradouro || '';
+      if (!$('clientNeighborhood').value) {
+        $('clientNeighborhood').value = data.bairro || '';
+      }
+      if (!$('clientCity').value) $('clientCity').value = data.localidade || '';
+      if (!$('clientUf').value) $('clientUf').value = data.uf || '';
+    } catch { /* endereco manual continua valendo */ }
+  };
+  $('saveClient').onclick = () => runOnce($('saveClient'), async () => {
+    const m = $('clientMsg');
+    try {
+      await professionalRegisterClient(shop().id, {
+        name: $('clientName').value,
+        email: $('clientEmail').value,
+        phone: $('clientPhone').value,
+        cpf: $('clientCpf').value,
+        address: {
+          cep: $('clientCep').value, street: $('clientStreet').value,
+          number: $('clientNumber').value,
+          neighborhood: $('clientNeighborhood').value,
+          city: $('clientCity').value, uf: $('clientUf').value,
+          complement: $('clientComplement').value,
+          reference: $('clientReference').value,
+        },
+      });
+      await reload();
+    } catch (err) {
+      m.textContent = friendlyError(err);
+      m.className = 'msg err';
+    }
+  });
+  const pdfBtn = $('downloadClientsPdf');
+  pdfBtn.onclick = () => runOnce(pdfBtn, async () => {
+    const m = $('clientsPdfMsg');
+    pdfBtn.textContent = 'Preparando PDF...';
+    try {
+      const customers = await fetchAllCustomersForPdf(shop().id,
+        { sessionKey: PROFESSIONAL_SESSION_KEY });
+      const bytes = buildClientsPdf({
+        shopName: shop().name, customers, generatedAt: new Date(),
+      });
+      const url = URL.createObjectURL(new Blob([bytes],
+        { type: 'application/pdf' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = clientsPdfFilename(shop().name);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      m.textContent = `PDF baixado com ${customers.length} cliente(s). `
+        + 'Guarde com cuidado: tem dados pessoais dos clientes.';
+      m.className = 'msg ok';
+    } catch (err) {
+      m.textContent = `Não consegui baixar o PDF: ${friendlyError(err)}`;
+      m.className = 'msg err';
+    } finally {
+      pdfBtn.textContent = 'Baixar PDF dos clientes';
+    }
+  });
+}
+
+function renderProducts(body) {
+  body.innerHTML = `<section class="card">
+    <div class="section-head"><h2>Produtos</h2>
+      <small>Quantidade em estoque</small></div>
+    <p class="sub">Controle manual de quantidade: pedido e agendamento
+      não baixam a quantidade sozinhos. Zero marca esgotado. Deixe vazio
+      para não controlar; limpar a quantidade de produto esgotado volta
+      a deixar disponível.</p>
+    ${db().products.length ? db().products.map(p => `<div class="row"><div>
+      <strong>${escapeHtml(p.name)}</strong><br>
+      <small>${escapeHtml(formatBRL(p.priceCents))} ·
+        ${p.available === false ? 'Esgotado' : 'Disponível'}</small></div>
+      <span class="actions">
+        <input type="number" min="0" step="1" inputmode="numeric"
+          aria-label="Quantidade de ${escapeHtml(p.name)}"
+          id="stock-${p.id}"
+          value="${Number.isInteger(p.stockQty) ? p.stockQty : ''}"
+          placeholder="Qtd.">
+        <button type="button" class="ghost" data-stock="${p.id}">Salvar</button>
+      </span></div>`).join('')
+      : '<div class="empty"><strong>Nenhum produto</strong>Produto cadastrado pelo dono aparece aqui.</div>'}
+    <div class="msg" id="stockMsg" role="status"></div>
+  </section>`;
+  body.querySelectorAll('[data-stock]').forEach(btn => {
+    btn.onclick = () => runOnce(btn, async () => {
+      const m = $('stockMsg');
+      const raw = $(`stock-${btn.dataset.stock}`).value.trim();
+      const qty = raw === '' ? null : Number(raw);
+      if (qty !== null && (!Number.isInteger(qty) || qty < 0)) {
+        m.textContent = 'Quantidade inválida: use um número inteiro '
+          + 'a partir de zero, ou deixe vazio.';
+        m.className = 'msg err';
+        return;
+      }
+      try {
+        const rows = await professionalSetProductStock(
+          shop().id, btn.dataset.stock, qty);
+        const saved = Array.isArray(rows) ? rows[0] : rows;
+        const product = db().products.find(p => p.id === btn.dataset.stock);
+        if (product && saved) {
+          product.stockQty = saved.stock_qty;
+          product.available = saved.available;
+        }
+        m.textContent = 'Quantidade salva.';
+        m.className = 'msg ok';
+      } catch (err) {
+        m.textContent = friendlyError(err);
+        m.className = 'msg err';
+      }
+    });
+  });
+}
+
+function renderOrders(body) {
+  body.innerHTML = `<section class="card">
+    <div class="section-head"><h2>Pedidos</h2>
+      <small>${db().orders.length} mostrado(s)</small></div>
+    ${db().orders.length ? db().orders.map(orderRow).join('')
+      : '<div class="empty"><strong>Nenhum pedido ainda</strong>Pedido da vitrine aparece aqui.</div>'}
+  </section>`;
+  bindActions(body);
+}
+
+function chargeOptions() {
+  const options = [];
+  for (const o of db().orders) {
+    if (o.totalCents > 0 && o.paymentStatus !== 'pago') {
+      options.push({
+        value: `order:${o.id}`, kind: 'order', id: o.id,
+        label: `Pedido · ${o.customerName || 'Cliente'} · ${formatBRL(o.totalCents)}`,
+        amountCents: o.totalCents, customerAccountId: o.customerAccountId,
+        payerName: o.customerName || '', payerPhone: o.customerPhone || '',
+        payerEmail: db().clients.find(c =>
+          c.customerAccountId && c.customerAccountId === o.customerAccountId)
+          ?.email || '',
+      });
+    }
+  }
+  for (const a of db().appointments) {
+    if (['confirmado', 'concluido'].includes(a.status)
+        && a.finalTotalCents > 0
+        && a.paymentStatus !== 'pago') {
+      const client = clientOf(a);
+      options.push({
+        value: `appointment:${a.id}`, kind: 'appointment', id: a.id,
+        label: `Horário ${dateLabel(a.date)} ${a.time || ''} · `
+          + `${client?.name || 'Cliente'} · ${formatBRL(a.finalTotalCents)}`,
+        amountCents: a.finalTotalCents,
+        customerAccountId: a.customerAccountId,
+        payerName: client?.name || '', payerPhone: client?.phone || '',
+        payerEmail: client?.email || '',
+      });
+    }
+  }
+  return options;
+}
+function renderCharge(body) {
+  const options = chargeOptions();
+  let missingTarget = false;
+  if (chargeTarget && !options.some(o => o.value === chargeTarget)) {
+    missingTarget = true;
+    chargeTarget = '';
+  }
+  if (!chargeTarget && !missingTarget) {
+    chargeTarget = options[0]?.value || '';
+  }
+  const target = options.find(o => o.value === chargeTarget);
+  body.innerHTML = `<section class="card">
+    <div class="section-head"><h2>Cobrança</h2></div>
+    <label for="chargeSelect">O que cobrar</label>
+    <select id="chargeSelect">
+      ${options.length ? options.map(o =>
+        `<option value="${o.value}"${o.value === chargeTarget
+          ? ' selected' : ''}>${escapeHtml(o.label)}</option>`).join('')
+        : '<option value="">Nada para cobrar agora</option>'}
+    </select>
+    <div id="chargeArea"></div>
+  </section>`;
+  $('chargeSelect').onchange = () => {
+    chargeTarget = $('chargeSelect').value;
+    renderCharge(body);
+  };
+  const area = $('chargeArea');
+  if (missingTarget) {
+    area.innerHTML = '<div class="empty"><strong>Esse item não está '
+      + 'mais para cobrar</strong>Ele pode já ter sido pago. Escolha '
+      + 'outro item na lista acima, conferindo nome e valor.</div>';
+    return;
+  }
+  if (!target) {
+    area.innerHTML = '<div class="empty"><strong>Nada para cobrar</strong>'
+      + 'Pedido ou horário com valor fechado aparece aqui.</div>';
+    return;
+  }
+  let html = `<p class="sub">Valor registrado: <strong>`
+    + `${escapeHtml(formatBRL(target.amountCents))}</strong></p>`;
+  if (shop().pixEnabled && shop().pixKey) {
+    try {
+      const payload = buildPixPayload({
+        key: shop().pixKey, keyType: shop().pixKeyType,
+        receiverName: shop().pixReceiverName,
+        city: shop().pixReceiverCity,
+        amountCents: target.amountCents,
+        txid: target.id.replace(/-/g, '').slice(0, 25),
+      });
+      html += `<section class="pix-direct" aria-label="Pix direto da loja">
+        <h3>Pix direto da loja</h3>
+        <p class="sub">O cliente paga direto para
+          <strong>${escapeHtml(shop().pixReceiverName)}</strong>.
+          Confira o nome de quem recebe no banco antes de confirmar.</p>
+        <div class="pix-qr">${qrSvg(payload,
+          { title: 'QR Code Pix da loja' })}</div>
+        <label>Pix copia e cola</label>
+        <textarea readonly rows="3" id="pixPayload">${escapeHtml(payload)}</textarea>
+        <button type="button" class="ghost" id="copyPix">Copiar código Pix</button>
+      </section>`;
+    } catch {
+      html += '<p class="sub">Não foi possível gerar o Pix da loja '
+        + 'agora. Confira a chave Pix com o dono.</p>';
+    }
+  }
+  html += '<p class="sub">Use um caminho só por cobrança: Pix direto '
+    + 'ou pagamento pelo site, nunca os dois para o mesmo item.</p>'
+    + '<div id="asaasChargeArea"></div>';
+  if (!shop().pixEnabled && !shop().paymentEnabled) {
+    html += '<p class="sub">A loja ainda não ligou Pix direto nem '
+      + 'pagamento pelo site. Peça para o dono configurar no painel '
+      + 'da empresa.</p>';
+  } else if (shop().paymentEnabled && !target.customerAccountId) {
+    html += '<p class="sub">Pagamento pelo site precisa de cliente '
+      + 'com conta. Para este, use o Pix direto da loja.</p>';
+  }
+  area.innerHTML = html;
+  $('copyPix')?.addEventListener('click', async () => {
+    const field = $('pixPayload');
+    field.select();
+    try { await navigator.clipboard.writeText(field.value); }
+    catch { document.execCommand?.('copy'); }
+    $('copyPix').textContent = 'Copiado ✓';
+  });
+  if (shop().paymentEnabled && target.customerAccountId) {
+    mountPaymentPanel($('asaasChargeArea'), {
+      sessionKey: PROFESSIONAL_SESSION_KEY,
+      kind: target.kind,
+      orderId: target.kind === 'order' ? target.id : '',
+      appointmentId: target.kind === 'appointment' ? target.id : '',
+      amountCents: target.amountCents,
+      title: 'Cobrar pelo site',
+      payerName: target.payerName,
+      payerPhone: target.payerPhone,
+      payerEmail: target.payerEmail,
+    });
+  }
+}
+
+function renderShift(body) {
+  const shifts = state.db.professionalShifts || [];
+  body.innerHTML = `<section class="card">
+    <div class="section-head"><h2>Minha escala</h2>
+      <small>${escapeHtml(state.context.professionalName)}</small></div>
+    ${WEEKDAYS.map((day, i) => {
+      const shift = shifts.find(x => x.weekday === i);
+      return `<div class="row"><div><strong>${day}</strong></div>
+        <span>${shift?.active && shift.open && shift.close
+          ? `${escapeHtml(shift.open)}–${escapeHtml(shift.close)}`
+          : 'Folga'}</span></div>`;
+    }).join('')}
+    <p class="sub">Escala montada pelo dono no painel da empresa.
+      Funcionamento da loja: ${db().hours
+        .filter(h => h.open)
+        .sort((a, b) => a.weekday - b.weekday)
+        .map(h => `${WEEKDAYS[h.weekday]} ${h.open}–${h.close}`)
+        .join(' · ') || 'não informado'}.</p>
+  </section>
+  <section class="card" id="professionalMfa"></section>`;
+}
+
+function afterShiftRender() {
+  const el = $('professionalMfa');
+  if (el) mountMfaSettings(el, { realMode: true });
+}
+function render() {
+  if (!state?.context) return;
+  const [title, sub] = AREAS[currentTab] || AREAS.today;
+  $('areaTitle').textContent = title;
+  $('areaSub').textContent = sub;
+  const body = $('tabBody');
+  if (currentTab === 'today') renderToday(body);
+  if (currentTab === 'agenda') renderAgenda(body);
+  if (currentTab === 'clients') renderClients(body);
+  if (currentTab === 'products') renderProducts(body);
+  if (currentTab === 'orders') renderOrders(body);
+  if (currentTab === 'charge') renderCharge(body);
+  if (currentTab === 'shift') { renderShift(body); afterShiftRender(); }
+}
+
+let recoverySession = null;
+try {
+  recoverySession = await resolveRecoverySession(
+    location.search, location.hash);
+} catch (err) {
+  loginMsg(friendlyError(err));
+}
+if (recoverySession) {
+  history.replaceState(null, '', location.pathname);
+  $('loginForm').hidden = true;
+  $('registerForm').hidden = true;
+  $('recoveryForm').hidden = true;
+  $('newPasswordForm').hidden = false;
+  $('newPassword').focus();
+  $('newPasswordForm').onsubmit = event => {
+    event.preventDefault();
+    runOnce($('newPasswordBtn'), async () => {
+      try {
+        await completePasswordRecovery(recoverySession,
+          $('newPassword').value, $('newPasswordConfirm').value);
+        $('newPasswordForm').hidden = true;
+        showAuth('login');
+        loginMsg('Senha nova salva. Entre com ela para abrir sua página.', true);
+      } catch (err) { loginMsg(friendlyError(err)); }
+    });
+  };
+} else {
+  try {
+    await openPanel();
+  } catch (err) {
+    loginMsg(friendlyError(err));
+  }
+}
+window.__koraBooted = true;
+clearTimeout(window.__koraBootTimer);
+</script>
+</body>
+</html>

@@ -2719,3 +2719,12 @@ img[src=""] { visibility: hidden; }
   border-radius: 14px; background: var(--purple-soft, rgba(139, 92, 246, .12));
   color: var(--muted, #a6a6b8); text-align: center; font-size: .92rem;
 }
+
+/* Pagina do profissional (17/12/2026): quantidade nao estoura a linha
+   no celular e o seletor de empresa fica discreto na barra lateral. */
+.row .actions input[type="number"] { width: 96px; }
+.sidebar > select { margin: 4px 8px 10px; width: calc(100% - 16px); }
+.sidebar > label { margin: 8px 8px 0; }
+@media (max-width: 560px) {
+  .row .actions input[type="number"] { width: 84px; }
+}

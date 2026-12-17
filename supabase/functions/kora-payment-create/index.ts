@@ -9,11 +9,11 @@ import {
   assertShopAllowed, buildCustomerPayload, buildPaymentPayload,
   buildSubscriptionPayload, chargeFromAsaasPayment, dueDateISO,
   externalReferenceFor, idempotencyKeyFor, normalizeBillingType,
-  normalizeKind, paymentConfig, sanitizeCharge, KORA_MONTHLY_CENTS,
+  normalizeKind, normalizeTaxId, paymentConfig, sanitizeCharge, KORA_MONTHLY_CENTS,
 } from '../_shared/payment-core.mjs';
 import {
   asaasFetch, authenticatedUser, corsHeaders, errorResponse, insertRow,
-  json, selectOne, updateRows,
+  json, selectOne, selectRows, updateRows,
 } from '../_shared/server.ts';
 
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,11 +29,38 @@ async function profileRole(userId: string): Promise<string> {
   return row?.role || 'customer';
 }
 
+async function isShopProfessional(userId: string, shopId: string) {
+  const row: any = await selectOne('shop_professionals',
+    `select=id&shop_id=eq.${shopId}&user_id=eq.${userId}&status=eq.active`);
+  return Boolean(row?.id);
+}
+
 async function shopById(shopId: string) {
   const shop: any = await selectOne('shops',
-    `select=id,name,slug,mode,owner_id,subscription_status,subscription_monthly_cents,subscription_due_at&id=eq.${shopId}`);
+    `select=id,name,slug,mode,owner_id,active,trial_ends_at,payment_enabled,subscription_status,subscription_monthly_cents,subscription_due_at&id=eq.${shopId}`);
   if (!shop) throw new PaymentError('Empresa não encontrada.', 404, 'shop_not_found');
   return shop;
+}
+
+function assertShopChargeable(shop: any) {
+  const today = new Date().toISOString().slice(0, 10);
+  const allowed = shop.active === true && (
+    shop.subscription_status === 'permanente'
+    || ['ativa', 'atrasada'].includes(shop.subscription_status)
+    || (shop.subscription_status === 'teste'
+        && String(shop.trial_ends_at || '') >= today));
+  if (!allowed) {
+    throw new PaymentError('Esta empresa está pausada e não pode gerar cobrança agora.', 422, 'shop_paused');
+  }
+  if (shop.payment_enabled !== true) {
+    throw new PaymentError('Pagamento pelo site não está liberado para esta empresa. Use o Pix direto da loja.', 422, 'payment_not_enabled');
+  }
+}
+
+async function payerClient(shopId: string, userId: string) {
+  if (!userId) return null;
+  return await selectOne('clients',
+    `select=name,phone,email&shop_id=eq.${shopId}&customer_user_id=eq.${userId}`);
 }
 
 async function resolveTarget(user: { id: string; email: string }, body: any, config: any) {
@@ -75,43 +102,66 @@ async function resolveTarget(user: { id: string; email: string }, body: any, con
   }
 
   const role = await profileRole(user.id);
-  if (role !== 'customer') {
-    throw new PaymentError('Entre com a conta de cliente para pagar pedido ou agendamento.', 403, 'customer_required');
+  if (role !== 'customer' && role !== 'professional') {
+    throw new PaymentError('Entre com a conta de cliente ou de profissional para cobrar pedido ou agendamento.', 403, 'customer_required');
   }
+  // Profissional tambem e cliente: so e cobranca de profissional
+  // quando a pagina dele pede; sem a marca, paga o proprio pedido.
+  const professional = body.professionalCharge === true;
 
   if (kind === 'order') {
     const orderId = requireUuid(body.orderId, 'Pedido');
     const order: any = await selectOne('orders',
       `select=id,shop_id,customer_user_id,customer_name,customer_phone,total_cents,payment_status&id=eq.${orderId}`);
-    if (!order || order.customer_user_id !== user.id) {
+    if (!order || (!professional && order.customer_user_id !== user.id)
+        || (professional
+            && !(await isShopProfessional(user.id, order.shop_id)))) {
       throw new PaymentError('Pedido não encontrado na sua conta.', 404, 'order_not_found');
     }
+    if (professional && !order.customer_user_id) {
+      throw new PaymentError(
+        'Este pedido não tem conta de cliente para cobrança pelo site. Use o Pix direto da loja.',
+        422, 'customer_account_missing');
+    }
     const shop = await shopById(order.shop_id);
+    assertShopChargeable(shop);
     assertShopAllowed(config, shop.slug);
     assertRecipientAllowed({ kind, shopSlug: shop.slug });
     if (order.payment_status === 'pago') {
       throw new PaymentError('Este pedido já está pago.', 409, 'already_paid');
     }
+    const client: any = await payerClient(shop.id, order.customer_user_id);
     return {
       kind, recurring: false, shop, amountCents: Number(order.total_cents || 0),
       targetId: order.id, orderId: order.id,
       description: `Pedido ${shop.name}`,
-      payerName: body.payerName || order.customer_name,
-      payerPhone: body.payerPhone || order.customer_phone,
+      payerName: order.customer_name || client?.name || '',
+      payerPhone: order.customer_phone || client?.phone || '',
+      payerUserId: order.customer_user_id,
+      payerEmail: client?.email
+        || (professional ? String(body.payerEmail || '') : user.email),
       testOnly: false,
     };
   }
 
   const appointmentId = requireUuid(body.appointmentId, 'Agendamento');
   const appt: any = await selectOne('appointments',
-    `select=id,shop_id,customer_user_id,final_total_cents,status,payment_status,date,time&id=eq.${appointmentId}`);
-  if (!appt || appt.customer_user_id !== user.id) {
+    `select=id,shop_id,client_id,customer_user_id,final_total_cents,status,payment_status,date,time&id=eq.${appointmentId}`);
+  if (!appt || (!professional && appt.customer_user_id !== user.id)
+      || (professional
+          && !(await isShopProfessional(user.id, appt.shop_id)))) {
     throw new PaymentError('Agendamento não encontrado na sua conta.', 404, 'appointment_not_found');
+  }
+  if (professional && !appt.customer_user_id) {
+    throw new PaymentError(
+      'Este agendamento não tem conta de cliente para cobrança pelo site. Use o Pix direto da loja.',
+      422, 'customer_account_missing');
   }
   if (appt.status === 'cancelado') {
     throw new PaymentError('Agendamento cancelado não pode ser pago.', 409, 'appointment_cancelled');
   }
   const shop = await shopById(appt.shop_id);
+  assertShopChargeable(shop);
   assertShopAllowed(config, shop.slug);
   assertRecipientAllowed({ kind, shopSlug: shop.slug });
   if (appt.payment_status === 'pago') {
@@ -123,30 +173,39 @@ async function resolveTarget(user: { id: string; email: string }, body: any, con
       422, 'amount_missing');
   }
   const client: any = await selectOne('clients',
-    `select=name,phone&shop_id=eq.${shop.id}&customer_user_id=eq.${user.id}`);
+    `select=name,phone,email&shop_id=eq.${shop.id}&id=eq.${appt.client_id}`);
   return {
     kind, recurring: false, shop,
     amountCents: Number(appt.final_total_cents || 0),
     targetId: appt.id, appointmentId: appt.id,
     description: `Agendamento ${shop.name} · ${appt.date} ${String(appt.time || '').slice(0, 5)}`,
-    payerName: body.payerName || client?.name || '',
-    payerPhone: body.payerPhone || client?.phone || '',
+    payerName: client?.name || '',
+    payerPhone: client?.phone || '',
+    payerUserId: appt.customer_user_id,
+    payerEmail: client?.email
+      || (professional ? String(body.payerEmail || '') : user.email),
     testOnly: false,
   };
 }
 
 async function ensureAsaasCustomer(config: any, target: any, user: any, body: any) {
+  normalizeTaxId(body.taxId);
   const payerKind = target.kind === 'kora_subscription' ? 'shop' : 'customer';
+  const payerUserId = target.payerUserId || user.id;
   const existing: any = await selectOne('payment_customers',
-    `select=*&shop_id=eq.${target.shop.id}&payer_user_id=eq.${user.id}&payer_kind=eq.${payerKind}&environment=eq.${config.environment}`);
+    `select=*&shop_id=eq.${target.shop.id}&payer_user_id=eq.${payerUserId}&payer_kind=eq.${payerKind}&environment=eq.${config.environment}`);
   if (existing?.asaas_customer_id) return existing.asaas_customer_id;
 
-  const externalReference = `kora-customer:${target.shop.id}:${user.id}`;
+  if (!target.payerEmail && payerUserId !== user.id) {
+    throw new PaymentError('Informe o e-mail do cliente para gerar a cobrança pelo site, ou use o Pix direto da loja.', 422, 'payer_email_missing');
+  }
+  const externalReference = `kora-customer:${target.shop.id}:${payerUserId}`;
   const created = await asaasFetch(config, '/customers', {
     method: 'POST',
     body: JSON.stringify(buildCustomerPayload({
       name: target.payerName,
-      email: user.email,
+      email: target.payerEmail
+        || (target.payerUserId === user.id ? user.email : ''),
       phone: target.payerPhone,
       taxId: body.taxId,
       externalReference,
@@ -155,7 +214,7 @@ async function ensureAsaasCustomer(config: any, target: any, user: any, body: an
   if (!created?.id) throw new PaymentError('Asaas não devolveu o cadastro do pagador.', 502, 'asaas_customer_missing');
   await insertRow('payment_customers', {
     shop_id: target.shop.id,
-    payer_user_id: user.id,
+    payer_user_id: payerUserId,
     payer_kind: payerKind,
     environment: config.environment,
     asaas_customer_id: created.id,
@@ -200,7 +259,8 @@ Deno.serve(async (req) => {
     // Assinatura e ato de dono/Master: quem ativou duas etapas so
     // gera cobranca com sessao aal2 (cliente pagando pedido ou
     // agendamento segue isento, como no banco).
-    if (normalizeKind(body.kind) === 'kora_subscription') {
+    if (normalizeKind(body.kind) === 'kora_subscription'
+        || body.professionalCharge === true) {
       assertMfaSatisfied(user);
     }
     const target = await resolveTarget(user, body, config);
@@ -210,6 +270,18 @@ Deno.serve(async (req) => {
       recurring: target.recurring,
     });
 
+    if (['order', 'appointment'].includes(target.kind)) {
+      const targetFilter = target.kind === 'order'
+        ? `order_id=eq.${target.targetId}` : `appointment_id=eq.${target.targetId}`;
+      const actives: any[] = await selectRows('payment_charges',
+        `select=*&${targetFilter}&environment=eq.${config.environment}`
+        + '&status=in.(pendente,analise,autorizado,vencido)'
+        + '&order=created_at.desc&limit=5');
+      const active = actives.find((c: any) => c.asaas_payment_id);
+      if (active) {
+        return json({ ok: true, duplicate: true, charge: sanitizeCharge(active) });
+      }
+    }
     const existing: any = await selectOne('payment_charges',
       `select=*&idempotency_key=eq.${encodeURIComponent(idempotencyKey)}&environment=eq.${config.environment}`);
     if (existing?.asaas_payment_id && !['cancelado', 'recusado', 'estornado', 'vencido'].includes(existing.status)) {
@@ -234,13 +306,13 @@ Deno.serve(async (req) => {
 
     const customerId = await ensureAsaasCustomer(config, target, user, body);
     const dueDate = dueDateISO(new Date(), billingType);
-    const attemptKey = existing ? `${idempotencyKey}:apos-${existing.id}` : idempotencyKey;
+    const attemptKey = existing ? `${idempotencyKey}:apos-${existing.id}-${crypto.randomUUID()}` : idempotencyKey;
     const charge: any = await insertRow('payment_charges', {
       shop_id: target.shop.id,
       kind: target.kind,
       order_id: target.orderId || null,
       appointment_id: target.appointmentId || null,
-      payer_user_id: user.id,
+      payer_user_id: target.payerUserId || user.id,
       amount_cents: target.amountCents,
       billing_type: billingType,
       status: 'pendente',

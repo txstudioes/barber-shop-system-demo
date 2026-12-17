@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217t">
-<script src="js/image-fallback.js?v=20261217t"></script>
+<link rel="stylesheet" href="css/style.css?v=20261217u">
+<script src="js/image-fallback.js?v=20261217u"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -99,8 +99,8 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261217t';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217t';
+} from './js/core.js?v=20261217u';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217u';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -110,13 +110,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261217t';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217t';
-import { mountCaptcha } from './js/captcha.js?v=20261217t';
+} from './js/real.js?v=20261217u';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217u';
+import { mountCaptcha } from './js/captcha.js?v=20261217u';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261217t';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217t';
+} from './js/payment.js?v=20261217u';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217u';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -458,8 +458,12 @@ const carouselBanners = pub.carouselEnabled && Array.isArray(pub.banners) ? pub.
 const carouselPosition = ['topo', 'meio', 'baixo'].includes(pub.carouselPosition)
   ? pub.carouselPosition : 'topo';
 const heroBanners = carouselPosition === 'topo' ? carouselBanners : [];
+// Movimento escolhido pelo dono: 'automatico' (faixa sozinha) ou
+// 'clique' (parado, cliente passa nas setas/pontinhos).
+const carouselMotion = pub.carouselMotion === 'clique' ? 'clique' : 'automatico';
 function carouselMarkup() {
-  const moving = carouselBanners.length > 1;
+  const manual = carouselMotion === 'clique' && carouselBanners.length > 1;
+  const moving = !manual && carouselBanners.length > 1;
   const slide = (b, i, duplicate = false) => `
         <figure class="hero-slide" ${duplicate ? 'aria-hidden="true"' : ''}>
           <img class="hero-cover" src="${escapeHtml(b.image)}"
@@ -470,12 +474,16 @@ function carouselMarkup() {
   const group = duplicate => `
         <div class="hero-carousel-group" ${duplicate ? 'aria-hidden="true"' : ''}>${carouselBanners.map((b, i) => slide(b, i, duplicate)).join('')}
         </div>`;
+  const nav = manual ? `
+        <button type="button" class="carousel-nav carousel-prev" data-carousel-prev aria-label="Banner anterior">&#8249;</button>
+        <button type="button" class="carousel-nav carousel-next" data-carousel-next aria-label="Próximo banner">&#8250;</button>
+        <div class="carousel-dots">${carouselBanners.map((b, i) => `<button type="button" class="carousel-dot${i === 0 ? ' is-active' : ''}" data-carousel-dot="${i}" aria-label="Ir para o banner ${i + 1}"></button>`).join('')}</div>` : '';
   return `
-      <div class="hero-carousel${moving ? ' is-moving' : ''}" id="heroCarousel" role="region"
+      <div class="hero-carousel${moving ? ' is-moving' : ''}${manual ? ' is-manual' : ''}" id="heroCarousel" role="region"
         aria-roledescription="carrossel" aria-label="Banners de ${escapeHtml(pub.name)}"
         style="--carousel-duration:${Math.max(30, carouselBanners.length * 12)}s">
         <div class="hero-carousel-track">${group(false)}${moving ? group(true) : ''}
-        </div>
+        </div>${nav}
       </div>`;
 }
 function carouselSectionHtml(position) {
@@ -506,7 +514,24 @@ function heroSectionHtml(actionsHtml) {
 }
 function initHeroCarousel() {
   const root = $('heroCarousel');
-  if (!root || !root.classList.contains('is-moving')) return;
+  if (!root) return;
+  // Modo clique: parado, so anda nas setas/pontinhos (e volta no fim).
+  if (root.classList.contains('is-manual')) {
+    const track = root.querySelector('.hero-carousel-track');
+    const dots = [...root.querySelectorAll('[data-carousel-dot]')];
+    const total = dots.length;
+    let index = 0;
+    const show = i => {
+      index = ((i % total) + total) % total;
+      track.style.transform = `translateX(-${index * 100}%)`;
+      dots.forEach((d, j) => d.classList.toggle('is-active', j === index));
+    };
+    root.querySelector('[data-carousel-prev]')?.addEventListener('click', () => show(index - 1));
+    root.querySelector('[data-carousel-next]')?.addEventListener('click', () => show(index + 1));
+    dots.forEach(d => d.addEventListener('click', () => show(Number(d.dataset.carouselDot))));
+    return;
+  }
+  if (!root.classList.contains('is-moving')) return;
   let resumeTimer = null;
   const pause = () => { root.classList.add('is-paused'); clearTimeout(resumeTimer); };
   const resumeSoon = () => {

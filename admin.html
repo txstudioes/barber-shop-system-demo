@@ -12,8 +12,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217t">
-<script src="js/image-fallback.js?v=20261217t"></script>
+<link rel="stylesheet" href="css/style.css?v=20261217u">
+<script src="js/image-fallback.js?v=20261217u"></script>
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -197,8 +197,8 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf, formatDeliveryAddress, NICHE_MODELS,
-} from './js/core.js?v=20261217t';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217t';
+} from './js/core.js?v=20261217u';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217u';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
@@ -210,20 +210,20 @@ import {
   ownerCancelProfessionalInvite,
   professionalInviteUrl,
   parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261217t';
-import { mountCaptcha } from './js/captcha.js?v=20261217t';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261217t';
-import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261217t';
+} from './js/real.js?v=20261217u';
+import { mountCaptcha } from './js/captcha.js?v=20261217u';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261217u';
+import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261217u';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261217t';
-import { applyCleanUrl } from './js/routes.js?v=20261217t';
-import { mountGlassNav } from './js/glass-nav.js?v=20261217t';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217t';
-import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261217t';
-import { normalizePixKey } from './js/pix.js?v=20261217t';
-import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261217t';
+} from './js/supabase.js?v=20261217u';
+import { applyCleanUrl } from './js/routes.js?v=20261217u';
+import { mountGlassNav } from './js/glass-nav.js?v=20261217u';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217u';
+import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261217u';
+import { normalizePixKey } from './js/pix.js?v=20261217u';
+import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261217u';
 // Link de recuperacao que cair na empresa vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth (mesmo fluxo do
 // Master e da entrada).
@@ -1656,6 +1656,8 @@ function renderVitrine(body) {
     ...(realMode ? { club: false } : {}) };
   let carouselPosition = ['topo', 'meio', 'baixo'].includes(shop.carouselPosition)
     ? shop.carouselPosition : 'topo';
+  // Movimento escolhido pelo dono: sozinho (faixa) ou por clique.
+  let carouselMotion = shop.carouselMotion === 'clique' ? 'clique' : 'automatico';
   let banners = (shop.banners || []).map(b => ({ ...b }));
   // Imagem de fundo universal: desligada por padrao, sem apagar a foto
   // guardada. Intensidade controla quanto ela aparece atras da camada
@@ -1808,7 +1810,8 @@ function renderVitrine(body) {
       <section class="card">
         <h2>Carrossel de banners</h2>
         <p class="sub">Opcional: até 5 fotos rodando sozinhas na vitrine, um
-          banner depois do outro, sem vídeo. Você escolhe a posição.
+          banner depois do outro, sem vídeo. Você escolhe a posição e
+          se ele se mexe sozinho ou só no clique do cliente.
           Desligado, a sua página mostra a foto de capa única, como sempre.</p>
         <label class="switch-row" for="vCarouselEnabled">
           <span><strong>Mostrar carrossel na vitrine</strong>
@@ -1822,6 +1825,15 @@ function renderVitrine(body) {
              ['baixo', 'Embaixo', 'Antes do rodapé']].map(([value, label, hint]) => `
           <label class="position-option">
             <input type="radio" name="vCarouselPosition" value="${value}"${carouselPosition === value ? ' checked' : ''}>
+            <span><strong>${label}</strong><small>${hint}</small></span>
+          </label>`).join('')}
+        </div>
+        <label>Como o carrossel se mexe</label>
+        <div class="position-picker" role="radiogroup" aria-label="Movimento do carrossel">
+          ${[['automatico', 'Mexendo sozinho', 'As fotos deslizam sem parar'],
+             ['clique', 'Só no clique', 'Parado, o cliente passa nas setas']].map(([value, label, hint]) => `
+          <label class="position-option">
+            <input type="radio" name="vCarouselMotion" value="${value}"${carouselMotion === value ? ' checked' : ''}>
             <span><strong>${label}</strong><small>${hint}</small></span>
           </label>`).join('')}
         </div>
@@ -1956,7 +1968,7 @@ function renderVitrine(body) {
   function drawBanners() {
     $('carouselStatus').textContent = carouselEnabled
       ? (banners.length
-        ? `Ligado: ${banners.length} banner(s) rodando ${{ topo: 'no topo', meio: 'no meio', baixo: 'embaixo' }[carouselPosition]} da vitrine.`
+        ? `Ligado: ${banners.length} banner(s) ${carouselMotion === 'clique' ? 'parado, passando no clique' : 'mexendo sozinho'} ${{ topo: 'no topo', meio: 'no meio', baixo: 'embaixo' }[carouselPosition]} da vitrine.`
         : 'Ligado, mas sem banners: a vitrine mostra a capa única até você adicionar.')
       : 'Desligado: a vitrine mostra a foto de capa única.';
     $('bannersCount').textContent =
@@ -2052,6 +2064,8 @@ function renderVitrine(body) {
   }
   document.querySelectorAll('input[name="vCarouselPosition"]').forEach(el =>
     el.onchange = () => { carouselPosition = el.value; drawBanners(); drawPreview(); });
+  document.querySelectorAll('input[name="vCarouselMotion"]').forEach(el =>
+    el.onchange = () => { carouselMotion = el.value; drawBanners(); drawPreview(); });
   $('bannerFiles').onchange = async () => {
     const failed = [];
     for (const file of $('bannerFiles').files) {
@@ -2296,6 +2310,7 @@ function renderVitrine(body) {
         coverImage: cover,
         carouselEnabled,
         carouselPosition,
+        carouselMotion,
         banners,
         visibility,
         customTextTitle: $('vCustomTextTitle').value,

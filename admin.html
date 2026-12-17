@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216o">
+<link rel="stylesheet" href="css/style.css?v=20261217b">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -150,22 +150,23 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf,
-} from './js/core.js?v=20261216o';
-import { loadDb, saveDb } from './js/store.js?v=20261216o';
+} from './js/core.js?v=20261217b';
+import { loadDb, saveDb } from './js/store.js?v=20261217b';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
   realRevealCustomerCpf, loadMoreRealCollection, pageMeta,
   mergeLoadedIntoSnapshot, hasPendingSync, serializePendingSync,
   parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261216o';
-import { mountCaptcha } from './js/captcha.js?v=20261216o';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261216o';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216o';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216o';
-import { applyCleanUrl } from './js/routes.js?v=20261216o';
-import { mountGlassNav } from './js/glass-nav.js?v=20261216o';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261216o';
+} from './js/real.js?v=20261217b';
+import { mountCaptcha } from './js/captcha.js?v=20261217b';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261217b';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261217b';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261217b';
+import { applyCleanUrl } from './js/routes.js?v=20261217b';
+import { mountGlassNav } from './js/glass-nav.js?v=20261217b';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217b';
+import { normalizePixKey } from './js/pix.js?v=20261217b';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);
@@ -2119,6 +2120,51 @@ function renderOrders(body) {
 // Configuracoes da conta: e-mail do dono, nome da loja e senha
 // mascarada, com Alterar senha de verdade no modo real. A senha real
 // nunca aparece na tela. Na demonstracao, nada finge troca real.
+
+// Pix direto da empresa: chave propria do dono, sem Asaas. Cliente
+// paga na chave da loja e manda comprovante; dono confirma manual.
+function renderPixSettings(shop) {
+  const el = $('pixSettings'); if (!el) return;
+  const types = [['cpf','CPF'],['cnpj','CNPJ'],['email','E-mail'],['telefone','Telefone'],['aleatoria','Chave aleatória']];
+  el.innerHTML = `<h3>Pix direto da sua loja</h3>
+    <p class="sub">Cadastre sua chave Pix para o cliente pagar direto para você, sem taxa da Kora. Depois de pagar, o cliente envia o comprovante pelo WhatsApp e você confirma manualmente. A chave só aparece na vitrine se você ativar.</p>
+    <label class="check-row"><input type="checkbox" id="pixEnabled" ${shop.pixEnabled ? 'checked' : ''}> Mostrar Pix direto na vitrine</label>
+    <label>Tipo da chave</label><select id="pixKeyType">${types.map(([v,l]) =>
+      `<option value="${v}" ${shop.pixKeyType === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <label>Chave Pix</label><input id="pixKey" value="${escapeHtml(shop.pixKey || '')}" autocomplete="off" placeholder="Sua chave Pix">
+    <label>Nome de quem recebe</label><input id="pixReceiverName" value="${escapeHtml(shop.pixReceiverName || '')}" placeholder="Nome que aparece no banco">
+    <label>Cidade de quem recebe</label><input id="pixReceiverCity" value="${escapeHtml(shop.pixReceiverCity || '')}" placeholder="Ex.: Natal">
+    <p class="sub">Se a chave for CPF ou CNPJ, ela fica visível para quem for pagar. Prefere não mostrar documento? Use chave aleatória, e-mail ou telefone.</p>
+    <button id="savePix" type="button">Salvar Pix direto</button>
+    <div class="msg" id="pixMsg" role="status"></div>`;
+  $('savePix').onclick = async () => {
+    const m = $('pixMsg'); const btn = $('savePix');
+    const enabled = $('pixEnabled').checked;
+    const type = $('pixKeyType').value;
+    let key = $('pixKey').value.trim();
+    try {
+      if (key) key = normalizePixKey(key, type).key;
+      if (enabled && (!key || !$('pixReceiverName').value.trim() || !$('pixReceiverCity').value.trim()))
+        throw new Error('Para ativar, preencha chave, nome de quem recebe e cidade.');
+      adminUpdateShop(db, token, { pixEnabled: enabled, pixKeyType: key ? type : '',
+        pixKey: key, pixReceiverName: $('pixReceiverName').value.trim(),
+        pixReceiverCity: $('pixReceiverCity').value.trim() });
+    } catch (err) {
+      m.textContent = err?.message === 'PIX_INCOMPLETO'
+        ? 'Para ativar, preencha chave, nome de quem recebe e cidade.'
+        : err?.message === 'PIX_INVALIDO' ? 'Confira a chave Pix: formato inválido para o tipo escolhido.'
+        : (err?.message || 'Confira os dados do Pix.');
+      m.className = 'msg err'; return;
+    }
+    btn.disabled = true; m.textContent = 'Salvando...'; m.className = 'msg';
+    try { await persistNow(); m.textContent = enabled
+      ? 'Pix direto salvo e ativo na vitrine.' : 'Pix direto salvo e desligado na vitrine.';
+      m.className = 'msg ok'; }
+    catch (err) { m.textContent = friendlyError(err); m.className = 'msg err'; }
+    finally { btn.disabled = false; }
+  };
+}
+
 function renderAccountSettings(body) {
   const shop = adminShop(db, token);
   const owner = (db.users || []).find(u => u.id === shop.ownerId)
@@ -2147,10 +2193,12 @@ function renderAccountSettings(body) {
     + '<div class="captcha-slot" id="pwCaptcha"></div>'
     + '<button id="savePassword">Salvar nova senha</button></div>'
     + '<div class="msg" id="accountMsg"></div>'
+    + '<hr class="settings-sep"><div id="pixSettings"></div>'
     + '<hr class="settings-sep"><div id="ownerPayment"></div>'
     + '<hr class="settings-sep"><div id="mfaSettings"></div></section>';
   const pwCaptcha = mountCaptcha($('pwCaptcha'), { action: 'change_password' });
   mountOwnerPayment($('ownerPayment'), { shop, realMode });
+  renderPixSettings(shop);
   mountMfaSettings($('mfaSettings'), { realMode });
   const msg = (text, ok) => {
     const m = $('accountMsg');

@@ -27,7 +27,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216o">
+<link rel="stylesheet" href="css/style.css?v=20261217b">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -96,8 +96,8 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, closedPriceCents, formatCpf,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261216o';
-import { loadDb, saveDb } from './js/store.js?v=20261216o';
+} from './js/core.js?v=20261217b';
+import { loadDb, saveDb } from './js/store.js?v=20261217b';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -107,12 +107,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261216o';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261216o';
-import { mountCaptcha } from './js/captcha.js?v=20261216o';
+} from './js/real.js?v=20261217b';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217b';
+import { mountCaptcha } from './js/captcha.js?v=20261217b';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261216o';
+} from './js/payment.js?v=20261217b';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217b';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -179,6 +180,39 @@ const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 let pub = null;
+// Pagamento pelo site so existe se a Kora liberou esta empresa
+// (payment_enabled true vindo do banco). Falso ou desconhecido =
+// sem painel de pagamento; pedido/agendamento segue pelo WhatsApp.
+const paymentEnabled = () => realMode && pub?.paymentEnabled === true;
+// Pix direto da empresa: chave propria cadastrada pelo dono. Sem
+// Asaas: cliente paga na chave da loja e manda comprovante; dono
+// confirma manual. So aparece com pixEnabled true vindo do banco.
+const pixDirectEnabled = () => realMode && pub?.pixEnabled === true && Boolean(pub?.pixKey);
+function mountPixDirect(el, { amountCents, txid, title }) {
+  if (!el || !pixDirectEnabled() || !(amountCents > 0)) return false;
+  let payload;
+  try {
+    payload = buildPixPayload({ key: pub.pixKey, keyType: pub.pixKeyType,
+      receiverName: pub.pixReceiverName, city: pub.pixReceiverCity,
+      amountCents, txid });
+  } catch { return false; }
+  el.innerHTML = `<section class="pix-direct" aria-label="${escapeHtml(title)}">
+    <h3>${escapeHtml(title)}</h3>
+    <p class="sub">Pague <strong>${escapeHtml(formatBRL(amountCents))}</strong> no Pix direto para
+    <strong>${escapeHtml(pub.pixReceiverName)}</strong>. Confira o nome de quem recebe no seu banco antes de confirmar.</p>
+    <div class="pix-qr">${qrSvg(payload, { title: 'QR Code Pix da loja' })}</div>
+    <label>Pix copia e cola</label>
+    <textarea readonly rows="3" data-pix-direct-payload>${escapeHtml(payload)}</textarea>
+    <button type="button" class="ghost" data-copy-pix-direct>Copiar código Pix</button>
+    <p class="sub">Depois de pagar, envie o comprovante pelo WhatsApp da loja. A loja confirma o pagamento manualmente.</p>
+    <div class="msg" role="status" data-pix-direct-msg></div></section>`;
+  el.querySelector('[data-copy-pix-direct]').onclick = async e => {
+    const msg = el.querySelector('[data-pix-direct-msg]');
+    try { await navigator.clipboard.writeText(payload); msg.textContent = 'Código Pix copiado.'; msg.className = 'msg ok'; }
+    catch { el.querySelector('[data-pix-direct-payload]').select(); msg.textContent = 'Selecione e copie o código acima.'; msg.className = 'msg'; }
+  };
+  return true;
+}
 
 try {
   pub = publicShopBySlug(db, slug);
@@ -933,7 +967,7 @@ function renderAccountModal(welcome = '') {
           </div>
           <small>${escapeHtml(o.delivery.label)}${o.delivery.from && o.delivery.to
             ? ` · previsão entre ${fmtDate(o.delivery.from)} e ${fmtDate(o.delivery.to)}` : ''}</small>
-          ${realMode ? `<p><span class="payment-status">${escapeHtml(paymentStatusLabel(o.paymentStatus || 'pendente'))}</span></p>
+          ${paymentEnabled() ? `<p><span class="payment-status">${escapeHtml(paymentStatusLabel(o.paymentStatus || 'pendente'))}</span></p>
           ${o.paymentStatus !== 'pago' && o.totalCents > 0 ? `<button type="button" data-pay-order="${o.id}" data-pay-amount="${o.totalCents}">Pagar pelo site</button><div data-pay-area="${o.id}"></div>` : ''}` : ''}
         </article>`).join('')
         : '<p class="sub">Você ainda não fez pedido nesta loja. Suas compras aparecem aqui.</p>'}
@@ -946,10 +980,10 @@ function renderAccountModal(welcome = '') {
           <small>${escapeHtml(a.date.split('-').reverse().join('/'))} às ${escapeHtml(a.time)}
             · ${escapeHtml(a.barberName)} · ${a.status === 'cancelado' ? 'Cancelado' : 'Confirmado'}</small>
           ${a.promoCode ? `<small>Código ${escapeHtml(a.promoCode)}</small>` : ''}
-          ${realMode && a.finalTotalCents > 0 ? `<br><span class="payment-status">${escapeHtml(paymentStatusLabel(a.paymentStatus || 'pendente'))}</span>` : ''}</span>
+          ${paymentEnabled() && a.finalTotalCents > 0 ? `<br><span class="payment-status">${escapeHtml(paymentStatusLabel(a.paymentStatus || 'pendente'))}</span>` : ''}</span>
           ${a.status === 'confirmado'
             ? `<button type="button" class="ghost danger" data-acc-cancel="${a.id}">Cancelar</button>` : ''}
-          ${realMode && a.status === 'confirmado' && a.paymentStatus !== 'pago' && a.finalTotalCents > 0
+          ${paymentEnabled() && a.status === 'confirmado' && a.paymentStatus !== 'pago' && a.finalTotalCents > 0
             ? `<button type="button" data-pay-appointment="${a.id}" data-pay-amount="${a.finalTotalCents}">Pagar pelo site</button><div data-pay-area="${a.id}"></div>` : ''}
         </div>`).join('')
         : '<p class="sub">Você ainda não tem agendamento nesta empresa.</p>'}
@@ -1003,6 +1037,7 @@ function renderAccountModal(welcome = '') {
   }));
   body.querySelectorAll('[data-pay-order]').forEach(el => el.onclick = () => {
     mountPaymentPanel(body.querySelector(`[data-pay-area="${el.dataset.payOrder}"]`), {
+      enabled: paymentEnabled(),
       kind: 'order', orderId: el.dataset.payOrder,
       amountCents: Number(el.dataset.payAmount || 0), title: 'Pagar pedido pelo site',
     });
@@ -1010,6 +1045,7 @@ function renderAccountModal(welcome = '') {
   });
   body.querySelectorAll('[data-pay-appointment]').forEach(el => el.onclick = () => {
     mountPaymentPanel(body.querySelector(`[data-pay-area="${el.dataset.payAppointment}"]`), {
+      enabled: paymentEnabled(),
       kind: 'appointment', appointmentId: el.dataset.payAppointment,
       amountCents: Number(el.dataset.payAmount || 0), title: 'Pagar agendamento pelo site',
     });
@@ -1403,13 +1439,17 @@ if (pub.mode === 'catalogo') {
           <strong aria-live="polite" aria-atomic="true">${escapeHtml(order.totalLabel)}</strong>
         </div>
       </div>
-      <p class="sub checkout-note">${realMode
+      <p class="sub checkout-note">${paymentEnabled()
         ? 'Ao finalizar, o pedido fica registrado e você escolhe pagar pelo site ou enviar pelo WhatsApp.'
-        : 'Ao finalizar, abrimos o WhatsApp da loja com o pedido pronto para enviar.'}</p>
+        : pixDirectEnabled()
+          ? 'Ao finalizar, o pedido fica registrado e aparece o Pix direto da loja para pagar. Depois envie o comprovante pelo WhatsApp.'
+        : realMode
+          ? 'Ao finalizar, o pedido fica registrado. Depois envie pelo WhatsApp da loja para combinar o pagamento.'
+          : 'Ao finalizar, abrimos o WhatsApp da loja com o pedido pronto para enviar.'}</p>
       <button type="button" class="cart-checkout checkout-submit" id="checkoutWhats">Finalizar pedido · ${escapeHtml(order.totalLabel)}</button>
       <div id="orderPaymentArea"></div>
       ${order.whatsappUrl
-        ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(order.whatsappUrl)}">Também enviar pelo WhatsApp</a>`
+        ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(order.whatsappUrl)}">${paymentEnabled() ? 'Também enviar pelo WhatsApp' : 'Enviar pedido pelo WhatsApp'}</a>`
         : '<p class="sub">A loja ainda não cadastrou o WhatsApp para receber pedidos.</p>'}
       <button type="button" class="ghost" id="clearCart">Limpar carrinho</button>`
       : '<div class="empty"><strong>Seu carrinho está vazio</strong>Escolha um produto no catálogo para começar o pedido.</div>';
@@ -1515,14 +1555,23 @@ if (pub.mode === 'catalogo') {
           });
           finalizedSignature = signature;
           await refreshRealProfile();
-          promoMsg = 'Pedido registrado. Agora pague pelo site ou envie pelo WhatsApp.';
+          promoMsg = paymentEnabled()
+            ? 'Pedido registrado. Agora pague pelo site ou envie pelo WhatsApp.'
+            : pixDirectEnabled()
+              ? 'Pedido registrado. Pague no Pix da loja abaixo e envie o comprovante pelo WhatsApp.'
+              : 'Pedido registrado. Envie pelo WhatsApp da loja para combinar o pagamento.';
           promoMsgKind = 'ok';
           renderCart();
-          mountPaymentPanel($('orderPaymentArea'), {
+          if (paymentEnabled()) mountPaymentPanel($('orderPaymentArea'), {
+            enabled: true,
             kind: 'order', orderId, amountCents: order.totalCents,
             title: 'Pagar pedido pelo site',
           });
-          $('orderPaymentArea')?.scrollIntoView({
+          if (!paymentEnabled() && pixDirectEnabled()) {
+            mountPixDirect($('orderPaymentArea'), { amountCents: order.totalCents,
+              txid: String(orderId || '').replace(/-/g, ''), title: 'Pagar com Pix direto da loja' });
+          }
+          if (paymentEnabled() || pixDirectEnabled()) $('orderPaymentArea')?.scrollIntoView({
             behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
               ? 'auto' : 'smooth',
             block: 'center',
@@ -2746,10 +2795,17 @@ $('book').onclick = () => runCheckout($('book'), 'Confirmando...', async () => {
     + (res.whatsappUrl
       ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="${escapeHtml(res.whatsappUrl)}">Enviar resumo para o WhatsApp da loja</a>`
       : '');
-  if (realMode && res.appointmentId) {
+  if (!paymentEnabled() && pixDirectEnabled() && res.appointmentId) {
+    const savedPix = realProfile.appts.find(a => a.id === res.appointmentId);
+    if (savedPix?.finalTotalCents > 0) mountPixDirect($('appointmentPaymentArea'),
+      { amountCents: savedPix.finalTotalCents, txid: String(res.appointmentId).replace(/-/g, ''),
+        title: 'Pagar com Pix direto da loja' });
+  }
+  if (paymentEnabled() && res.appointmentId) {
     const saved = realProfile.appts.find(a => a.id === res.appointmentId);
     if (saved?.finalTotalCents > 0) {
       mountPaymentPanel($('appointmentPaymentArea'), {
+        enabled: true,
         kind: 'appointment', appointmentId: res.appointmentId,
         amountCents: saved.finalTotalCents, title: 'Pagar agendamento pelo site',
       });

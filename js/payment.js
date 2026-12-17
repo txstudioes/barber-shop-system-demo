@@ -14,8 +14,8 @@
 import {
   COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL, ensureSession, friendlyError,
-} from './supabase.js?v=20261217h';
-import { escapeHtml, formatBRL } from './core.js?v=20261217h';
+} from './supabase.js?v=20261217j';
+import { escapeHtml, formatBRL } from './core.js?v=20261217j';
 
 export const PAYMENT_METHODS = [
   { value: 'PIX', label: 'Pix', hint: 'QR Code e copia e cola' },
@@ -482,7 +482,7 @@ export function mountOwnerPayment(el, { shop, realMode }) {
     sessionKey: COMPANY_SESSION_KEY,
     kind: 'kora_subscription',
     shopId: shop.id,
-    amountCents: permanent ? 11990 : shop.subscription?.monthlyCents,
+    amountCents: permanent ? 12490 : shop.subscription?.monthlyCents,
     title: permanent ? 'Testar pagamento na TX Studio' : 'Pagar assinatura da Kora',
     recurring: !permanent,
     testOnly: permanent && isTx,

@@ -5,7 +5,7 @@
 // Central e QR Code ISO/IEC 18004, modo byte, correcao nivel M).
 //
 // Quem for importar no navegador usa a versao de cache combinada:
-//   import { buildPixPayload, qrSvg } from './pix.js?v=20261217h';
+//   import { buildPixPayload, qrSvg } from './pix.js?v=20261217j';
 //
 // Uso tipico:
 //   const payload = buildPixPayload({
@@ -47,7 +47,7 @@ function normalizeKeyType(type) {
   if (type === undefined || type === null || type === '') return null;
   const clean = stripAccents(String(type)).trim().toLowerCase();
   const found = TYPE_ALIASES[clean];
-  if (!found) fail('pix_key_type_invalid', 'Tipo de chave Pix invalido.');
+  if (!found) fail('pix_key_type_invalid', 'Tipo de chave Pix inválido.');
   return found;
 }
 
@@ -81,7 +81,7 @@ export function isValidCnpj(value) {
 function normalizeCpf(raw) {
   const digits = onlyDigits(raw);
   if (!isValidCpf(digits)) {
-    fail('pix_key_invalid', 'Chave Pix CPF invalida: confira os digitos.');
+    fail('pix_key_invalid', 'Chave Pix CPF inválida: confira os dígitos.');
   }
   return digits;
 }
@@ -89,7 +89,7 @@ function normalizeCpf(raw) {
 function normalizeCnpj(raw) {
   const digits = onlyDigits(raw);
   if (!isValidCnpj(digits)) {
-    fail('pix_key_invalid', 'Chave Pix CNPJ invalida: confira os digitos.');
+    fail('pix_key_invalid', 'Chave Pix CNPJ inválida: confira os dígitos.');
   }
   return digits;
 }
@@ -107,7 +107,7 @@ function normalizeEmail(raw) {
     && labels.length >= 2
     && labels.every(label => /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/.test(label))
     && /^[a-z]{2,}$/.test(labels[labels.length - 1]);
-  if (!ok) fail('pix_key_invalid', 'Chave Pix e-mail invalida.');
+  if (!ok) fail('pix_key_invalid', 'Chave Pix e-mail inválida.');
   return email;
 }
 
@@ -123,7 +123,7 @@ const VALID_DDDS = new Set([
 function normalizeTelefone(raw) {
   const text = String(raw).trim();
   if (/[a-z]/i.test(text)) {
-    fail('pix_key_invalid', 'Chave Pix telefone invalida.');
+    fail('pix_key_invalid', 'Chave Pix telefone inválida.');
   }
   let digits = onlyDigits(text);
   if (text.startsWith('+')) {
@@ -142,7 +142,7 @@ function normalizeTelefone(raw) {
     || (subscriber.length === 8 && /^[2-5]/.test(subscriber));
   if (!VALID_DDDS.has(ddd) || !okSubscriber) {
     fail('pix_key_invalid',
-      'Chave Pix telefone invalida: use DDD + numero, ex.: (27) 99999-0000.');
+      'Chave Pix telefone inválida: use DDD + número, ex.: (27) 99999-0000.');
   }
   return `+55${digits}`;
 }
@@ -153,7 +153,7 @@ function normalizeAleatoria(raw) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
     .test(text) && !/^[0-9a-f]{32}$/.test(text)) {
     fail('pix_key_invalid',
-      'Chave Pix aleatoria invalida: ela tem formato de UUID.');
+      'Chave Pix aleatória inválida: ela tem formato de UUID.');
   }
   return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16),
     hex.slice(16, 20), hex.slice(20)].join('-');
@@ -203,7 +203,7 @@ export function normalizePixKey(value, type) {
   const resolved = wanted || detectPixKeyType(text);
   if (!resolved) {
     fail('pix_key_invalid',
-      'Chave Pix nao reconhecida: confira o formato ou informe o tipo.');
+      'Chave Pix não reconhecida: confira o formato ou informe o tipo.');
   }
   const key = NORMALIZERS[resolved](text);
   if (key.length > 77) fail('pix_key_invalid', 'Chave Pix longa demais.');
@@ -261,7 +261,7 @@ function amountField(amountCents) {
   if (!Number.isSafeInteger(amountCents) || amountCents < 0
     || amountCents > 999999999999) {
     fail('pix_amount_invalid',
-      'Valor do Pix invalido: informe centavos inteiros, ex.: 11990.');
+      'Valor do Pix inválido: informe centavos inteiros, ex.: 11990.');
   }
   const reais = Math.floor(amountCents / 100);
   const cents = String(amountCents % 100).padStart(2, '0');
@@ -291,7 +291,7 @@ export function buildPixPayload(options = {}) {
     const withDescription = merchant + tlv('02', description);
     if (withDescription.length > 99) {
       fail('pix_description_too_long',
-        'Descricao longa demais para caber junto da chave Pix.');
+        'Descrição longa demais para caber junto da chave Pix.');
     }
     merchant = withDescription;
   }
@@ -354,7 +354,7 @@ const dataCodewords = version => totalCodewords(version)
 // 8 bits ate a versao 9, 16 bits da 10 em diante).
 export function qrByteCapacity(version) {
   if (!Number.isInteger(version) || version < 1 || version > QR_MAX_VERSION) {
-    fail('qr_version_invalid', `Versao de QR invalida: ${version}.`);
+    fail('qr_version_invalid', `Versão de QR inválida: ${version}.`);
   }
   const headerBits = 4 + (version <= 9 ? 8 : 16);
   return Math.floor((dataCodewords(version) * 8 - headerBits) / 8);
@@ -643,7 +643,7 @@ export function qrMatrix(text, options = {}) {
   } else {
     if (bytes.length > qrByteCapacity(version)) {
       fail('qr_payload_too_large',
-        `Texto nao cabe na versao ${version} do QR Code.`);
+        `Texto não cabe na versão ${version} do QR Code.`);
     }
   }
   if (options.mask !== undefined && options.mask !== null
@@ -673,7 +673,7 @@ const escapeXml = value => String(value)
 const validColor = (value, fallback) => {
   if (value === undefined || value === null) return fallback;
   if (/^#[0-9a-f]{3,8}$/i.test(value) || /^[a-z]+$/i.test(value)) return value;
-  fail('qr_color_invalid', 'Cor do QR Code invalida.');
+  fail('qr_color_invalid', 'Cor do QR Code inválida.');
 };
 
 // SVG do QR pronto para innerHTML, com zona de silencio (margin em

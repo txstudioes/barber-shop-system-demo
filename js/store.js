@@ -14,7 +14,7 @@ import {
   MARCOS_SERVICES, MARCOS_HOURS, MARCOS_BRAND_COLOR,
   VISIBILITY_KEYS, defaultVisibility, visibilityOf,
   DEFAULT_BACKGROUND_INTENSITY, normalizeBackgroundIntensity, isSafeImage, normalizePriceFields, formatBRL,
-} from './core.js?v=20261217h';
+} from './core.js?v=20261217j';
 
 const KEY = 'kora-demo-v2';
 
@@ -234,7 +234,7 @@ export async function migrateDb(db) {
     }
     // Painel de CEO (14/12/2026): mensalidade da assinatura editavel
     // pelo master. Empresa antiga ganha o valor padrao da
-    // assinatura (R$ 119,90) so onde falta; escolha ja feita pelo
+    // assinatura (R$ 124,90) so onde falta; escolha ja feita pelo
     // master nunca e sobrescrita. Permanente (presente) e sempre R$ 0.
     if (isObj(shop.subscription)) {
       shop.subscription.monthlyCents = shop.subscription.status === 'permanente'

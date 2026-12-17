@@ -231,11 +231,13 @@ export function googleFontsUrl(fontIds) {
 export const SUBSCRIPTION_STATUSES = ['ativa', 'teste', 'atrasada', 'bloqueada', 'cancelada', 'permanente'];
 
 // Mensalidade da assinatura da empresa na Kora, em centavos, editavel
-// SO pelo Kora Master (painel de CEO). O Lucas decidiu o preco
-// final em 15/12/2026: R$ 119,90/mes e R$ 1.199/ano, editavel pelo
+// SO pelo Kora Master (painel de CEO). Preco final decidido pelo
+// Lucas em 17/12/2026: R$ 124,90/mes ou R$ 1.124,90/ano
+// (12 meses no mensal somam R$ 1.498,80; economia de R$ 373,90,
+// cerca de 3 meses de desconto). Editavel pelo
 // master quando houver condicao especial. Permanente e sempre R$ 0.
-export const DEFAULT_MONTHLY_CENTS = 11990;
-export const DEFAULT_YEARLY_CENTS = 119900;
+export const DEFAULT_MONTHLY_CENTS = 12490;
+export const DEFAULT_YEARLY_CENTS = 112490;
 
 export function normalizeMonthlyCents(value, fallback = DEFAULT_MONTHLY_CENTS) {
   const n = Number(value);

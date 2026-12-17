@@ -13,8 +13,8 @@ import {
   deleteRows, rpc, rest, uploadMedia, isUuid, friendlyError, updatePassword, selectPage,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
   googleOAuthUrl, captureOAuthCustomerSession,
-} from './supabase.js?v=20261217h';
-import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217h';
+} from './supabase.js?v=20261217j';
+import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217j';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -104,7 +104,7 @@ export function shopFromRow(row, { publicView = false } = {}) {
           plan: row.subscription_plan || '',
           trialEndsAt: row.trial_ends_at || null,
           dueAt: row.subscription_due_at || null,
-          monthlyCents: row.subscription_monthly_cents ?? 11990,
+          monthlyCents: row.subscription_monthly_cents ?? 12490,
         },
   };
 }
@@ -296,7 +296,7 @@ export function shopToRow(shop, { master = false } = {}) {
     row.trial_ends_at = sub.trialEndsAt || null;
     row.subscription_due_at = sub.dueAt || null;
     row.subscription_monthly_cents = sub.status === 'permanente'
-      ? 0 : (sub.monthlyCents ?? 11990);
+      ? 0 : (sub.monthlyCents ?? 12490);
   }
   return row;
 }

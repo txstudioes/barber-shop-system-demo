@@ -15,7 +15,7 @@ import {
   VISIBILITY_KEYS, defaultVisibility, visibilityOf,
   DEFAULT_BACKGROUND_INTENSITY, normalizeBackgroundIntensity, isSafeImage, normalizePriceFields, formatBRL,
   NICHE_MODELS, nicheModelShop, nicheModelItems,
-} from './core.js?v=20261217o';
+} from './core.js?v=20261217q';
 
 const KEY = 'kora-demo-v2';
 
@@ -338,9 +338,9 @@ export async function migrateDb(db) {
     shopRA = {
       id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)',
       slug: 'barbearia-ra', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerRA.id,
-      segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', backgroundImage: '', backgroundEnabled: false, backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY, brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
+      segment: 'Barbearia', city: 'Recife/PE', instagram: 'barbeariara', coverImage: 'https://koraagenda.com.br/assets/brand/ra-capa.webp', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: 'https://koraagenda.com.br/assets/brand/ra-logo.webp', backgroundImage: 'https://koraagenda.com.br/assets/brand/ra-fundo.webp', backgroundEnabled: true, backgroundIntensity: 45, brandColor: '#123B6D', headingFont: 'fraunces', bodyFont: 'dm-sans', sameFont: false,
       description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
-      promoTitle: '', promoText: '', heroTitle: '',
+      promoTitle: '', promoText: '', heroTitle: 'Seu horário, do seu jeito',
       customTextTitle: '', customText: '', visibility: defaultVisibility(false),
       benefits: DEMO_BENEFITS.map(b => ({ ...b })),
       units: [

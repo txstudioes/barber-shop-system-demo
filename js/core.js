@@ -701,9 +701,9 @@ export async function seedDemo() {
   };
   const shopRA = {
     id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerRA.id,
-    segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', backgroundImage: '', backgroundEnabled: false, backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY, brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
+    segment: 'Barbearia', city: 'Recife/PE', instagram: 'barbeariara', coverImage: 'https://koraagenda.com.br/assets/brand/ra-capa.webp', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: 'https://koraagenda.com.br/assets/brand/ra-logo.webp', backgroundImage: 'https://koraagenda.com.br/assets/brand/ra-fundo.webp', backgroundEnabled: true, backgroundIntensity: 45, brandColor: '#123B6D', headingFont: 'fraunces', bodyFont: 'dm-sans', sameFont: false,
     description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
-    promoTitle: '', promoText: '', heroTitle: '',
+    promoTitle: '', promoText: '', heroTitle: 'Seu horário, do seu jeito',
     customTextTitle: '', customText: '', visibility: defaultVisibility(false),
     benefits: DEMO_BENEFITS.map(b => ({ ...b })),
     units: [
@@ -2581,6 +2581,12 @@ export function adminShop(db, token) {
     id: shop.id, name: shop.name, slug: shop.slug, whatsapp: shop.whatsapp || '',
     subscription: subscriptionState(shop),
     ...vitrineOf(shop),
+    // Pagamento opcional do dono (17/12/2026): paymentEnabled e a
+    // liberacao da Kora (conta/subconta pronta); sitePaymentOwnerEnabled
+    // e a alavanca Sim/Nao do dono. Vitrine so mostra pagamento pelo
+    // site com os dois true. Pix direto tem alavanca propria abaixo.
+    paymentEnabled: shop.paymentEnabled === true,
+    sitePaymentOwnerEnabled: shop.sitePaymentOwnerEnabled === true,
     // Pix direto: o dono le a propria configuracao inteira, inclusive
     // rascunho desligado. Publico so ve com pixEnabled (publicShop).
     pixEnabled: shop.pixEnabled === true,
@@ -2609,6 +2615,7 @@ export function adminUpdateShop(db, token, fields = {}) {
     backgroundImage, backgroundEnabled, backgroundIntensity,
     visibility, customTextTitle, customText,
     pixEnabled, pixKeyType, pixKey, pixReceiverName, pixReceiverCity,
+    sitePaymentOwnerEnabled,
     pickupEnabled, pickupInfoText, deliveryEnabled, deliveryFeeCents,
     freeShippingAboveCents, deliveryEstimateText,
     deliveryAreaText } = fields;
@@ -2726,6 +2733,15 @@ export function adminUpdateShop(db, token, fields = {}) {
       pixReceiverCity: pixReceiverCity !== undefined
         ? pixReceiverCity : shop.pixReceiverCity,
     }));
+  }
+  // Alavanca do dono para pagamento pelo site: so booleano, igual ao
+  // Pix. Nao libera nada sozinha: sem paymentEnabled da Kora, a
+  // vitrine continua sem painel (publicShop exige os dois).
+  if (sitePaymentOwnerEnabled !== undefined) {
+    if (typeof sitePaymentOwnerEnabled !== 'boolean') {
+      throw new Error('PAGAMENTO_INVALIDO');
+    }
+    clean.sitePaymentOwnerEnabled = sitePaymentOwnerEnabled;
   }
   // Entrega/frete: valida a configuracao resultante inteira, igual ao
   // Pix. Entrega ligada sem frete definido recusa sem gravar metade.
@@ -3250,8 +3266,13 @@ export function publicShop(db, shopId) {
     ...vitrine,
     visibility: vis,
     bookingEnabled: vis.booking,
-    // So true explicito libera o painel de pagamento na vitrine.
-    paymentEnabled: shop.paymentEnabled === true,
+    // Pagamento pelo site e opcional do dono: so aparece com a
+    // liberacao da Kora E a alavanca do dono em Sim. Dono em Nao =
+    // sem painel, mesmo liberado; pedido/agendamento segue normal e
+    // o pagamento combina pelo WhatsApp ou na loja.
+    paymentEnabled: shop.paymentEnabled === true
+      && shop.sitePaymentOwnerEnabled === true,
+    sitePaymentOwnerEnabled: shop.sitePaymentOwnerEnabled === true,
     // Pix direto so sai com pixEnabled true; desligado, nem o
     // rascunho da chave aparece na leitura publica.
     pixEnabled: shop.pixEnabled === true,

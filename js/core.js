@@ -185,6 +185,8 @@ export const FONT_CATALOG = [
     family: 'DM Sans', stack: '"DM Sans", system-ui, sans-serif' },
   { id: 'oswald', name: 'Oswald', style: 'Forte esportiva',
     family: 'Oswald', stack: '"Oswald", "Arial Narrow", sans-serif' },
+  { id: 'barlow', name: 'Barlow', style: 'Forte e legível',
+    family: 'Barlow', stack: '"Barlow", system-ui, sans-serif' },
   { id: 'quicksand', name: 'Quicksand', style: 'Delicada arredondada',
     family: 'Quicksand', stack: '"Quicksand", system-ui, sans-serif' },
   { id: 'nunito', name: 'Nunito', style: 'Arredondada amigável',
@@ -701,7 +703,7 @@ export async function seedDemo() {
   };
   const shopRA = {
     id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerRA.id,
-    segment: 'Barbearia', city: 'Recife/PE', instagram: 'barbeariara', coverImage: 'https://koraagenda.com.br/assets/brand/ra-capa.webp', carouselEnabled: true, carouselPosition: 'topo', carouselMotion: 'automatico', banners: [{ image: 'https://koraagenda.com.br/assets/brand/ra-banner-capa.webp', title: 'Barbearia RA · Recife' }, { image: 'https://koraagenda.com.br/assets/brand/ra-banner-clube.webp', title: 'RA Club · clube de assinatura' }, { image: 'https://koraagenda.com.br/assets/brand/ra-banner-kid.webp', title: 'RA Club Kid · clube infantil' }], logoImage: 'https://koraagenda.com.br/assets/brand/ra-logo.webp', backgroundImage: 'https://koraagenda.com.br/assets/brand/ra-fundo-calmo.webp', backgroundEnabled: true, backgroundIntensity: 25, brandColor: '#123B6D', headingFont: 'fraunces', bodyFont: 'dm-sans', sameFont: false,
+    segment: 'Barbearia', city: 'Recife/PE', instagram: 'barbeariara', coverImage: 'https://koraagenda.com.br/assets/brand/ra-capa.webp', carouselEnabled: true, carouselPosition: 'topo', carouselMotion: 'automatico', banners: [{ image: 'https://koraagenda.com.br/assets/brand/ra-banner-capa.webp', title: 'Barbearia RA · Recife' }, { image: 'https://koraagenda.com.br/assets/brand/ra-banner-clube.webp', title: 'RA Club · clube de assinatura' }, { image: 'https://koraagenda.com.br/assets/brand/ra-banner-kid.webp', title: 'RA Club Kid · clube infantil' }], logoImage: 'https://koraagenda.com.br/assets/brand/ra-logo.webp', backgroundImage: 'https://koraagenda.com.br/assets/brand/ra-fundo-exclusivo.webp', backgroundEnabled: true, backgroundIntensity: 35, brandColor: '#C9A227', headingFont: 'oswald', bodyFont: 'barlow', sameFont: false,
     description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
     promoTitle: '', promoText: '', heroTitle: 'Seu horário, do seu jeito',
     customTextTitle: '', customText: '', visibility: defaultVisibility(false),

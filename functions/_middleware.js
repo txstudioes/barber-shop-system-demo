@@ -9,9 +9,9 @@
 // vencem os valores publicos abaixo.
 const RESERVED = new Set([
   'painel', 'empresa', 'profissional', 'entrar', 'master', 'admin', 'cliente',
-  'index', 'api', 'kora', 'loja', 'vitrine', 'vendas', 'privacidade',
+  'index', 'api', 'kora', 'loja', 'vitrine', 'vendas', 'privacidade', 'modelos',
 ]);
-const DEMO_SLUGS = new Set(['demo-a', 'demo-b', 'barbearia-ra']);
+const DEMO_SLUGS = new Set(['demo-a','demo-b','barbearia-ra','modelo-loja','modelo-barbearia','modelo-salao','modelo-lava-jato','modelo-mecanico','modelo-academia','modelo-estetica','modelo-pet','modelo-restaurante','modelo-clinica']);
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains',

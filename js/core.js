@@ -25,7 +25,7 @@ export const ORDER_IDEMPOTENCY_WINDOW_MS = 5 * 60 * 1000;
 
 // Links que nunca podem ser de uma empresa: colidem com rotas da
 // propria Kora quando o dominio proprio entrar (koraagenda.com.br/<slug>).
-export const RESERVED_SLUGS = ['master', 'admin', 'cliente', 'index', 'api', 'kora', 'painel', 'empresa', 'entrar', 'loja', 'vitrine', 'vendas', 'profissional', 'privacidade'];
+export const RESERVED_SLUGS = ['master', 'admin', 'cliente', 'index', 'api', 'kora', 'painel', 'empresa', 'entrar', 'loja', 'vitrine', 'vendas', 'profissional', 'privacidade', 'modelos'];
 
 // Horario HH:MM de verdade (00:00 a 23:59). '25:99' e '9h' nao passam.
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -601,6 +601,62 @@ export const DEMO_PROMO_CODES = [
   { id: 'promo_demo_ra_bemvindo15', shopId: 'shop_demo_ra', code: 'BEMVINDO15', ownerName: 'Primeira compra (demonstração)', discountType: 'percent', discountPercent: 15, discountAmountCents: 0, expiresAt: null, usageLimit: null, active: true, onePerCustomer: true, firstPurchase: true },
 ];
 
+// ---------- Modelos base por nicho (17/12/2026) ----------
+// Dez vitrines ficticias e etiquetadas para mostrar a um cliente como a
+// Kora fica no nicho dele, sem dado real: sem WhatsApp, Instagram,
+// endereco, foto ou preco de empresa de verdade. Cada modelo tem conta
+// demo propria (so demonstracao local) para abrir o painel do dono.
+const niche = (key,label,mode,color,font,hero,description,services,products,professionals) =>
+  ({key,label,slug:`modelo-${key}`,mode,color,font,hero,description,services,products,professionals,
+    email:`demo-${key}@kora.demo`,password:`demo-${key}-123`});
+export const NICHE_MODELS = [
+ niche('loja','Loja','catalogo','#1D4ED8','montserrat','Produtos para pedir pelo link','Modelo de demonstração para loja: catálogo, carrinho e pedido organizado no painel.',[],
+  [['Camiseta básica (demonstração)','Vestuário',4990],['Tênis casual (demonstração)','Calçados',14990],['Boné (demonstração)','Acessórios',3990]],[]),
+ niche('barbearia','Barbearia','agenda','#26262F','oswald','Corte e barba com horário marcado','Modelo de demonstração para barbearia: serviço, barbeiro, dia e horário pelo link.',
+  [['Corte (demonstração)',40],['Barba (demonstração)',30],['Corte + barba (demonstração)',70]],
+  [['Pomada modeladora (demonstração)','Cuidados',3990]],['Barbeiro Demo','Barbeira Demo']),
+ niche('salao','Salão de beleza','agenda','#DB2777','playfair-display','Beleza com hora marcada','Modelo de demonstração para salão: serviços, profissionais e agenda online.',
+  [['Escova (demonstração)',50],['Corte feminino (demonstração)',60],['Coloração (demonstração)',120]],
+  [['Máscara capilar (demonstração)','Cuidados',4990]],['Cabeleireira Demo','Colorista Demo']),
+ niche('lava-jato','Lava-jato','agenda','#0F766E','montserrat','Seu carro limpo sem espera','Modelo de demonstração para lava-jato: tipo de lavagem e horário reservado.',
+  [['Lavagem simples (demonstração)',40],['Lavagem completa (demonstração)',80],['Higienização interna (demonstração)',120]],
+  [['Cera protetora (demonstração)','Cuidados',5990]],['Equipe Demo 1','Equipe Demo 2']),
+ niche('mecanico','Mecânico','agenda','#C2410C','oswald','Revisão e manutenção com agenda','Modelo de demonstração para oficina: avaliação, revisão e manutenção com horário.',
+  [['Avaliação (demonstração)',30],['Revisão (demonstração)',120],['Troca de óleo (demonstração)',45]],
+  [['Óleo do motor (demonstração)','Peças',8990]],['Mecânico Demo','Mecânica Demo']),
+ niche('academia','Academia','agenda','#15803D','oswald','Treino e aula no seu horário','Modelo de demonstração para academia: aulas, avaliação e profissionais.',
+  [['Aula experimental (demonstração)',60],['Avaliação física (demonstração)',45],['Aula coletiva (demonstração)',50]],
+  [['Garrafa de treino (demonstração)','Acessórios',3490]],['Instrutor Demo','Instrutora Demo']),
+ niche('estetica','Estética','agenda','#881337','cormorant-garamond','Cuidado com hora marcada','Modelo de demonstração para estética: procedimentos e agenda por profissional.',
+  [['Limpeza de pele (demonstração)',60],['Massagem relaxante (demonstração)',50],['Design de sobrancelha (demonstração)',30]],
+  [['Kit de cuidados (demonstração)','Cuidados',7990]],['Esteticista Demo','Massoterapeuta Demo']),
+ niche('pet','Pet shop','agenda','#B45309','nunito','Banho, tosa e cuidado pet','Modelo de demonstração para pet shop: banho, tosa e produtos para o pet.',
+  [['Banho (demonstração)',60],['Banho + tosa (demonstração)',100],['Tosa higiênica (demonstração)',40]],
+  [['Shampoo pet (demonstração)','Cuidados',2990]],['Banhista Demo','Tosadora Demo']),
+ niche('restaurante','Restaurante e confeitaria','catalogo','#9B0C0C','fraunces','Peça pelo link, sem bagunça','Modelo de demonstração para restaurante e confeitaria: cardápio, carrinho e pedido.',[],
+  [['Prato do dia (demonstração)','Cardápio',2990],['Bolo de pote (demonstração)','Doces',1490],['Suco natural (demonstração)','Bebidas',990]],[]),
+ niche('clinica','Clínica e serviços','agenda','#0F766E','inter','Consulta e atendimento com agenda','Modelo de demonstração para clínica e serviços: profissional, dia e horário online.',
+  [['Consulta inicial (demonstração)',40],['Retorno (demonstração)',25],['Avaliação (demonstração)',30]],
+  [],['Profissional Demo 1','Profissional Demo 2']),
+];
+export const NICHE_MODEL_SLUGS = NICHE_MODELS.map(m=>m.slug);
+export function nicheModelShop(model,ownerId){return {
+ id:`shop_modelo_${model.key.replaceAll('-','_')}`,name:`${model.label} Modelo (demonstração)`,slug:model.slug,mode:model.mode,
+ brandColor:model.color,headingFont:model.font,bodyFont:'inter',sameFont:false,whatsapp:'',active:true,
+ createdAt:new Date().toISOString(),subscription:{status:'ativa',plan:'Modelo de demonstração',trialEndsAt:null,dueAt:null,monthlyCents:0},ownerId,segment:model.label,city:'',instagram:'',
+ coverImage:'',carouselEnabled:false,carouselPosition:'topo',banners:[],logoImage:'',backgroundImage:'',
+ backgroundEnabled:false,backgroundIntensity:DEFAULT_BACKGROUND_INTENSITY,description:model.description,
+ promoTitle:'',promoText:'',heroTitle:model.hero,customTextTitle:'',customText:'',visibility:defaultVisibility(false),
+ benefits:[{title:'Modelo de demonstração',text:'Dados fictícios para você ver como fica no seu nicho.'},
+ {title:model.mode==='catalogo'?'Pedido pelo link':'Agendamento pelo link',text:'O cliente escolhe sem precisar ligar.'},
+ {title:'Painel do dono',text:'Você acompanha e edita tudo em um lugar.'}],
+ units:[{name:'Unidade de demonstração',address:'Endereço de demonstração'}]};}
+export function nicheModelItems(model,shopId){return {
+ barbers:model.professionals.map((name,i)=>({id:`barb_modelo_${model.key}_${i+1}`,shopId,name,active:true})),
+ services:model.services.map(([name,durationMin],i)=>({id:`serv_modelo_${model.key}_${i+1}`,shopId,name,durationMin,priceCents:null,priceFrom:false,priceLabel:'Consultar valor',active:true,description:'Serviço fictício de demonstração.'})),
+ products:model.products.map(([name,category,priceCents],i)=>({id:`prod_modelo_${model.key}_${i+1}`,shopId,name,category,priceCents,colors:[],sizes:[],available:true,featured:i===0,photoUrl:'',photos:[],description:'Produto fictício de demonstração, com valor de exemplo.'})),
+ hours:[0,1,2,3,4,5,6].map(weekday=>({shopId,weekday,open:weekday===0?null:'09:00',close:weekday===0?null:'19:00'}))};}
+
 // ---------- Banco de demonstracao (ficticio, etiquetado) ----------
 export async function seedDemo() {
   const mkUser = async (email, password, role) => {
@@ -620,6 +676,9 @@ export async function seedDemo() {
   const ownerTx = await mkUser(TX_DEMO_EMAIL, TX_DEMO_PASSWORD, 'owner');
   // Marcos Barbearia dentro da Kora (teste): conta ficticia de demonstracao.
   const ownerMarcos = await mkUser(MARCOS_DEMO_EMAIL, MARCOS_DEMO_PASSWORD, 'owner');
+  const modelOwners=[]; for(const model of NICHE_MODELS) modelOwners.push(await mkUser(model.email,model.password,'owner'));
+  const modelShops=NICHE_MODELS.map((m,i)=>nicheModelShop(m,modelOwners[i].id));
+  const modelItems=NICHE_MODELS.map((m,i)=>nicheModelItems(m,modelShops[i].id));
   // slug = link proprio e limpo da empresa: koraagenda.com.br/<slug>.
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = {
@@ -658,9 +717,9 @@ export async function seedDemo() {
   }));
   return {
     demo: true,
-    users: [master, ownerA, ownerB, ownerRA, ownerBhrisa, ownerTx, ownerMarcos],
+    users: [master, ownerA, ownerB, ownerRA, ownerBhrisa, ownerTx, ownerMarcos, ...modelOwners],
     auditLog: [],
-    shops: [shopA, shopB, shopRA, bhrisaShop(ownerBhrisa.id), txStudioShop(ownerTx.id), marcosBarbeariaShop(ownerMarcos.id)],
+    shops: [shopA, shopB, shopRA, bhrisaShop(ownerBhrisa.id), txStudioShop(ownerTx.id), marcosBarbeariaShop(ownerMarcos.id), ...modelShops],
     barbers: [
       { id: 'barb_a1', shopId: shopA.id, name: 'Barbeiro Demo 1', active: true },
       { id: 'barb_a2', shopId: shopA.id, name: 'Barbeiro Demo 2', active: true },
@@ -669,6 +728,7 @@ export async function seedDemo() {
       { id: 'barb_ra2', shopId: shopRA.id, name: 'Profissional 2', active: true },
       { id: 'barb_tx_lucas', shopId: TX_SHOP_ID, name: 'Lucas', active: true },
       { id: 'barb_marcos', shopId: MARCOS_SHOP_ID, name: 'Marcos', active: true },
+      ...modelItems.flatMap(x=>x.barbers),
     ],
     services: [
       { id: 'serv_a1', shopId: shopA.id, name: 'Corte (demonstração)', durationMin: 40, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
@@ -679,9 +739,10 @@ export async function seedDemo() {
       { id: 'serv_ra3', shopId: shopRA.id, name: 'Corte + Barba (demonstração)', durationMin: 70, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
       ...TX_SERVICES.map(x => ({ ...x })),
       ...MARCOS_SERVICES.map(x => ({ ...x })),
+      ...modelItems.flatMap(x=>x.services),
     ],
     products: [...BHRISA_PRODUCTS.map(p => ({ ...p })),
-      ...DEMO_BOOKING_PRODUCTS.map(p => ({ ...p }))],
+      ...DEMO_BOOKING_PRODUCTS.map(p => ({ ...p })), ...modelItems.flatMap(x=>x.products)],
     hours: [
       ...hours().map(h => ({ ...h, shopId: BHRISA_SHOP_ID })),
       ...hours().map(h => ({ ...h, shopId: shopA.id })),
@@ -689,6 +750,7 @@ export async function seedDemo() {
       ...hours().map(h => ({ ...h, shopId: shopRA.id })),
       ...TX_HOURS.map(h => ({ ...h })),
       ...MARCOS_HOURS.map(h => ({ ...h })),
+      ...modelItems.flatMap(x=>x.hours),
     ],
     blocks: [],
     clients: [

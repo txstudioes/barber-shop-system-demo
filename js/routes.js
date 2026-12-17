@@ -14,7 +14,7 @@ export const KORA_ORIGIN = 'https://koraagenda.com.br';
 export const ROUTE_KEY = 'kora-clean-route';
 export const RESERVED_ROUTES = [
   'painel', 'empresa', 'profissional', 'entrar', 'master', 'admin', 'cliente',
-  'index', 'api', 'kora', 'loja', 'vitrine', 'vendas', 'privacidade',
+  'index', 'api', 'kora', 'loja', 'vitrine', 'vendas', 'privacidade', 'modelos',
 ];
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -47,6 +47,9 @@ export function resolveRoute(pathname = '/', hostname = '') {
   }
   if (rest === 'vendas' || rest === 'vendas.html') {
     return { screen: 'vendas.html', clean: 'vendas', base };
+  }
+  if (rest === 'modelos' || rest === 'modelos.html') {
+    return { screen: 'modelos.html', clean: 'modelos', base };
   }
   if (rest === 'privacidade' || rest === 'privacidade.html') {
     return { screen: 'privacidade.html', clean: 'privacidade', base };

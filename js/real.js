@@ -14,8 +14,8 @@ import {
   deleteRows, rpc, rest, uploadMedia, isUuid, friendlyError, updatePassword, selectPage,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
   googleOAuthUrl, captureOAuthCustomerSession,
-} from './supabase.js?v=20261217l';
-import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217l';
+} from './supabase.js?v=20261217n';
+import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217n';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';

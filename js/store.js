@@ -14,7 +14,8 @@ import {
   MARCOS_SERVICES, MARCOS_HOURS, MARCOS_BRAND_COLOR,
   VISIBILITY_KEYS, defaultVisibility, visibilityOf,
   DEFAULT_BACKGROUND_INTENSITY, normalizeBackgroundIntensity, isSafeImage, normalizePriceFields, formatBRL,
-} from './core.js?v=20261217l';
+  NICHE_MODELS, nicheModelShop, nicheModelItems,
+} from './core.js?v=20261217n';
 
 const KEY = 'kora-demo-v2';
 
@@ -244,7 +245,7 @@ export async function migrateDb(db) {
     // Data de criacao para o grafico de crescimento do CEO: empresa de
     // demonstracao antiga (ficticia) ganha a data da migracao; empresa
     // criada pelo master ja nasce com a data real.
-    if (!shop.createdAt && (String(shop.id).startsWith('shop_demo')
+    if (!shop.createdAt && (String(shop.id).startsWith('shop_demo') || String(shop.id).startsWith('shop_modelo_')
       || shop.id === 'shop_bhrisa' || shop.id === 'shop_tx_studio'
       || shop.id === 'shop_marcos_barbearia')) {
       shop.createdAt = new Date().toISOString();
@@ -290,7 +291,7 @@ export async function migrateDb(db) {
     // comeca vazia (nada inventado); a demonstracao ganha os exemplos
     // factuais do sistema, que o dono edita ou remove na aba Vitrine.
     if (!Array.isArray(shop.benefits)) {
-      shop.benefits = String(shop.id).startsWith('shop_demo')
+      shop.benefits = String(shop.id).startsWith('shop_demo') || String(shop.id).startsWith('shop_modelo_')
         ? DEMO_BENEFITS.map(b => ({ ...b })) : [];
     }
     // Visibilidade da vitrine (15/12/2026): empresa antiga ganha tudo
@@ -482,6 +483,27 @@ export async function migrateDb(db) {
       }
     }
     db.demoPromoBemVindoV1 = true;
+  }
+  // Modelos por nicho (17/12/2026): navegador antigo ganha os 10 uma
+  // vez; flag impede ressuscitar modelo que o dono apagar depois.
+  if (!db.modelosNichosV1) {
+    for (const model of NICHE_MODELS) {
+      let owner = db.users.find(u => u.email === model.email);
+      if (!owner) {
+        const salt = `salt_modelo_${model.key}`;
+        owner = { id:`usr_modelo_${model.key}`, email:model.email, role:'owner', salt,
+          passwordHash: await hashPassword(model.password, salt) };
+        db.users.push(owner);
+      }
+      let shop = db.shops.find(x => x.slug === model.slug);
+      if (!shop) { shop = nicheModelShop(model, owner.id); db.shops.push(shop); }
+      const items = nicheModelItems(model, shop.id);
+      items.barbers.forEach(x=>addIfMissing(db.barbers,x));
+      items.services.forEach(x=>addIfMissing(db.services,x));
+      items.products.forEach(x=>addIfMissing(db.products,x));
+      items.hours.forEach(h=>{ if(!db.hours.some(x=>x.shopId===shop.id&&x.weekday===h.weekday)) db.hours.push(h); });
+    }
+    db.modelosNichosV1 = true;
   }
   return db;
 }

@@ -12,27 +12,27 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217h">
-<script src="js/image-fallback.js?v=20261217h"></script>
+<link rel="stylesheet" href="css/style.css?v=20261217j">
+<script src="js/image-fallback.js?v=20261217j"></script>
 </head>
 <body>
 <div id="loginView" class="login-page">
-  <div class="demo-tag" id="modeTag">KORA REAL · banco ligado</div>
+  <div class="demo-tag hidden" id="modeTag">DEMONSTRAÇÃO - dados fictícios</div>
   <div class="center-wrap">
     <div class="card login-card" id="loginCard">
       <img class="kora-logo kora-logo-login" src="assets/brand/logo-kora.webp" width="708" height="264" alt="Kora Agenda" fetchpriority="high">
       <h1 style="margin-top:14px">Empresa</h1>
       <p class="sub">Entre com o e-mail e a senha da sua empresa.</p>
-      <label>E-mail</label>
-      <input id="email" type="email" autocomplete="username" placeholder="dono@demo-a.local">
-      <label>Senha</label>
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="username" placeholder="seu@email.com">
+      <label for="password">Senha</label>
       <input id="password" type="password" autocomplete="current-password">
       <div class="captcha-slot" id="loginCaptcha"></div>
       <button id="loginBtn">Entrar</button>
       <form id="mfaForm" novalidate hidden>
         <p class="sub">Sua conta tem verificação em duas etapas. Digite o
           código de 6 dígitos do aplicativo autenticador.</p>
-        <label>Código do autenticador</label>
+        <label for="mfaCode">Código do autenticador</label>
         <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code"
           maxlength="6" placeholder="000000">
         <button id="mfaBtn" type="submit">Confirmar código e entrar</button>
@@ -42,7 +42,7 @@
         <a href="#" id="forgotLink">Esqueci minha senha</a></p>
       <div class="msg" id="loginMsg"></div>
       <form id="recoveryForm" novalidate hidden>
-        <label>E-mail da conta</label>
+        <label for="recoveryEmail">E-mail da conta</label>
         <input id="recoveryEmail" type="email" autocomplete="username"
           placeholder="seu@email.com">
         <div class="captcha-slot" id="recoveryCaptcha"></div>
@@ -52,8 +52,9 @@
           <a href="#" id="recoveryBack">Voltar para entrar</a></p>
         <div class="msg" id="recoveryMsg" role="alert"></div>
       </form>
-      <p class="sub" style="margin-top:14px">Empresa real: e-mail e senha da
-        assinatura. Demonstração separada: dono@demo-a.local / demo-a-123.</p>
+      <p class="sub hidden" id="demoHint" style="margin-top:14px">DEMONSTRAÇÃO
+        (dados fictícios, separados da conta real):
+        dono@demo-a.local / demo-a-123.</p>
     </div>
     <p class="page-foot">Kora · <a href="./">Entrada</a> · Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
   </div>
@@ -84,7 +85,7 @@
       <button data-tab="account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Configurações</button>
     </nav>
     <div class="sidebar-foot">
-      <span class="demo-pill" id="modePillSide">KORA REAL</span>
+      <span class="demo-pill hidden" id="modePillSide">DEMONSTRAÇÃO</span>
       <button class="logout-btn" id="logoutBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sair</button>
     </div>
   </aside>
@@ -95,7 +96,7 @@
         <h1 id="areaTitle">Visão geral</h1>
         <small id="areaSub">Resumo da sua empresa</small>
       </div>
-      <span class="demo-pill topbar-pill" id="modePillTop">KORA REAL</span>
+      <span class="demo-pill topbar-pill hidden" id="modePillTop">DEMONSTRAÇÃO</span>
       <div class="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <input id="globalSearch" type="search" placeholder="Buscar cliente..." aria-label="Buscar cliente">
@@ -143,6 +144,14 @@
 </div>
 
 <script>
+// Credenciais ficticias da demonstracao so aparecem quando a pessoa
+// abre a tela pedindo a demo (?demo=1), etiquetadas. Tela real de
+// entrada nao mostra credencial de demonstracao nem selo de modo.
+if (new URLSearchParams(location.search).get('demo') === '1') {
+  document.getElementById('demoHint')?.classList.remove('hidden');
+}
+</script>
+<script>
 // Nunca tela branca: se o modulo principal nao iniciar (cache antigo
 // misturado, dado salvo corrompido, rede lenta), mostra recuperacao com
 // recarregar ou limpar os dados da demonstracao deste aparelho.
@@ -188,8 +197,8 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf, formatDeliveryAddress,
-} from './js/core.js?v=20261217h';
-import { loadDb, saveDb } from './js/store.js?v=20261217h';
+} from './js/core.js?v=20261217j';
+import { loadDb, saveDb } from './js/store.js?v=20261217j';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
@@ -197,19 +206,19 @@ import {
   refreshAccountCustomers,
   mergeLoadedIntoSnapshot, hasPendingSync, serializePendingSync,
   parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261217h';
-import { mountCaptcha } from './js/captcha.js?v=20261217h';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261217h';
-import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261217h';
+} from './js/real.js?v=20261217j';
+import { mountCaptcha } from './js/captcha.js?v=20261217j';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261217j';
+import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261217j';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261217h';
-import { applyCleanUrl } from './js/routes.js?v=20261217h';
-import { mountGlassNav } from './js/glass-nav.js?v=20261217h';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217h';
-import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261217h';
-import { normalizePixKey } from './js/pix.js?v=20261217h';
+} from './js/supabase.js?v=20261217j';
+import { applyCleanUrl } from './js/routes.js?v=20261217j';
+import { mountGlassNav } from './js/glass-nav.js?v=20261217j';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217j';
+import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261217j';
+import { normalizePixKey } from './js/pix.js?v=20261217j';
 // Link de recuperacao que cair na empresa vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth (mesmo fluxo do
 // Master e da entrada).
@@ -671,9 +680,10 @@ $('floatingSaveVitrine').onclick = () => {
 };
 
 function enterPanel() {
-  const label = realMode ? 'KORA REAL' : 'DEMONSTRAÇÃO';
-  $('modePillSide').textContent = label;
-  $('modePillTop').textContent = label;
+  // Selo de modo so na demonstracao: empresa real nao ve selo nenhum.
+  $('modePillSide').classList.toggle('hidden', realMode);
+  $('modePillTop').classList.toggle('hidden', realMode);
+  $('modeTag').classList.toggle('hidden', realMode);
   $('loginView').classList.add('hidden');
   $('panel').classList.remove('hidden');
   const shop = adminShop(db, token);
@@ -2103,7 +2113,7 @@ function renderVitrine(body) {
       $('vHeroTitle').value || $('vName').value || shop.name;
     sample.querySelector('.font-sample-text').textContent =
       $('vDescription').value || 'Assim ficam os textos da sua vitrine para quem compra ou agenda.';
-    sample.querySelector('.font-sample-price').textContent = 'R$ 119,90';
+    sample.querySelector('.font-sample-price').textContent = 'R$ 124,90';
     sample.querySelector('.font-sample-cta').textContent =
       shop.mode === 'catalogo' ? 'Adicionar ao carrinho' : 'Agendar agora';
     loadChosenFonts();
@@ -2802,8 +2812,8 @@ function renderAccountSettings(body) {
     + (realMode ? '' : '<p class="sub">DEMONSTRAÇÃO: conta de treino, '
       + 'a troca de senha aqui não muda nenhuma conta real.</p>')
     + `<label>Nome da loja</label><input value="${escapeHtml(shop.name)}" readonly>`
-    + `<label>E-mail da conta</label><input value="${escapeHtml(email)}" readonly autocomplete="username">`
-    + '<label>Senha</label><input type="password" value="••••••••••" readonly '
+    + `<label for="recoveryEmail">E-mail da conta</label><input value="${escapeHtml(email)}" readonly autocomplete="username">`
+    + '<label for="password">Senha</label><input type="password" value="••••••••••" readonly '
     + 'aria-label="Senha atual, oculta">'
     + '<p class="sub" style="margin-top:10px">Primeiro acesso com a senha '
     + 'inicial? Altere aqui para uma senha só sua.</p>'
@@ -3211,7 +3221,10 @@ function render() {
 }
 
 // Se ja houver sessao valida, abre a janela da empresa; senao, fica no login.
-if (!realMode) $('modeTag').textContent = 'DEMONSTRAÇÃO - dados fictícios';
+// Selo DEMONSTRACAO so ao entrar no painel demo (enterPanel) ou
+// com ?demo=1 na tela de entrada; login real nao mostra selo.
+if (!realMode && new URLSearchParams(location.search).get('demo') === '1')
+  $('modeTag').classList.remove('hidden');
 if (token) {
   try { adminShop(db, token); enterPanel(); }
   catch { sessionStorage.removeItem('bss-token'); token = null; }

@@ -29,8 +29,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217h">
-<script src="js/image-fallback.js?v=20261217h"></script>
+<link rel="stylesheet" href="css/style.css?v=20261217j">
+<script src="js/image-fallback.js?v=20261217j"></script>
 </head>
 <body>
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
@@ -51,13 +51,12 @@
 
   <section class="split-form-wrap" id="conteudo" tabindex="-1" aria-label="Entrar na Kora">
     <div class="split-form">
-      <span class="demo-pill">KORA REAL · banco ligado</span>
       <h2>Entrar na Kora</h2>
       <p class="sub">Entre com o e-mail e a senha da sua empresa para abrir o painel do dono.
         A conta da empresa é criada pela Kora ao fechar a assinatura.</p>
       <form id="loginForm" novalidate>
         <label for="email">E-mail da empresa</label>
-        <input id="email" type="email" autocomplete="username" placeholder="dono@demo-a.local">
+        <input id="email" type="email" autocomplete="username" placeholder="seu@email.com">
         <label for="password">Senha</label>
         <div class="password-wrap">
           <input id="password" type="password" autocomplete="current-password" placeholder="Sua senha">
@@ -111,9 +110,9 @@
           Salvar senha nova</button>
         <div class="msg" id="newPasswordMsg" role="alert"></div>
       </form>
-      <p class="split-hint">Empresa real: entre com o e-mail e a senha da sua
-        assinatura. Demonstração separada, com dados fictícios:
-        dono@demo-a.local / demo-a-123.</p>
+      <p class="split-hint hidden" id="demoHint">DEMONSTRAÇÃO (dados
+        fictícios, separados da conta real): dono@demo-a.local /
+        demo-a-123.</p>
 
       <p class="split-master"><a href="vendas">Conhecer a Kora e ver o preço</a></p>
       <p class="split-master"><a href="painel">Acesso Kora Master</a></p>
@@ -123,6 +122,14 @@
   </section>
 </main>
 
+<script>
+// Credenciais ficticias da demonstracao so aparecem quando a pessoa
+// abre a tela pedindo a demo (?demo=1), etiquetadas. Tela real de
+// entrada nao mostra credencial de demonstracao nem selo de modo.
+if (new URLSearchParams(location.search).get('demo') === '1') {
+  document.getElementById('demoHint')?.classList.remove('hidden');
+}
+</script>
 <script>
 // Nunca tela branca: se o modulo principal nao iniciar (cache antigo
 // misturado, dado salvo corrompido, rede lenta), mostra recuperacao com
@@ -158,17 +165,17 @@ window.__koraBootTimer = setTimeout(function () {
 }, 15000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261217h';
-import { loadDb, saveDb } from './js/store.js?v=20261217h';
+import { login } from './js/core.js?v=20261217j';
+import { loadDb, saveDb } from './js/store.js?v=20261217j';
 import {
   realCompanyLogin, loadRealOwner, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261217h';
+} from './js/real.js?v=20261217j';
 import {
   isDemoEmail, requestPasswordReset, parseRecoveryReturn,
   resolveRecoverySession, completePasswordRecovery,
-} from './js/supabase.js?v=20261217h';
-import { mountCaptcha } from './js/captcha.js?v=20261217h';
-import { applyCleanUrl } from './js/routes.js?v=20261217h';
+} from './js/supabase.js?v=20261217j';
+import { mountCaptcha } from './js/captcha.js?v=20261217j';
+import { applyCleanUrl } from './js/routes.js?v=20261217j';
 applyCleanUrl('');
 
 const $ = id => document.getElementById(id);

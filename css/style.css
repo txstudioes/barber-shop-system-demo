@@ -357,18 +357,18 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 .crud-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr); gap: 20px; align-items: start; }
 .crud-grid .card { margin-bottom: 0; }
 .form-card { position: sticky; top: 96px; }
-.item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.item-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 14px; }
 .item-card {
   background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 16px;
   display: flex; flex-direction: column; gap: 8px;
 }
 .item-card .item-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; }
-.hours-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.hours-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 14px; }
 .day-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
 .day-card .times { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 .day-card .times input { padding: 9px 10px; font-size: .92rem; }
 .toolbar { display: flex; gap: 14px; align-items: end; flex-wrap: wrap; margin-bottom: 6px; }
-.toolbar .field { min-width: 260px; flex: 0 1 340px; }
+.toolbar .field { min-width: min(260px, 100%); flex: 0 1 340px; }
 .toolbar label { margin-top: 0; }
 
 /* Aba Vitrine: formulario + previa lado a lado */
@@ -1009,17 +1009,28 @@ html[data-theme="light"] .custom-text-card { box-shadow: 0 2px 14px rgba(20, 20,
     background: rgba(15, 15, 21, .96); backdrop-filter: blur(12px);
   }
   .sidebar .brand-row, .shop-chip, .nav-label, .sidebar-foot .demo-pill { display: none; }
-  .side-nav { flex-direction: row; flex: 1; overflow-x: auto; gap: 2px; scrollbar-width: none; }
+  /* Barra inferior: cada item mantem a largura do proprio rotulo e a
+     fileira rola na horizontal. Sem flex-shrink, "Configuracoes" e
+     "Link do cliente" nao invadem o item vizinho (print 16/12/2026). */
+  .side-nav {
+    flex-direction: row; flex: 1 1 auto; min-width: 0; overflow-x: auto;
+    overflow-y: hidden; gap: 2px; scrollbar-width: none;
+    overscroll-behavior-x: contain; scroll-padding-inline: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
   .side-nav::-webkit-scrollbar { display: none; }
   .side-nav button {
-    flex-direction: column; gap: 3px; padding: 8px 10px; font-size: .66rem;
-    white-space: nowrap; width: auto; min-width: 64px; align-items: center; text-align: center;
+    flex: 0 0 auto; flex-direction: column; gap: 3px; padding: 8px 9px;
+    font-size: .66rem; line-height: 1.15; white-space: nowrap;
+    width: max-content; min-width: 64px; align-items: center; text-align: center;
   }
-  .side-nav button svg { width: 21px; height: 21px; }
-  .sidebar-foot { margin: 0; }
+  .side-nav button svg { width: 20px; height: 20px; }
+  .sidebar-foot { margin: 0; flex: 0 0 auto; }
   .logout-btn {
-    flex-direction: column; gap: 3px; padding: 8px 10px; font-size: .66rem;
-    border: 0; min-width: 60px; align-items: center; text-align: center;
+    flex: 0 0 auto; flex-direction: column; gap: 3px; padding: 8px 9px;
+    font-size: .66rem; line-height: 1.15; white-space: nowrap;
+    border: 0; width: max-content; min-width: 60px;
+    align-items: center; text-align: center;
   }
   .logout-btn svg { width: 21px; height: 21px; }
   .content { padding: 20px 16px 118px; }
@@ -1600,3 +1611,34 @@ html[data-theme="light"] .product-modal-sheet { box-shadow: 0 18px 50px rgba(20,
 .google-g{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#fff;color:#4285f4;border:1px solid #dadce0;font-weight:800}
 .auth-divider{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.82rem;margin:14px 0 0}
 .auth-divider::before,.auth-divider::after{content:"";flex:1;border-top:1px solid var(--border)}
+
+
+/* Revisao visual celular/PC (16/12/2026): nada de texto sobreposto
+   ou grade forcando rolagem lateral em 360/390/768/1280px. */
+img, video { max-width: 100%; }
+.topbar .titles { flex: 1 1 auto; }
+.topbar a.btnlink { flex: 0 0 auto; }
+.site-header-inner > .theme-toggle,
+.site-header-inner > .account-btn { flex: 0 0 auto; }
+.site-header-inner > .account-btn {
+  max-width: min(220px, 42vw); overflow: hidden; text-overflow: ellipsis;
+}
+.booking-product { grid-template-columns: 48px minmax(0, 1fr) auto; }
+.service-grid, .team-grid, .club-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr));
+}
+.contact-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+}
+.ceo-stat-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(215px, 100%), 1fr));
+}
+.totals-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+}
+@media (max-width: 480px) {
+  .topbar a.btnlink { padding: 9px 12px; font-size: .84rem; }
+  .site-header-inner { gap: 9px; }
+  .site-brand .brand-company { max-width: 31vw; }
+  .site-header-inner > .account-btn { max-width: 34vw; padding-inline: 12px; }
+}

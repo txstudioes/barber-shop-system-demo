@@ -2873,3 +2873,52 @@ img[src=""] { visibility: hidden; }
   .photos-marquee { overflow-x: auto; mask-image: none; }
   .photos-track { animation: none; }
 }
+
+/* RA banner/fotos sem corte (17/12/2026): slide na mesma proporcao
+   16:9 da foto, titulo sem vazar, clubes/fotos com texto legivel. */
+.hero-slide { aspect-ratio: 16 / 9; width: auto; max-width: none; }
+.hero-slide .hero-cover { object-position: center center; }
+.hero-banner-title { max-width: calc(100% - 32px); overflow-wrap: anywhere; }
+.club-top-card img { object-position: center 30%; }
+.club-top-copy { max-width: calc(100% - 8px); }
+.club-top-copy strong, .club-top-copy span { overflow-wrap: anywhere; }
+.photo-card img { object-position: center center; }
+.photo-card .reel-copy { z-index: 2; }
+.photo-card .reel-copy strong, .photo-card .reel-copy small { overflow-wrap: anywhere; text-shadow: 0 1px 8px rgba(0,0,0,.65); }
+@media (max-width: 820px) {
+  .hero:has(.hero-carousel) .hero-shade { display: none; }
+  .hero-carousel { aspect-ratio: 16 / 9; }
+  .hero-slide { width: 100vw; height: 100%; }
+  .hero-banner-title { left: 12px; right: auto; bottom: 12px; max-width: calc(100vw - 24px); }
+  .benefits-band { grid-template-columns: 1fr; gap: 18px; margin-top: 28px; }
+  .benefit { min-width: 0; }
+  .benefit div { min-width: 0; }
+  .benefit strong, .benefit p { overflow-wrap: anywhere; }
+}
+@media (max-width: 560px) {
+  .club-top-card { min-height: 104px; }
+  .club-top-shade { background: linear-gradient(90deg, rgba(5,8,18,.92), rgba(5,8,18,.62) 72%, rgba(5,8,18,.30)); }
+  .photo-card { flex-basis: min(190px, 58vw); }
+  .photo-card .reel-copy { left: 12px; right: 12px; bottom: 12px; }
+}
+
+/* Sobreposicoes RA/celular (17/12/2026) */
+.service-card,.club-card,.team-card{min-width:0}
+.service-card h3,.service-card p,.service-card small,.service-card .price,.club-card h3,.club-card p,.club-card .price{overflow-wrap:anywhere}
+.service-card .price{margin-top:6px}
+.service-card .pick-compact,.club-card .pick-compact{max-width:100%;white-space:normal;text-align:center}
+.hero-banner-title{z-index:4;pointer-events:none}
+.promo-box{min-width:0}.promo-row{min-width:0}.promo-row input{min-width:0}.promo-applied span{min-width:0;overflow-wrap:anywhere}
+html.has-vitrine-background .vitrine-page::before{background-size:min(1100px,160vw) auto;background-position:center top;background-repeat:no-repeat}
+.account-sheet{overflow-y:auto}
+.account-body{grid-template-columns:minmax(0,1fr);overflow-y:auto;overscroll-behavior:contain}
+.account-body>*{min-width:0;max-width:100%}
+.account-body .auth-tabs,.account-body .google-btn,.account-body input,.account-body button{max-width:100%}
+@media(max-width:720px){
+ .service-grid,.team-grid,.club-grid{grid-template-columns:minmax(0,1fr)}
+ .service-card,.club-card{padding:20px}
+ .promo-row{flex-direction:column}.promo-row button{width:100%}
+ .account-sheet{width:100%;height:100dvh;max-height:100dvh}
+ .account-body{max-height:100dvh;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+ .detail-close{z-index:5}
+}

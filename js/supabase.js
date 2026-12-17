@@ -12,6 +12,7 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_gifSvGMOXJhU3mqKfvPDvQ_4
 // Assim a demonstracao continua funcionando e nenhum dado se mistura.
 export const COMPANY_SESSION_KEY = 'kora-real-company-session-v1';
 export const CUSTOMER_SESSION_KEY = 'kora-real-customer-session-v1';
+export const PROFESSIONAL_SESSION_KEY = 'kora-real-professional-session-v1';
 
 const storage = () => {
   try { return globalThis.localStorage || null; } catch { return null; }
@@ -180,15 +181,18 @@ export async function signIn(key, email, password, captchaToken = '') {
 // Cadastro do cliente final. Se o Auth pedir confirmacao de e-mail, nao
 // vem sessao: a tela avisa para confirmar antes de finalizar.
 export async function signUpCustomer(email, password,
-  { name = '', phone = '', cpf = '', captchaToken = '' } = {}) {
-  const data = await authFetch('signup', {
+  { name = '', phone = '', cpf = '', captchaToken = '',
+    sessionKey = CUSTOMER_SESSION_KEY, emailRedirectTo = '' } = {}) {
+  const data = await authFetch('signup'
+    + (emailRedirectTo
+      ? `?redirect_to=${encodeURIComponent(emailRedirectTo)}` : ''), {
     email: String(email || '').trim().toLowerCase(),
     password: String(password || ''),
     data: { name: String(name).slice(0, 80), phone: String(phone).slice(0, 30), cpf: String(cpf).replace(/\D/g, '').slice(0, 11) },
     ...captchaPayload(captchaToken),
   });
   const session = normalizeSession(data);
-  if (session) saveSession(CUSTOMER_SESSION_KEY, session);
+  if (session) saveSession(sessionKey, session);
   return { session, needsEmailConfirm: !session };
 }
 
@@ -481,10 +485,10 @@ export function validateRecoveryEmail(email) {
   return '';
 }
 
-export async function requestPasswordReset(email, captchaToken = '') {
+export async function requestPasswordReset(email, captchaToken = '', redirectTo = '') {
   const problem = validateRecoveryEmail(email);
   if (problem) throw new SupabaseError(problem);
-  const redirect = encodeURIComponent(PASSWORD_RECOVERY_REDIRECT);
+  const redirect = encodeURIComponent(redirectTo || PASSWORD_RECOVERY_REDIRECT);
   await authFetch(`recover?redirect_to=${redirect}`, {
     email: String(email).trim().toLowerCase(),
     ...captchaPayload(captchaToken),

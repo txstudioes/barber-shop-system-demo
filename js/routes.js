@@ -2,6 +2,7 @@
 //   koraagenda.com.br/            entrada
 //   koraagenda.com.br/painel      Kora Master
 //   koraagenda.com.br/empresa     painel do dono
+//   koraagenda.com.br/profissional pagina do profissional
 //   koraagenda.com.br/vendas      pagina de vendas da Kora
 //   koraagenda.com.br/privacidade politica de privacidade
 //   koraagenda.com.br/<slug>      vitrine de qualquer empresa
@@ -12,7 +13,7 @@
 export const KORA_ORIGIN = 'https://koraagenda.com.br';
 export const ROUTE_KEY = 'kora-clean-route';
 export const RESERVED_ROUTES = [
-  'painel', 'empresa', 'entrar', 'master', 'admin', 'cliente',
+  'painel', 'empresa', 'profissional', 'entrar', 'master', 'admin', 'cliente',
   'index', 'api', 'kora', 'loja', 'vitrine', 'vendas', 'privacidade',
 ];
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -40,6 +41,9 @@ export function resolveRoute(pathname = '/', hostname = '') {
   }
   if (rest === 'empresa' || rest === 'admin.html') {
     return { screen: 'admin.html', clean: 'empresa', base };
+  }
+  if (rest === 'profissional' || rest === 'profissional.html') {
+    return { screen: 'profissional.html', clean: 'profissional', base };
   }
   if (rest === 'vendas' || rest === 'vendas.html') {
     return { screen: 'vendas.html', clean: 'vendas', base };

@@ -25,7 +25,7 @@ export const ORDER_IDEMPOTENCY_WINDOW_MS = 5 * 60 * 1000;
 
 // Links que nunca podem ser de uma empresa: colidem com rotas da
 // propria Kora quando o dominio proprio entrar (koraagenda.com.br/<slug>).
-export const RESERVED_SLUGS = ['master', 'admin', 'cliente', 'index', 'api', 'kora', 'painel', 'empresa', 'entrar', 'loja', 'vitrine', 'vendas'];
+export const RESERVED_SLUGS = ['master', 'admin', 'cliente', 'index', 'api', 'kora', 'painel', 'empresa', 'entrar', 'loja', 'vitrine', 'vendas', 'profissional', 'privacidade'];
 
 // Horario HH:MM de verdade (00:00 a 23:59). '25:99' e '9h' nao passam.
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;

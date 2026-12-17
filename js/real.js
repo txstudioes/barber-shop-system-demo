@@ -8,13 +8,14 @@
 // Empresas reais nesta etapa (decisao do Lucas em 15/12/2026): somente
 // TX Studio e BHRISA. Marcos e Barbearia RA seguem so na demonstracao.
 import {
-  COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, ensureSession, signIn,
+  COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, PROFESSIONAL_SESSION_KEY,
+  ensureSession, signIn,
   signUpCustomer, signOut, selectRows, insertRows, updateRows,
   deleteRows, rpc, rest, uploadMedia, isUuid, friendlyError, updatePassword, selectPage,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
   googleOAuthUrl, captureOAuthCustomerSession,
-} from './supabase.js?v=20261217j';
-import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217j';
+} from './supabase.js?v=20261217l';
+import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217l';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -134,6 +135,7 @@ export const productFromRow = r => ({
   photoUrl: str(r.photo_url), photos: arr(r.photos),
   videoUrl: str(r.video_url),
   available: r.available !== false, featured: r.featured === true,
+  stockQty: Number.isInteger(r.stock_qty) ? r.stock_qty : null,
   createdAt: r.created_at || null, updatedAt: r.updated_at || null,
 });
 
@@ -150,7 +152,10 @@ export const blockFromRow = r => ({
 });
 
 export const clientFromRow = r => ({
-  id: r.id, shopId: r.shop_id, name: r.name, phone: r.phone,
+  id: r.id, shopId: r.shop_id, name: r.name, phone: r.phone || '',
+  email: str(r.email),
+  address: r.address && typeof r.address === 'object' ? r.address : null,
+  cpfLast3: str(r.cpf_last3).replace(/\D/g, '').slice(-3),
   notes: str(r.notes), customerAccountId: r.customer_user_id || null,
   updatedAt: r.updated_at || null,
 });
@@ -327,12 +332,17 @@ const COLLECTIONS = {
       photo_url: x.photoUrl || arr(x.photos)[0] || '',
       photos: arr(x.photos), video_url: x.videoUrl || '',
       available: x.available !== false, featured: x.featured === true,
+      stock_qty: Number.isInteger(x.stockQty) ? x.stockQty : null,
     }),
   },
   clients: {
     table: 'clients', fromRow: clientFromRow,
     toRow: x => ({
-      shop_id: x.shopId, name: x.name, phone: x.phone, notes: x.notes || '',
+      shop_id: x.shopId, name: x.name, phone: x.phone || '',
+      email: x.email || '',
+      address: x.address && typeof x.address === 'object' ? x.address : null,
+      cpf_last3: String(x.cpfLast3 || '').replace(/\D/g, '').slice(-3),
+      notes: x.notes || '',
     }),
   },
   clubPlans: {
@@ -644,6 +654,50 @@ export async function refreshAccountCustomers(db, shopId, deps = {}) {
     db.accountCustomersError = accountCustomersErrorMessage(err);
     throw err;
   }
+}
+
+// Exportacao para PDF (17/12/2026): busca TODOS os clientes da
+// empresa pagina por pagina (200 por vez) na RPC segura de
+// exportacao. So dono/Master com MFA satisfeito; endereco vem do
+// pedido de entrega mais recente e CPF so com 3 ultimos digitos.
+// Pagina repetida ou erro no meio aborta: PDF parcial silencioso
+// seria pior que nao baixar.
+export async function fetchAllCustomersForPdf(shopId, deps = {}) {
+  const session = deps.session
+    || await (deps.ensureSession || ensureSession)(
+      deps.sessionKey || COMPANY_SESSION_KEY);
+  if (!session) throw new Error('Sessão expirada. Entre de novo.');
+  const rpcFn = deps.rpc || rpc;
+  const pageSize = 200;
+  const all = [];
+  const seenPages = new Set();
+  for (let offset = 0; ; offset += pageSize) {
+    const rows = arr(await rpcFn('shop_account_customers_export', {
+      p_shop: shopId, p_limit: pageSize, p_offset: offset,
+    }, session));
+    const signature = JSON.stringify(rows.map(r => [
+      r.customer_user_id || '', r.name || '', r.email || '', r.phone || '',
+    ]));
+    if (rows.length && seenPages.has(signature)) {
+      throw new Error('A lista de clientes repetiu uma página. '
+        + 'Tente baixar de novo.');
+    }
+    seenPages.add(signature);
+    for (const r of rows) {
+      all.push({
+        customerUserId: r.customer_user_id || null,
+        name: r.name || 'Cliente',
+        email: r.email || '',
+        phone: r.phone || '',
+        address: r.address && typeof r.address === 'object' ? r.address : null,
+        // Defesa em profundidade: mesmo se o banco um dia mandar
+        // mais, aqui so ficam os 3 ultimos digitos.
+        cpfLast3: String(r.cpf_last3 || '').replace(/\D/g, '').slice(-3),
+      });
+    }
+    if (rows.length < pageSize) break;
+  }
+  return all;
 }
 
 // Carregar mais / buscar no servidor. Busca nova recomeca do zero e
@@ -1476,7 +1530,7 @@ export async function realCustomer() {
   const session = await ensureSession(CUSTOMER_SESSION_KEY);
   if (!session) return null;
   const role = await myProfile(session).catch(() => null);
-  if (role !== 'customer') return null;
+  if (!['customer', 'professional'].includes(role)) return null;
   const rows = await selectRows('customer_profiles',
     `select=name,phone&user_id=eq.${session.user.id}`, session);
   return {
@@ -1755,6 +1809,276 @@ export async function realCancelAppointment(appointmentId) {
 // aqui pela senha so dela. A senha real nunca e exibida na tela.
 export async function realChangeOwnerPassword(current, next, confirm, options = {}) {
   return updatePassword(COMPANY_SESSION_KEY, current, next, confirm, options);
+}
+
+// ---------- Profissional (17/12/2026) ----------
+// Login proprio, sessao separada do dono e do cliente. O dono cria o
+// convite; o profissional cria a conta com o mesmo e-mail e aceita.
+// A tela nunca recebe configuracao/assinatura: contexto e acoes vem
+// de RPC que confere o vinculo ativo na empresa.
+export const professionalFromRow = r => ({
+  id: r.id, shopId: r.shop_id, userId: r.user_id || null,
+  barberId: r.barber_id || null, name: r.name, email: r.email,
+  status: r.status, inviteExpiresAt: r.invite_expires_at || null,
+  createdAt: r.created_at || null, updatedAt: r.updated_at || null,
+});
+export const professionalShiftFromRow = r => ({
+  id: r.id, shopId: r.shop_id, professionalId: r.professional_id,
+  weekday: r.weekday, open: hhmm(r.open), close: hhmm(r.close),
+  active: r.active !== false,
+});
+export function professionalContextFromRow(r) {
+  return {
+    professionalId: r.professional_id,
+    professionalName: r.professional_name || 'Profissional',
+    barberId: r.barber_id || null,
+    shop: {
+      id: r.shop_id, name: r.shop_name, slug: r.shop_slug,
+      mode: r.shop_mode === 'catalogo' ? 'catalogo' : 'agenda',
+      pixEnabled: r.pix_enabled === true,
+      pixKeyType: r.pix_enabled === true ? str(r.pix_key_type) : '',
+      pixKey: r.pix_enabled === true ? str(r.pix_key) : '',
+      pixReceiverName: r.pix_enabled === true
+        ? str(r.pix_receiver_name) : '',
+      pixReceiverCity: r.pix_enabled === true
+        ? str(r.pix_receiver_city) : '',
+      paymentEnabled: r.payment_enabled === true,
+    },
+  };
+}
+export function professionalInviteUrl(token, origin = '') {
+  const clean = String(token || '').trim();
+  const base = String(origin || '').replace(/\/+$/, '');
+  return `${base}/profissional?convite=${encodeURIComponent(clean)}`;
+}
+
+async function professionalSession(deps = {}) {
+  const session = deps.session
+    || await (deps.ensureSession || ensureSession)(
+      PROFESSIONAL_SESSION_KEY);
+  if (!session) throw new Error('Sua sessão expirou. Entre de novo.');
+  return session;
+}
+
+export async function realProfessionalLogin(email, password,
+  captchaToken = '', deps = {}) {
+  const session = await (deps.signIn || signIn)(
+    PROFESSIONAL_SESSION_KEY, email, password, captchaToken);
+  let mfa;
+  try {
+    mfa = await (deps.mfaStatus || mfaStatus)(PROFESSIONAL_SESSION_KEY);
+  } catch (err) {
+    await (deps.signOut || signOut)(PROFESSIONAL_SESSION_KEY);
+    throw err;
+  }
+  return { session, needsMfa: mfa.needsMfa, mfaFactorId: mfa.factorId };
+}
+export async function realProfessionalRegister(
+  { name, email, password, captchaToken = '', emailRedirectTo = '' },
+  deps = {}) {
+  return (deps.signUpCustomer || signUpCustomer)(email, password, {
+    name, captchaToken, sessionKey: PROFESSIONAL_SESSION_KEY,
+    emailRedirectTo,
+  });
+}
+export const realProfessionalVerifyMfa = (factorId, code) =>
+  verifyMfa(PROFESSIONAL_SESSION_KEY, factorId, code);
+export async function realProfessionalLogout(deps = {}) {
+  await (deps.signOut || signOut)(PROFESSIONAL_SESSION_KEY);
+}
+export async function realAcceptProfessionalInvite(token, deps = {}) {
+  const session = await professionalSession(deps);
+  const rows = arr(await (deps.rpc || rpc)(
+    'accept_professional_invite', { p_token: String(token || '').trim() },
+    session));
+  return rows[0] || null;
+}
+
+const PROFESSIONAL_COLLECTIONS = [
+  'barbers', 'services', 'products', 'hours', 'blocks',
+  'clients', 'appointments', 'orders',
+];
+export async function loadRealProfessional(shopId = '', deps = {}) {
+  const session = deps.session
+    || await (deps.ensureSession || ensureSession)(
+      PROFESSIONAL_SESSION_KEY);
+  if (!session) return null;
+  const mfa = await (deps.mfaStatus || mfaStatus)(
+    PROFESSIONAL_SESSION_KEY);
+  if (mfa.needsMfa) {
+    return { session, needsMfa: true, mfaFactorId: mfa.factorId,
+      contexts: [], context: null, db: null };
+  }
+  const rows = arr(await (deps.rpc || rpc)(
+    'professional_context', {}, session));
+  const contexts = rows.map(professionalContextFromRow);
+  const context = contexts.find(c => c.shop.id === shopId) || contexts[0]
+    || null;
+  if (!context) return { session, contexts, context: null, db: null };
+  const db = emptyDb();
+  db.shops = [context.shop];
+  db.users = [{ id: session.user.id, email: session.user.email,
+    role: 'professional' }];
+  await Promise.all(PROFESSIONAL_COLLECTIONS.map(async collection => {
+    const page = await fetchCollectionPage(
+      session, context.shop.id, collection, { limit: 200 }, deps);
+    db[collection] = page.items;
+    setPageMeta(db, context.shop.id, collection, page);
+  }));
+  // Agenda: próximos dias primeiro (a página padrão vem do futuro mais
+  // longe para trás e o dia de hoje podia ficar fora dos 200).
+  const since = new Date(Date.now() - 30 * 86400000)
+    .toISOString().slice(0, 10);
+  const upcoming = await (deps.selectRows || selectRows)('appointments',
+    `select=*&shop_id=eq.${context.shop.id}&date=gte.${since}`
+    + '&order=date.asc,time.asc&limit=200', session)
+    .then(rows => arr(rows).map(r => rowToLocal('appointments', r)))
+    .catch(() => []);
+  const apptById = new Map(db.appointments.map(a => [a.id, a]));
+  for (const a of upcoming) apptById.set(a.id, a);
+  db.appointments = [...apptById.values()];
+  // Retirada pendente antiga nunca some da lista.
+  const pickups = await (deps.selectRows || selectRows)('orders',
+    `select=*&shop_id=eq.${context.shop.id}&fulfillment_type=eq.retirada`
+    + '&status=neq.entregue&order=created_at.asc&limit=200', session)
+    .then(rows => arr(rows).map(r => rowToLocal('orders', r)))
+    .catch(() => []);
+  const orderById = new Map(db.orders.map(o => [o.id, o]));
+  for (const o of pickups) orderById.set(o.id, o);
+  db.orders = [...orderById.values()];
+  db.appointments = await enrichAppointments(
+    db, session, db.appointments, deps);
+  const shiftRows = arr(await (deps.selectRows || selectRows)(
+    'professional_shifts',
+    `select=*&professional_id=eq.${context.professionalId}`
+      + '&order=weekday.asc', session));
+  db.professionalShifts = shiftRows.map(professionalShiftFromRow);
+  return { session, contexts, context, db };
+}
+
+export async function professionalRegisterClient(shopId, client, deps = {}) {
+  const session = await professionalSession(deps);
+  return (deps.rpc || rpc)('professional_register_client', {
+    p_shop: shopId,
+    p_name: String(client?.name || '').trim(),
+    p_email: String(client?.email || '').trim(),
+    p_phone: String(client?.phone || '').trim(),
+    p_cpf: String(client?.cpf || '').replace(/\D/g, ''),
+    p_address: client?.address || null,
+  }, session);
+}
+export async function professionalSetProductStock(
+  shopId, productId, qty, deps = {}) {
+  const session = await professionalSession(deps);
+  const rows = arr(await (deps.rpc || rpc)(
+    'professional_set_product_stock', {
+      p_shop: shopId, p_product: productId,
+      p_qty: qty === null || qty === '' ? null : Number(qty),
+    }, session));
+  return rows[0] || null;
+}
+export async function professionalBookAppointment(shopId, booking, deps = {}) {
+  const session = await professionalSession(deps);
+  return (deps.rpc || rpc)('professional_book_appointment', {
+    p_shop: shopId, p_client: booking.clientId,
+    p_barber: booking.barberId, p_service: booking.serviceId,
+    p_date: booking.date, p_time: booking.time,
+    p_products: validatedProductItems(booking.products || []),
+  }, session);
+}
+export async function professionalCancelAppointment(
+  shopId, appointmentId, deps = {}) {
+  const session = await professionalSession(deps);
+  return (deps.rpc || rpc)('professional_cancel_appointment', {
+    p_shop: shopId, p_appointment: appointmentId,
+  }, session);
+}
+export async function professionalConfirmPickup(shopId, orderId, deps = {}) {
+  const session = await professionalSession(deps);
+  return (deps.rpc || rpc)('professional_confirm_pickup', {
+    p_shop: shopId, p_order: orderId,
+  }, session);
+}
+
+// Dono: listar/criar convite/desativar e montar escala, sempre com a
+// sessao da empresa. Token limpo so volta na criacao do convite.
+async function ownerSession(deps = {}) {
+  const session = deps.session
+    || await (deps.ensureSession || ensureSession)(COMPANY_SESSION_KEY);
+  if (!session) throw new Error('Sua sessão expirou. Entre de novo.');
+  return session;
+}
+export async function ownerListProfessionals(shopId, deps = {}) {
+  const session = await ownerSession(deps);
+  const [people, shifts] = await Promise.all([
+    (deps.selectRows || selectRows)('shop_professionals',
+      `select=id,shop_id,user_id,barber_id,name,email,status,`
+        + `invite_expires_at,created_at,updated_at`
+        + `&shop_id=eq.${shopId}&order=name.asc,id.asc`, session),
+    (deps.selectRows || selectRows)('professional_shifts',
+      `select=*&shop_id=eq.${shopId}&order=weekday.asc`, session),
+  ]);
+  return {
+    professionals: arr(people).map(professionalFromRow),
+    shifts: arr(shifts).map(professionalShiftFromRow),
+  };
+}
+export async function ownerCreateProfessionalInvite(
+  shopId, { name, email, barberId = null }, deps = {}) {
+  const session = await ownerSession(deps);
+  const rows = arr(await (deps.rpc || rpc)(
+    'owner_create_professional_invite', {
+      p_shop: shopId, p_name: String(name || '').trim(),
+      p_email: String(email || '').trim(),
+      p_barber: barberId || null,
+    }, session));
+  const row = rows[0] || {};
+  return {
+    id: row.professional_id, name: row.name, email: row.email,
+    status: row.status, inviteToken: row.invite_token || '',
+    inviteExpiresAt: row.invite_expires_at || null,
+  };
+}
+export async function ownerSetProfessionalStatus(
+  shopId, professionalId, status, deps = {}) {
+  if (!['active', 'disabled'].includes(status)) {
+    throw new Error('Status de profissional inválido.');
+  }
+  const session = await ownerSession(deps);
+  const rows = arr(await (deps.updateRows || updateRows)(
+    'shop_professionals',
+    `id=eq.${professionalId}&shop_id=eq.${shopId}`,
+    { status, updated_at: new Date().toISOString() }, session));
+  if (!rows.length) throw new Error('Profissional não encontrado.');
+  return professionalFromRow(rows[0]);
+}
+export async function ownerCancelProfessionalInvite(
+  shopId, professionalId, deps = {}) {
+  const session = await ownerSession(deps);
+  return (deps.rpc || rpc)('owner_cancel_professional_invite', {
+    p_shop: shopId, p_professional: professionalId,
+  }, session);
+}
+export async function ownerSaveProfessionalShift(
+  shopId, { professionalId, weekday, open, close }, deps = {}) {
+  const session = await ownerSession(deps);
+  const existing = arr(await (deps.selectRows || selectRows)(
+    'professional_shifts',
+    `select=id&professional_id=eq.${professionalId}`
+      + `&weekday=eq.${Number(weekday)}`, session));
+  const patch = {
+    shop_id: shopId, professional_id: professionalId,
+    weekday: Number(weekday),
+    open: open || null, close: close || null,
+    active: Boolean(open && close),
+    updated_at: new Date().toISOString(),
+  };
+  const rows = existing.length
+    ? arr(await (deps.updateRows || updateRows)(
+      'professional_shifts', `id=eq.${existing[0].id}`, patch, session))
+    : arr(await (deps.insertRows || insertRows)(
+      'professional_shifts', [patch], session));
+  return rows[0] ? professionalShiftFromRow(rows[0]) : null;
 }
 
 export { friendlyError };

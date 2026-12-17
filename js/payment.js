@@ -12,10 +12,11 @@
 // Nenhum preco, cartao ou confirmacao e fingido: sucesso so aparece
 // quando o servidor devolve a cobranca como paga.
 import {
-  COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, SUPABASE_PUBLISHABLE_KEY,
+  COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, PROFESSIONAL_SESSION_KEY,
+  SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL, ensureSession, friendlyError,
-} from './supabase.js?v=20261217j';
-import { escapeHtml, formatBRL } from './core.js?v=20261217j';
+} from './supabase.js?v=20261217l';
+import { escapeHtml, formatBRL } from './core.js?v=20261217l';
 
 export const PAYMENT_METHODS = [
   { value: 'PIX', label: 'Pix', hint: 'QR Code e copia e cola' },
@@ -240,6 +241,7 @@ export function mountPaymentPanel(el, {
   // Aviso de taxas so na tela da empresa (perto de ativar/pagar);
   // no checkout do cliente nao entra, para nao confundir quem paga.
   feesNotice = false,
+  payerName = '', payerPhone = '', payerEmail = '',
 } = {}) {
   if (!el) return null;
   // Empresa sem pagamento liberado: painel nao existe na tela. Sem
@@ -396,6 +398,8 @@ export function mountPaymentPanel(el, {
     try {
       const data = await createPayment(sessionKey, {
         kind, shopId, orderId, appointmentId, billingType, taxId,
+        payerName, payerPhone, payerEmail,
+        professionalCharge: sessionKey === PROFESSIONAL_SESSION_KEY,
         recurring: recurring && el.querySelector('[data-recurring]')?.checked === true,
       });
       taxField.value = '';

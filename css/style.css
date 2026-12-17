@@ -2699,3 +2699,23 @@ html.theme-switching .checkout-state {
 .order-delivery .order-reference {
   color: var(--text); font-weight: 700;
 }
+
+/* Fallback de imagens (item 10, 17/12/2026; js/image-fallback.js).
+   Imagem quebrada nao mostra icone nem alt sobreposto: foto de
+   conteudo vira placeholder na mesma caixa, decorativa/capa some e
+   QR some com aviso. O alt continua no HTML para leitor de tela. */
+img { color: transparent; }
+img[src=""] { visibility: hidden; }
+.img-fallback-hidden { display: none !important; }
+.img-fallback-placeholder {
+  max-width: 100%;
+  object-fit: cover;
+  background: linear-gradient(150deg, var(--surface-2, #1b1b25), var(--surface, #15151d));
+}
+.kora-logo.img-fallback-placeholder { object-fit: contain; }
+.img-fallback-note {
+  margin: 12px auto; padding: 14px 16px; max-width: 420px;
+  border: 1px dashed var(--purple-line, rgba(167, 139, 250, .45));
+  border-radius: 14px; background: var(--purple-soft, rgba(139, 92, 246, .12));
+  color: var(--muted, #a6a6b8); text-align: center; font-size: .92rem;
+}

@@ -14,8 +14,8 @@
 import {
   COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL, ensureSession, friendlyError,
-} from './supabase.js?v=20261216o';
-import { escapeHtml, formatBRL } from './core.js?v=20261216o';
+} from './supabase.js?v=20261217b';
+import { escapeHtml, formatBRL } from './core.js?v=20261217b';
 
 export const PAYMENT_METHODS = [
   { value: 'PIX', label: 'Pix', hint: 'QR Code e copia e cola' },
@@ -202,8 +202,13 @@ export function mountPaymentPanel(el, {
   title = 'Pagar pelo site',
   recurring = false,
   testOnly = false,
+  enabled = true,
 } = {}) {
   if (!el) return null;
+  // Empresa sem pagamento liberado: painel nao existe na tela. Sem
+  // Pix/boleto/cartao/CPF para a pessoa preencher e so depois ler
+  // que esta em teste; o caminho dela e o WhatsApp da loja.
+  if (enabled !== true) { el.innerHTML = ''; return null; }
   const uid = `kora-pay-${++panelCounter}`;
   const methods = recurring
     ? PAYMENT_METHODS.filter(m => m.value !== 'CREDIT_CARD')

@@ -2120,6 +2120,70 @@ export function normalizeInstagram(value) {
   return /^[a-z0-9._]{1,30}$/i.test(v) ? v.toLowerCase() : null;
 }
 
+// Pix direto da empresa (17/12/2026): a chave e da propria empresa e
+// o cliente paga direto para ela. Desligado (padrao) nao expoe nada
+// na vitrine, mesmo com rascunho preenchido; ligado exige tipo, chave,
+// recebedor e cidade, aqui e nas constraints do banco
+// (20261217060000). Erros: PIX_INVALIDO (formato/tamanho) e
+// PIX_INCOMPLETO (ligado faltando campo).
+export const PIX_KEY_TYPES = ['cpf', 'cnpj', 'email', 'telefone', 'aleatoria'];
+
+// Normaliza a chave para o formato que o banco e o BR Code aceitam:
+// cpf/cnpj so digitos, telefone +55DDDnumero, email minusculo,
+// aleatoria UUID minusculo. Vazia devolve '', invalida devolve null.
+export function normalizePixKey(type, key) {
+  const raw = String(key ?? '').trim();
+  if (!raw) return '';
+  if (type === 'cpf') {
+    const d = raw.replace(/\D/g, '');
+    return isValidCpf(d) ? d : null;
+  }
+  if (type === 'cnpj') {
+    const d = raw.replace(/\D/g, '');
+    return /^[0-9]{14}$/.test(d) && !/^([0-9])\1{13}$/.test(d) ? d : null;
+  }
+  if (type === 'email') {
+    const e = raw.toLowerCase();
+    return e.length <= 77 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e : null;
+  }
+  if (type === 'telefone') {
+    let d = raw.replace(/\D/g, '');
+    if (d.length === 10 || d.length === 11) d = `55${d}`;
+    return /^55[0-9]{10,11}$/.test(d) ? `+${d}` : null;
+  }
+  if (type === 'aleatoria') {
+    const u = raw.toLowerCase();
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+      .test(u) ? u : null;
+  }
+  return null;
+}
+
+// Valida a configuracao Pix inteira (resultado da mescla com o atual)
+// e devolve os campos limpos. Rascunho parcial desligado pode, mas o
+// preenchido tem que estar no formato; chave sem tipo nao entra.
+function sanitizePixConfig(cfg) {
+  const pixEnabled = cfg.pixEnabled === true;
+  const pixKeyType = String(cfg.pixKeyType ?? '').trim().toLowerCase();
+  const pixReceiverName = String(cfg.pixReceiverName ?? '').trim();
+  const pixReceiverCity = String(cfg.pixReceiverCity ?? '').trim();
+  if (pixKeyType && !PIX_KEY_TYPES.includes(pixKeyType)) {
+    throw new Error('PIX_INVALIDO');
+  }
+  if (pixReceiverName.length > 80 || pixReceiverCity.length > 60) {
+    throw new Error('PIX_INVALIDO');
+  }
+  const rawKey = String(cfg.pixKey ?? '').trim();
+  if (rawKey && !pixKeyType) throw new Error('PIX_INVALIDO');
+  const pixKey = rawKey ? normalizePixKey(pixKeyType, rawKey) : '';
+  if (pixKey === null) throw new Error('PIX_INVALIDO');
+  if (pixEnabled
+    && (!pixKeyType || !pixKey || !pixReceiverName || !pixReceiverCity)) {
+    throw new Error('PIX_INCOMPLETO');
+  }
+  return { pixEnabled, pixKeyType, pixKey, pixReceiverName, pixReceiverCity };
+}
+
 // Beneficios da vitrine: ate 4 itens titulo+texto, texto do dono.
 // Na leitura publica (lenient) dado estranho vira lista vazia, sem quebrar
 // a pagina; na escrita do dono, formato invalido e recusado.
@@ -2218,6 +2282,13 @@ export function adminShop(db, token) {
     id: shop.id, name: shop.name, slug: shop.slug, whatsapp: shop.whatsapp || '',
     subscription: subscriptionState(shop),
     ...vitrineOf(shop),
+    // Pix direto: o dono le a propria configuracao inteira, inclusive
+    // rascunho desligado. Publico so ve com pixEnabled (publicShop).
+    pixEnabled: shop.pixEnabled === true,
+    pixKeyType: shop.pixKeyType || '',
+    pixKey: shop.pixKey || '',
+    pixReceiverName: shop.pixReceiverName || '',
+    pixReceiverCity: shop.pixReceiverCity || '',
     clientPath: encodeURIComponent(shop.slug),
   };
 }
@@ -2235,7 +2306,8 @@ export function adminUpdateShop(db, token, fields = {}) {
     headingFont, bodyFont, sameFont,
     carouselEnabled, carouselPosition, banners,
     backgroundImage, backgroundEnabled, backgroundIntensity,
-    visibility, customTextTitle, customText } = fields;
+    visibility, customTextTitle, customText,
+    pixEnabled, pixKeyType, pixKey, pixReceiverName, pixReceiverCity } = fields;
   // Auditoria 15/12/2026 (M5): valida TUDO antes de aplicar qualquer
   // campo. Erro em qualquer campo recusa a escrita inteira, sem gravar
   // metade da vitrine (antes, nome/modo/link gravavam antes de o
@@ -2334,6 +2406,23 @@ export function adminUpdateShop(db, token, fields = {}) {
   }
   if (units !== undefined) clean.units = sanitizeUnits(units);
   if (benefits !== undefined) clean.benefits = sanitizeBenefits(benefits);
+  // Pix direto: valida a configuracao resultante inteira (pedido
+  // mesclado sobre o atual), antes de aplicar qualquer campo.
+  if (pixEnabled !== undefined && typeof pixEnabled !== 'boolean') {
+    throw new Error('PIX_INVALIDO');
+  }
+  if ([pixEnabled, pixKeyType, pixKey, pixReceiverName, pixReceiverCity]
+    .some(v => v !== undefined)) {
+    Object.assign(clean, sanitizePixConfig({
+      pixEnabled: pixEnabled !== undefined ? pixEnabled : shop.pixEnabled,
+      pixKeyType: pixKeyType !== undefined ? pixKeyType : shop.pixKeyType,
+      pixKey: pixKey !== undefined ? pixKey : shop.pixKey,
+      pixReceiverName: pixReceiverName !== undefined
+        ? pixReceiverName : shop.pixReceiverName,
+      pixReceiverCity: pixReceiverCity !== undefined
+        ? pixReceiverCity : shop.pixReceiverCity,
+    }));
+  }
   // Tudo valido: agora aplica de uma vez.
   Object.assign(shop, clean);
   // Mesma fonte em tudo: o texto acompanha o titulo na hora de gravar.
@@ -2830,6 +2919,17 @@ export function publicShop(db, shopId) {
     ...vitrine,
     visibility: vis,
     bookingEnabled: vis.booking,
+    // So true explicito libera o painel de pagamento na vitrine.
+    paymentEnabled: shop.paymentEnabled === true,
+    // Pix direto so sai com pixEnabled true; desligado, nem o
+    // rascunho da chave aparece na leitura publica.
+    pixEnabled: shop.pixEnabled === true,
+    pixKeyType: shop.pixEnabled === true ? (shop.pixKeyType || '') : '',
+    pixKey: shop.pixEnabled === true ? (shop.pixKey || '') : '',
+    pixReceiverName: shop.pixEnabled === true
+      ? (shop.pixReceiverName || '') : '',
+    pixReceiverCity: shop.pixEnabled === true
+      ? (shop.pixReceiverCity || '') : '',
     segment: vis.identity ? vitrine.segment : '',
     city: vis.identity ? vitrine.city : '',
     description: vis.identity ? vitrine.description : '',

@@ -13,8 +13,8 @@ import {
   deleteRows, rpc, rest, uploadMedia, isUuid, friendlyError, updatePassword, selectPage,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
   googleOAuthUrl, captureOAuthCustomerSession,
-} from './supabase.js?v=20261216o';
-import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261216o';
+} from './supabase.js?v=20261217b';
+import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217b';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -61,6 +61,22 @@ export function shopFromRow(row, { publicView = false } = {}) {
     customText: str(row.custom_text),
     visibility: row.visibility && typeof row.visibility === 'object'
       ? row.visibility : {},
+    // Pagamento pelo site so aparece na vitrine se a Kora liberou a
+    // empresa (payment_enabled true no banco). Ausente/desconhecido =
+    // desligado: nada de Pix/CPF para depois dizer que esta em teste.
+    paymentEnabled: row.payment_enabled === true,
+    // Pix direto da empresa: dono/Master leem a configuracao inteira
+    // (inclusive rascunho desligado); na leitura publica a view ja
+    // entrega null com pix_enabled falso, e aqui reforca o corte.
+    pixEnabled: row.pix_enabled === true,
+    pixKeyType: (!publicView || row.pix_enabled === true)
+      ? str(row.pix_key_type) : '',
+    pixKey: (!publicView || row.pix_enabled === true)
+      ? str(row.pix_key) : '',
+    pixReceiverName: (!publicView || row.pix_enabled === true)
+      ? str(row.pix_receiver_name) : '',
+    pixReceiverCity: (!publicView || row.pix_enabled === true)
+      ? str(row.pix_receiver_city) : '',
     active: publicView ? true : row.active !== false,
     ownerId: row.owner_id || '',
     createdAt: row.created_at || null,
@@ -230,6 +246,14 @@ export function shopToRow(shop, { master = false } = {}) {
     custom_text_title: shop.customTextTitle || '',
     custom_text: shop.customText || '',
     visibility: shop.visibility || {},
+    // Pix direto e do dono: grava na linha base (dono e Master).
+    // Vazio vira null, como as constraints do banco esperam.
+    // payment_enabled NUNCA entra aqui: liberacao e so da Kora.
+    pix_enabled: shop.pixEnabled === true,
+    pix_key_type: shop.pixKeyType || null,
+    pix_key: shop.pixKey || null,
+    pix_receiver_name: shop.pixReceiverName || null,
+    pix_receiver_city: shop.pixReceiverCity || null,
   };
   if (master) {
     const sub = shop.subscription || {};

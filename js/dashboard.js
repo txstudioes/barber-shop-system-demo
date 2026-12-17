@@ -10,7 +10,7 @@
 // nunca bloqueia clique e nunca mostra numero inventado: sem dado
 // numerico, com menos movimento ou com a aba escondida, o cartao
 // nasce parado no valor final.
-import { escapeHtml, formatBRL } from './core.js?v=20261217l';
+import { escapeHtml, formatBRL } from './core.js?v=20261217s';
 
 // Contagem curta de proposito: entrada, nao espera. O atraso do
 // escalonamento entra por cartao (data-count-delay), tambem curto.

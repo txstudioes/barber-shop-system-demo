@@ -14,8 +14,8 @@ import {
   deleteRows, rpc, rest, uploadMedia, isUuid, friendlyError, updatePassword, selectPage,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
   googleOAuthUrl, captureOAuthCustomerSession,
-} from './supabase.js?v=20261217n';
-import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217n';
+} from './supabase.js?v=20261217s';
+import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217s';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -66,6 +66,10 @@ export function shopFromRow(row, { publicView = false } = {}) {
     // empresa (payment_enabled true no banco). Ausente/desconhecido =
     // desligado: nada de Pix/CPF para depois dizer que esta em teste.
     paymentEnabled: row.payment_enabled === true,
+    // Alavanca Sim/Nao do dono (17/12/2026). Na leitura publica a
+    // view ja entrega payment_enabled efetivo (liberacao da Kora E
+    // alavanca do dono); na base, payment_enabled e so a liberacao.
+    sitePaymentOwnerEnabled: row.site_payment_owner_enabled === true,
     // Pix direto da empresa: dono/Master leem a configuracao inteira
     // (inclusive rascunho desligado); na leitura publica a view ja
     // entrega null com pix_enabled falso, e aqui reforca o corte.
@@ -277,6 +281,8 @@ export function shopToRow(shop, { master = false } = {}) {
     // Pix direto e do dono: grava na linha base (dono e Master).
     // Vazio vira null, como as constraints do banco esperam.
     // payment_enabled NUNCA entra aqui: liberacao e so da Kora.
+    // A alavanca do dono entra: Sim/Nao dele, sem liberar sozinha.
+    site_payment_owner_enabled: shop.sitePaymentOwnerEnabled === true,
     pix_enabled: shop.pixEnabled === true,
     pix_key_type: shop.pixKeyType || null,
     pix_key: shop.pixKey || null,
@@ -1842,6 +1848,8 @@ export function professionalContextFromRow(r) {
         ? str(r.pix_receiver_name) : '',
       pixReceiverCity: r.pix_enabled === true
         ? str(r.pix_receiver_city) : '',
+      // Contexto do profissional: payment_enabled ja vem efetivo da
+      // RPC (liberacao da Kora E alavanca do dono em Sim).
       paymentEnabled: r.payment_enabled === true,
     },
   };

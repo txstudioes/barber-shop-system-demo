@@ -1,26 +1,27 @@
-# Kora - rotas amigaveis no Cloudflare Pages.
-# /empresa e a janela da empresa (admin.html); /cliente a area do cliente;
-# /master o painel do dono da Kora. /vendas e /profissional nao entram
-# aqui de proposito: a URL limpa do Pages ja entrega vendas.html em
-# /vendas e profissional.html em /profissional; regra explicita
-# /vendas -> /vendas.html gera loop com o redirect automatico
-# /vendas.html -> /vendas (ERR_TOO_MANY_REDIRECTS, visto em 17/12/2026).
-# /privacidade tem regra explicita (privacidade.html).
+# Kora no Cloudflare Pages (preparado 16/12/2026, ainda nao publicado).
+# GitHub Pages ignora este arquivo: a hospedagem atual nao muda.
+# Rotas fixas respondem 200 no link limpo, sem passar pelo 404.html.
+# A vitrine /<slug> quem resolve e functions/_middleware.js, que
+# confere a empresa no banco, injeta a previa (OG) e devolve 404 de
+# verdade para slug inexistente. Sem regra generica aqui de proposito:
+# no Cloudflare redirect vale mesmo existindo arquivo, e uma regra
+# /:slug roubaria /robots.txt e /sitemap.xml.
+https://www.koraagenda.com.br/* https://koraagenda.com.br/:splat 301
+/painel /master.html 200
+/painel/ /master.html 200
 /empresa /admin.html 200
 /empresa/ /admin.html 200
-/cliente /cliente.html 200
-/cliente/ /cliente.html 200
-/master /master.html 200
-/master/ /master.html 200
-/privacidade /privacidade.html 200
-/privacidade/ /privacidade.html 200
-# Links antigos com .html viram a rota limpa (301, sem duplicar pagina
-# indexada). /index.html fica de fora: e a home, o Pages ja trata.
+# /profissional NAO entra aqui pelo mesmo motivo de /vendas:
+# o Pages serve profissional.html no link limpo sozinho.
+# /privacidade NAO entra aqui pelo mesmo motivo de /vendas:
+# o Pages serve privacidade.html no link limpo sozinho.
+# /vendas NAO entra aqui: o Pages ja serve vendas.html no link limpo
+# e redireciona /vendas.html para /vendas; regra nossa nos dois
+# sentidos gerava ERR_TOO_MANY_REDIRECTS (visto 16/12 no pages.dev).
+/entrar /index.html 200
+/entrar/ /index.html 200
+# Links antigos com .html vao para o link limpo (query preservada).
+/index.html / 301
+/master.html /painel 301
 /admin.html /empresa 301
-/cliente.html /cliente 301
-/master.html /master 301
-/privacidade.html /privacidade 301
-# Fallback da vitrine: qualquer outro caminho de uma parte so cai no
-# cliente.html, que resolve o slug da loja (ex.: /bhrisa). Arquivos
-# reais (js/, css/, imagens) sao servidos antes desta regra.
-/:slug /cliente.html 200
+# cliente.html?loja=<slug> continua funcionando como esta.

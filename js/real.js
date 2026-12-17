@@ -14,8 +14,8 @@ import {
   deleteRows, rpc, rest, uploadMedia, isUuid, friendlyError, updatePassword, selectPage,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
   googleOAuthUrl, captureOAuthCustomerSession,
-} from './supabase.js?v=20261217t';
-import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217t';
+} from './supabase.js?v=20261217u';
+import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217u';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -55,7 +55,8 @@ export function shopFromRow(row, { publicView = false } = {}) {
     backgroundIntensity: Number.isFinite(Number(row.background_intensity))
       ? Math.min(100, Math.max(0, Math.round(Number(row.background_intensity)))) : 35,
     carouselEnabled: row.carousel_enabled === true,
-    carouselPosition: row.carousel_position || 'topo',
+    carouselPosition: ['topo','meio','baixo'].includes(row.carousel_position) ? row.carousel_position : 'topo',
+    carouselMotion: row.carousel_motion === 'clique' ? 'clique' : 'automatico',
     banners: arr(row.banners),
     units: arr(row.units),
     customTextTitle: str(row.custom_text_title),
@@ -274,6 +275,7 @@ export function shopToRow(shop, { master = false } = {}) {
       ? Math.min(100, Math.max(0, Math.round(Number(shop.backgroundIntensity)))) : 35,
     carousel_enabled: shop.carouselEnabled === true,
     carousel_position: shop.carouselPosition || 'topo',
+    carousel_motion: shop.carouselMotion === 'clique' ? 'clique' : 'automatico',
     banners: arr(shop.banners), units: arr(shop.units),
     custom_text_title: shop.customTextTitle || '',
     custom_text: shop.customText || '',

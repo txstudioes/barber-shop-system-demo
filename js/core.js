@@ -453,7 +453,7 @@ export function bhrisaShop(ownerId) {
     ownerId,
     segment: 'Moda feminina', city: 'Natal/RN', instagram: 'use.bhrisa',
     coverImage: 'https://bhrisa.github.io/BHRISA-VITRINE-ONLINE/assets/hero.webp',
-    carouselEnabled: false, carouselPosition: 'topo',
+    carouselEnabled: false, carouselPosition: 'topo', carouselMotion: 'automatico',
     banners: BHRISA_BANNERS.map(b => ({ ...b })),
     logoImage: '', backgroundImage: '', backgroundEnabled: false,
     backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY,
@@ -500,7 +500,7 @@ export function txStudioShop(ownerId) {
     subscription: permanentSubscription('Empresa da casa (permanente)'),
     ownerId,
     segment: 'Criação de sites', city: 'Espírito Santo', instagram: 'lctx_santos',
-    coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [],
+    coverImage: '', carouselEnabled: false, carouselPosition: 'topo', carouselMotion: 'automatico', banners: [],
     logoImage: '', backgroundImage: '', backgroundEnabled: false,
     backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY,
     description: 'Sites para pequenos negócios no Espírito Santo: vitrine, agendamento ou pedido online e painel do dono para você mudar tudo sozinho.',
@@ -556,7 +556,7 @@ export function marcosBarbeariaShop(ownerId) {
     subscription: permanentSubscription('Teste (permanente)'),
     ownerId,
     segment: 'Barbearia', city: 'Serra/ES', instagram: 'marcos_vinicius917',
-    coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [],
+    coverImage: '', carouselEnabled: false, carouselPosition: 'topo', carouselMotion: 'automatico', banners: [],
     logoImage: '', backgroundImage: '', backgroundEnabled: false,
     backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY,
     description: 'Barbearia do Marcos Vinícius, o Pitu, em Maringá, Serra/ES. Cabelo, barba e sobrancelha, feito com calma e capricho. Página de teste na Kora: os horários aqui são de demonstração, confirme preço e horário no WhatsApp.',
@@ -644,7 +644,7 @@ export function nicheModelShop(model,ownerId){return {
  id:`shop_modelo_${model.key.replaceAll('-','_')}`,name:`${model.label} Modelo (demonstração)`,slug:model.slug,mode:model.mode,
  brandColor:model.color,headingFont:model.font,bodyFont:'inter',sameFont:false,whatsapp:'',active:true,
  createdAt:new Date().toISOString(),subscription:{status:'ativa',plan:'Modelo de demonstração',trialEndsAt:null,dueAt:null,monthlyCents:0},ownerId,segment:model.label,city:'',instagram:'',
- coverImage:'',carouselEnabled:false,carouselPosition:'topo',banners:[],logoImage:'',backgroundImage:'',
+ coverImage:'',carouselEnabled:false,carouselPosition:'topo',carouselMotion:'automatico',banners:[],logoImage:'',backgroundImage:'',
  backgroundEnabled:false,backgroundIntensity:DEFAULT_BACKGROUND_INTENSITY,description:model.description,
  promoTitle:'',promoText:'',heroTitle:model.hero,customTextTitle:'',customText:'',visibility:defaultVisibility(false),
  benefits:[{title:'Modelo de demonstração',text:'Dados fictícios para você ver como fica no seu nicho.'},
@@ -683,7 +683,7 @@ export async function seedDemo() {
   // whatsapp da loja vazio na demonstracao: nenhum numero real e usado.
   const shopA = {
     id: 'shop_demo_a', name: 'Barbearia Demonstração A', slug: 'demo-a', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerA.id,
-    segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', backgroundImage: '', backgroundEnabled: false, backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY, brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
+    segment: 'Barbearia', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', carouselMotion: 'automatico', banners: [], logoImage: '', backgroundImage: '', backgroundEnabled: false, backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY, brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Barbearia de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
     customTextTitle: '', customText: '', visibility: defaultVisibility(false),
@@ -692,7 +692,7 @@ export async function seedDemo() {
   };
   const shopB = {
     id: 'shop_demo_b', name: 'Salão de Beleza Demonstração B', slug: 'demo-b', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerB.id,
-    segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', backgroundImage: '', backgroundEnabled: false, backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY, brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
+    segment: 'Salão de beleza', city: '', instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', carouselMotion: 'automatico', banners: [], logoImage: '', backgroundImage: '', backgroundEnabled: false, backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY, brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: 'Salão de beleza de demonstração da Kora. Edite esta descrição na janela da empresa, aba Vitrine.',
     promoTitle: '', promoText: '', heroTitle: '',
     customTextTitle: '', customText: '', visibility: defaultVisibility(false),
@@ -701,7 +701,7 @@ export async function seedDemo() {
   };
   const shopRA = {
     id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)', slug: 'barbearia-ra', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerRA.id,
-    segment: 'Barbearia', city: 'Recife/PE', instagram: 'barbeariara', coverImage: 'https://koraagenda.com.br/assets/brand/ra-capa.webp', carouselEnabled: true, carouselPosition: 'topo', banners: [{ image: 'https://koraagenda.com.br/assets/brand/ra-banner-capa.webp', title: 'Barbearia RA · Recife' }, { image: 'https://koraagenda.com.br/assets/brand/ra-banner-clube.webp', title: 'RA Club · clube de assinatura' }, { image: 'https://koraagenda.com.br/assets/brand/ra-banner-kid.webp', title: 'RA Club Kid · clube infantil' }], logoImage: 'https://koraagenda.com.br/assets/brand/ra-logo.webp', backgroundImage: 'https://koraagenda.com.br/assets/brand/ra-fundo-calmo.webp', backgroundEnabled: true, backgroundIntensity: 25, brandColor: '#123B6D', headingFont: 'fraunces', bodyFont: 'dm-sans', sameFont: false,
+    segment: 'Barbearia', city: 'Recife/PE', instagram: 'barbeariara', coverImage: 'https://koraagenda.com.br/assets/brand/ra-capa.webp', carouselEnabled: true, carouselPosition: 'topo', carouselMotion: 'automatico', banners: [{ image: 'https://koraagenda.com.br/assets/brand/ra-banner-capa.webp', title: 'Barbearia RA · Recife' }, { image: 'https://koraagenda.com.br/assets/brand/ra-banner-clube.webp', title: 'RA Club · clube de assinatura' }, { image: 'https://koraagenda.com.br/assets/brand/ra-banner-kid.webp', title: 'RA Club Kid · clube infantil' }], logoImage: 'https://koraagenda.com.br/assets/brand/ra-logo.webp', backgroundImage: 'https://koraagenda.com.br/assets/brand/ra-fundo-calmo.webp', backgroundEnabled: true, backgroundIntensity: 25, brandColor: '#123B6D', headingFont: 'fraunces', bodyFont: 'dm-sans', sameFont: false,
     description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
     promoTitle: '', promoText: '', heroTitle: 'Seu horário, do seu jeito',
     customTextTitle: '', customText: '', visibility: defaultVisibility(false),
@@ -2242,6 +2242,7 @@ export function vitrineOf(shop) {
     // vitrine se a dona/dono ativar E tiver banners (ver publicShop).
     carouselEnabled: shop.carouselEnabled === true,
     carouselPosition: normalizeCarouselPosition(shop.carouselPosition) || 'topo',
+    carouselMotion: normalizeCarouselMotion(shop.carouselMotion) || 'automatico',
     banners: sanitizeBanners(shop.banners, { lenient: true }),
     logoImage: shop.logoImage || '',
     ...backgroundOf(shop),
@@ -2542,6 +2543,14 @@ export function normalizeCarouselPosition(value) {
   const v = String(value ?? '').trim().toLowerCase();
   return CAROUSEL_POSITIONS.includes(v) ? v : null;
 }
+// Movimento do carrossel, escolha do dono (17/12/2026): 'automatico'
+// (faixa deslizando sozinha) ou 'clique' (parado, cliente passa nas
+// setas/pontinhos). Padrao 'automatico', como ja era.
+export const CAROUSEL_MOTIONS = ['automatico', 'clique'];
+export function normalizeCarouselMotion(value) {
+  const v = String(value ?? '').trim().toLowerCase();
+  return CAROUSEL_MOTIONS.includes(v) ? v : null;
+}
 export function sanitizeBanners(banners, { lenient = false } = {}) {
   if (!Array.isArray(banners)) {
     if (lenient) return [];
@@ -2612,7 +2621,7 @@ export function adminUpdateShop(db, token, fields = {}) {
   if (!shop) throw new Error('NAO_ENCONTRADO');
   const { name, slug, whatsapp, instagram, coverImage, logoImage, units, benefits, mode, brandColor,
     headingFont, bodyFont, sameFont,
-    carouselEnabled, carouselPosition, banners,
+    carouselEnabled, carouselPosition, carouselMotion, banners,
     backgroundImage, backgroundEnabled, backgroundIntensity,
     visibility, customTextTitle, customText,
     pixEnabled, pixKeyType, pixKey, pixReceiverName, pixReceiverCity,
@@ -2708,6 +2717,10 @@ export function adminUpdateShop(db, token, fields = {}) {
   if (carouselPosition !== undefined) {
     clean.carouselPosition = normalizeCarouselPosition(carouselPosition);
     if (!clean.carouselPosition) throw new Error('POSICAO_INVALIDA');
+  }
+  if (carouselMotion !== undefined) {
+    clean.carouselMotion = normalizeCarouselMotion(carouselMotion);
+    if (!clean.carouselMotion) throw new Error('MOVIMENTO_INVALIDO');
   }
   if (banners !== undefined) clean.banners = sanitizeBanners(banners);
   if (customTextTitle !== undefined) {
@@ -3164,7 +3177,7 @@ export async function masterCreateShop(db, token, {
     active: subscription.status === 'permanente' || !['bloqueada', 'cancelada'].includes(subscription.status),
     mode, subscription, ownerId: owner.id, createdAt: new Date().toISOString(),
     segment: String(segment).trim().slice(0, 60), city: String(city).trim().slice(0, 80),
-    instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: '', backgroundImage: '', backgroundEnabled: false, backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY, brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
+    instagram: '', coverImage: '', carouselEnabled: false, carouselPosition: 'topo', carouselMotion: 'automatico', banners: [], logoImage: '', backgroundImage: '', backgroundEnabled: false, backgroundIntensity: DEFAULT_BACKGROUND_INTENSITY, brandColor: DEFAULT_BRAND_COLOR, headingFont: DEFAULT_FONT_ID, bodyFont: DEFAULT_FONT_ID, sameFont: true,
     description: '', promoTitle: '', promoText: '', heroTitle: '',
     customTextTitle: '', customText: '', visibility: defaultVisibility(false),
     benefits: DEMO_BENEFITS.map(b => ({ ...b })), units: [],

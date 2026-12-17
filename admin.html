@@ -12,8 +12,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217p">
-<script src="js/image-fallback.js?v=20261217p"></script>
+<link rel="stylesheet" href="css/style.css?v=20261217q">
+<script src="js/image-fallback.js?v=20261217q"></script>
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -197,8 +197,8 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf, formatDeliveryAddress, NICHE_MODELS,
-} from './js/core.js?v=20261217p';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217p';
+} from './js/core.js?v=20261217q';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217q';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
@@ -210,20 +210,20 @@ import {
   ownerCancelProfessionalInvite,
   professionalInviteUrl,
   parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261217p';
-import { mountCaptcha } from './js/captcha.js?v=20261217p';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261217p';
-import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261217p';
+} from './js/real.js?v=20261217q';
+import { mountCaptcha } from './js/captcha.js?v=20261217q';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261217q';
+import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261217q';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261217p';
-import { applyCleanUrl } from './js/routes.js?v=20261217p';
-import { mountGlassNav } from './js/glass-nav.js?v=20261217p';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217p';
-import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261217p';
-import { normalizePixKey } from './js/pix.js?v=20261217p';
-import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261217p';
+} from './js/supabase.js?v=20261217q';
+import { applyCleanUrl } from './js/routes.js?v=20261217q';
+import { mountGlassNav } from './js/glass-nav.js?v=20261217q';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217q';
+import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261217q';
+import { normalizePixKey } from './js/pix.js?v=20261217q';
+import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261217q';
 // Link de recuperacao que cair na empresa vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth (mesmo fluxo do
 // Master e da entrada).
@@ -2700,26 +2700,65 @@ function renderOrders(body) {
 // mascarada, com Alterar senha de verdade no modo real. A senha real
 // nunca aparece na tela. Na demonstracao, nada finge troca real.
 
-// Pix direto da empresa: chave propria do dono, sem Asaas. Cliente
-// paga na chave da loja e manda comprovante; dono confirma manual.
+// Pagamento opcional do dono (17/12/2026): duas alavancas Sim/Nao.
+// Pix direto: chave propria, sem Asaas, cliente paga direto e manda
+// comprovante, dono confirma manual. Pagamento pelo site: cartao,
+// boleto e Pix via Asaas; so aparece na vitrine com a alavanca do
+// dono em Sim E a liberacao da Kora (conta propria/subconta pronta).
+// As duas em Nao: pedido e agendamento seguem normais, pagamento
+// combina pelo WhatsApp ou na loja.
 function renderPixSettings(shop) {
   const el = $('pixSettings'); if (!el) return;
   const types = [['cpf','CPF'],['cnpj','CNPJ'],['email','E-mail'],['telefone','Telefone'],['aleatoria','Chave aleatória']];
-  el.innerHTML = `<h3>Pix direto da sua loja</h3>
-    <p class="sub">Cadastre sua chave Pix para o cliente pagar direto para você, sem taxa da Kora. Depois de pagar, o cliente envia o comprovante pelo WhatsApp e você confirma manualmente. A chave só aparece na vitrine se você ativar.</p>
+  const siteReleased = shop.paymentEnabled === true;
+  el.innerHTML = `<h3>Receber pagamentos na sua loja (opcional)</h3>
+    <p class="sub">Você escolhe se a loja recebe pagamento pela página
+      ou não. Pode ligar um caminho, os dois ou nenhum. Com os dois
+      desligados, o pedido e o agendamento continuam normais e o
+      pagamento combina pelo WhatsApp ou na loja.</p>
     ${paymentFeesNoticeHtml()}
-    <label class="check-row"><input type="checkbox" id="pixEnabled" ${shop.pixEnabled ? 'checked' : ''}> Mostrar Pix direto na vitrine</label>
+    <label class="switch-row" for="pixEnabled">
+      <span><strong>Pix direto na sua chave: receber?</strong>
+        <small id="pixEnabledStatus"></small></span>
+      <input type="checkbox" id="pixEnabled" ${shop.pixEnabled ? 'checked' : ''}>
+    </label>
+    <p class="sub">Cadastre sua chave Pix para o cliente pagar direto
+      para você, sem taxa da Kora. Depois de pagar, o cliente envia o
+      comprovante pelo WhatsApp e você confirma manualmente. A chave
+      só aparece na vitrine com a alavanca em Sim.</p>
     <label>Tipo da chave</label><select id="pixKeyType">${types.map(([v,l]) =>
       `<option value="${v}" ${shop.pixKeyType === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
     <label>Chave Pix</label><input id="pixKey" value="${escapeHtml(shop.pixKey || '')}" autocomplete="off" placeholder="Sua chave Pix">
     <label>Nome de quem recebe</label><input id="pixReceiverName" value="${escapeHtml(shop.pixReceiverName || '')}" placeholder="Nome que aparece no banco">
     <label>Cidade de quem recebe</label><input id="pixReceiverCity" value="${escapeHtml(shop.pixReceiverCity || '')}" placeholder="Ex.: Natal">
     <p class="sub">Se a chave for CPF ou CNPJ, ela fica visível para quem for pagar. Prefere não mostrar documento? Use chave aleatória, e-mail ou telefone.</p>
-    <button id="savePix" type="button">Salvar Pix direto</button>
+    <label class="switch-row" for="sitePaymentOwnerEnabled">
+      <span><strong>Pagamento pelo site (cartão, boleto e Pix via Asaas): receber?</strong>
+        <small id="sitePaymentStatus"></small></span>
+      <input type="checkbox" id="sitePaymentOwnerEnabled" ${shop.sitePaymentOwnerEnabled ? 'checked' : ''}>
+    </label>
+    <p class="sub">${siteReleased
+      ? 'A Kora já liberou o pagamento pelo site para a sua loja. Sua alavanca decide: Sim mostra na vitrine, Não esconde e ninguém gera cobrança pelo site.'
+      : 'O pagamento pelo site ainda não foi liberado pela Kora para a sua loja, porque ele precisa da conta de recebimento da própria loja. Deixar em Sim só registra a sua escolha: nada aparece na vitrine até a Kora liberar. Em Não, mesmo depois da liberação, nada aparece.'}</p>
+    <button id="savePix" type="button">Salvar escolhas de pagamento</button>
     <div class="msg" id="pixMsg" role="status"></div>`;
+  const syncLeverLabels = () => {
+    $('pixEnabledStatus').textContent = $('pixEnabled').checked
+      ? 'Sim: Pix direto aparece na vitrine.'
+      : 'Não: Pix direto escondido, chave guardada só aqui.';
+    $('sitePaymentStatus').textContent = $('sitePaymentOwnerEnabled').checked
+      ? (siteReleased
+        ? 'Sim: pagamento pelo site aparece na vitrine.'
+        : 'Sim: sua escolha fica registrada, aguardando a liberação da Kora.')
+      : 'Não: pagamento pelo site escondido da vitrine.';
+  };
+  $('pixEnabled').onchange = syncLeverLabels;
+  $('sitePaymentOwnerEnabled').onchange = syncLeverLabels;
+  syncLeverLabels();
   $('savePix').onclick = async () => {
     const m = $('pixMsg'); const btn = $('savePix');
     const enabled = $('pixEnabled').checked;
+    const siteEnabled = $('sitePaymentOwnerEnabled').checked;
     const type = $('pixKeyType').value;
     let key = $('pixKey').value.trim();
     try {
@@ -2728,7 +2767,8 @@ function renderPixSettings(shop) {
         throw new Error('Para ativar, preencha chave, nome de quem recebe e cidade.');
       adminUpdateShop(db, token, { pixEnabled: enabled, pixKeyType: key ? type : '',
         pixKey: key, pixReceiverName: $('pixReceiverName').value.trim(),
-        pixReceiverCity: $('pixReceiverCity').value.trim() });
+        pixReceiverCity: $('pixReceiverCity').value.trim(),
+        sitePaymentOwnerEnabled: siteEnabled });
     } catch (err) {
       m.textContent = err?.message === 'PIX_INCOMPLETO'
         ? 'Para ativar, preencha chave, nome de quem recebe e cidade.'
@@ -2739,9 +2779,14 @@ function renderPixSettings(shop) {
     btn.disabled = true; m.textContent = 'Salvando...'; m.className = 'msg';
     try { await persistNow();
       refreshBaseline(['pixEnabled', 'pixKeyType', 'pixKey',
-        'pixReceiverName', 'pixReceiverCity']);
-      m.textContent = enabled
-        ? 'Pix direto salvo e ativo na vitrine.' : 'Pix direto salvo e desligado na vitrine.';
+        'pixReceiverName', 'pixReceiverCity', 'sitePaymentOwnerEnabled']);
+      m.textContent = 'Escolhas salvas. Pix direto: '
+        + (enabled ? 'Sim, ativo na vitrine.' : 'Não, desligado na vitrine.')
+        + ' Pagamento pelo site: '
+        + (siteEnabled
+          ? (siteReleased ? 'Sim, ativo na vitrine.'
+            : 'Sim, registrado e aguardando a liberação da Kora.')
+          : 'Não, desligado na vitrine.');
       m.className = 'msg ok'; }
     catch (err) { m.textContent = friendlyError(err); m.className = 'msg err'; }
     finally { btn.disabled = false; }

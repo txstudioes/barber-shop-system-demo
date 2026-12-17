@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217p">
-<script src="js/image-fallback.js?v=20261217p"></script>
+<link rel="stylesheet" href="css/style.css?v=20261217q">
+<script src="js/image-fallback.js?v=20261217q"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -99,8 +99,8 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261217p';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217p';
+} from './js/core.js?v=20261217q';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217q';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -110,13 +110,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261217p';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217p';
-import { mountCaptcha } from './js/captcha.js?v=20261217p';
+} from './js/real.js?v=20261217q';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217q';
+import { mountCaptcha } from './js/captcha.js?v=20261217q';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261217p';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217p';
+} from './js/payment.js?v=20261217q';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217q';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -225,13 +225,15 @@ async function refreshShopPaymentConfig(force = false) {
     const fresh = await loadRealPublicShop(slug);
     const shop = fresh?.db?.shops?.[0];
     if (!shop || !pub) return false;
-    const before = JSON.stringify([pub.paymentEnabled, pub.pixEnabled,
+    const before = JSON.stringify([pub.paymentEnabled,
+      pub.sitePaymentOwnerEnabled, pub.pixEnabled,
       pub.pixKey, pub.pixReceiverName, pub.pixReceiverCity,
       pub.pickupEnabled, pub.deliveryEnabled, pub.deliveryFeeCents,
       pub.freeShippingAboveCents, pub.deliveryEstimateText,
       pub.deliveryAreaText, pub.pickupInfoText]);
     Object.assign(pub, {
       paymentEnabled: shop.paymentEnabled === true,
+      sitePaymentOwnerEnabled: shop.sitePaymentOwnerEnabled === true,
       pixEnabled: shop.pixEnabled === true,
       pixKeyType: shop.pixKeyType || '', pixKey: shop.pixKey || '',
       pixReceiverName: shop.pixReceiverName || '',
@@ -246,7 +248,9 @@ async function refreshShopPaymentConfig(force = false) {
     });
     const row = db.shops.find(x => x.id === pub.id);
     if (row) Object.assign(row, {
-      paymentEnabled: pub.paymentEnabled, pixEnabled: pub.pixEnabled,
+      paymentEnabled: pub.paymentEnabled,
+      sitePaymentOwnerEnabled: pub.sitePaymentOwnerEnabled,
+      pixEnabled: pub.pixEnabled,
       pixKeyType: pub.pixKeyType, pixKey: pub.pixKey,
       pixReceiverName: pub.pixReceiverName,
       pixReceiverCity: pub.pixReceiverCity,
@@ -257,7 +261,8 @@ async function refreshShopPaymentConfig(force = false) {
       deliveryEstimateText: pub.deliveryEstimateText,
       deliveryAreaText: pub.deliveryAreaText,
     });
-    return before !== JSON.stringify([pub.paymentEnabled, pub.pixEnabled,
+    return before !== JSON.stringify([pub.paymentEnabled,
+      pub.sitePaymentOwnerEnabled, pub.pixEnabled,
       pub.pixKey, pub.pixReceiverName, pub.pixReceiverCity,
       pub.pickupEnabled, pub.deliveryEnabled, pub.deliveryFeeCents,
       pub.freeShippingAboveCents, pub.deliveryEstimateText,
@@ -727,7 +732,7 @@ const txLandingHtml = () => pub.slug !== 'tx-studio' ? '' : `
         <div><small>Um plano só, completo</small><h2>Site Completo</h2><p><strong>A partir de R$ 349</strong>, domínio próprio incluído e valor final fechado antes de começar. Pronto em até 10 dias úteis após o material, com 30 dias de correção de erros sem custo.</p></div>
         <ul><li>Página feita primeiro para o celular</li><li>Domínio próprio registrado no seu nome</li><li>Catálogo ou galeria com suas fotos</li><li>Agendamento ou carrinho com pedido no WhatsApp</li><li>Painel do dono para mudar preço, produto e serviço</li><li>Até 2x sem juros, sem mensalidade do site</li></ul>
       </div>
-      <div class="tx-kora"><h2>TX Studio + Kora, uma equipe só</h2><p>A Kora é o sistema afiliado: vitrine própria, agendamento e pedido online, painel do dono, códigos promocionais e perfil do cliente. <strong>R$ 124,90/mês</strong> ou <strong>R$ 1.124,90/ano</strong> por empresa, cerca de 3 meses de desconto no anual. Em validação, lista de espera aberta.</p><a class="btnlink ghostlink" href="vendas">Conhecer a Kora</a></div>
+      <div class="tx-kora"><h2>TX Studio + Kora, uma equipe só</h2><p>A Kora é o sistema afiliado: vitrine própria, agendamento e pedido online, painel do dono, códigos promocionais, perfil do cliente e atendimento exclusivo para as empresas parceiras hospedadas na Kora, com suporte direto da nossa equipe. <strong>R$ 124,90/mês</strong> ou <strong>R$ 1.124,90/ano</strong> por empresa, cerca de 3 meses de desconto no anual. Em validação, lista de espera aberta.</p><a class="btnlink ghostlink" href="vendas">Conhecer a Kora</a></div>
       <h2>Perguntas frequentes</h2>
       <div class="tx-faq">
         ${[['Quanto tempo leva?','Até 10 dias úteis depois que você envia fotos, preços e informações completas.'],['Preciso ter fotos e preços prontos?','Sim, monto com o material do seu negócio. Preço não definido aparece como “Consultar valor”.'],['Funciona no celular?','Sim, feito primeiro para o celular e também funciona no computador.'],['Posso mudar preço depois?','Sim, sozinho pelo painel do dono, ou me chama combinando o valor antes.'],['O site é meu?','Sim, link único atualizado no mesmo endereço.'],['Preciso pagar mensalidade?','Para o site, não. Domínio incluído no primeiro ano; renovação cerca de R$ 40/ano. Kora é assinatura separada e opcional.']].map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}

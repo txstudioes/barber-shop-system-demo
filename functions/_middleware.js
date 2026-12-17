@@ -8,7 +8,7 @@
 // SUPABASE_URL e SUPABASE_PUBLISHABLE_KEY, se definidas no painel,
 // vencem os valores publicos abaixo.
 const RESERVED = new Set([
-  'painel', 'empresa', 'entrar', 'master', 'admin', 'cliente',
+  'painel', 'empresa', 'profissional', 'entrar', 'master', 'admin', 'cliente',
   'index', 'api', 'kora', 'loja', 'vitrine', 'vendas', 'privacidade',
 ]);
 const DEMO_SLUGS = new Set(['demo-a', 'demo-b', 'barbearia-ra']);

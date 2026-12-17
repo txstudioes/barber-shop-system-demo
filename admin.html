@@ -12,8 +12,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217y">
-<script src="js/image-fallback.js?v=20261217y"></script>
+<link rel="stylesheet" href="css/style.css?v=20261217z">
+<script src="js/image-fallback.js?v=20261217z"></script>
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -197,8 +197,8 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf, formatDeliveryAddress, NICHE_MODELS,
-} from './js/core.js?v=20261217y';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217y';
+} from './js/core.js?v=20261217z';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217z';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
@@ -210,20 +210,20 @@ import {
   ownerCancelProfessionalInvite,
   professionalInviteUrl,
   parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261217y';
-import { mountCaptcha } from './js/captcha.js?v=20261217y';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261217y';
-import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261217y';
+} from './js/real.js?v=20261217z';
+import { mountCaptcha } from './js/captcha.js?v=20261217z';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261217z';
+import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261217z';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261217y';
-import { applyCleanUrl } from './js/routes.js?v=20261217y';
-import { mountGlassNav } from './js/glass-nav.js?v=20261217y';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217y';
-import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261217y';
-import { normalizePixKey } from './js/pix.js?v=20261217y';
-import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261217y';
+} from './js/supabase.js?v=20261217z';
+import { applyCleanUrl } from './js/routes.js?v=20261217z';
+import { mountGlassNav } from './js/glass-nav.js?v=20261217z';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217z';
+import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261217z';
+import { normalizePixKey } from './js/pix.js?v=20261217z';
+import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261217z';
 // Link de recuperacao que cair na empresa vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth (mesmo fluxo do
 // Master e da entrada).
@@ -719,17 +719,16 @@ function enterPanel() {
   // Profissionais/Clube/Horarios. Produtos aparece nos dois modos:
   // na loja e o catalogo; na agenda sao os produtos opcionais que o
   // cliente pode comprar junto, antes de finalizar o agendamento.
-  // Clube e so da demonstracao: empresa real nao ve a aba (sem
-  // cobranca automatica real nesta etapa, nada de fingir que tem).
+  // Clube liberado para empresa real (17/12/2026): planos e imagens
+  // editaveis no painel, assinantes manuais, SEM cobranca automatica
+  // e sem Pix vinculado. Loja catalogo continua sem clube.
   const catalog = shop.mode === 'catalogo';
   document.querySelectorAll('#sideNav button').forEach(btn => {
     const tab = btn.dataset.tab;
-    btn.classList.toggle('hidden', (catalog
-      && ['agenda', 'services', 'club', 'hours'].includes(tab))
-      || (realMode && tab === 'club'));
+    btn.classList.toggle('hidden', catalog
+      && ['agenda', 'services', 'club', 'hours'].includes(tab));
   });
-  if ((catalog && ['agenda', 'services', 'club', 'hours'].includes(currentTab))
-      || (realMode && currentTab === 'club')) currentTab = 'overview';
+  if (catalog && ['agenda', 'services', 'club', 'hours'].includes(currentTab)) currentTab = 'overview';
   const warning = shop.subscription?.warning || '';
   if (pendingRestored && hasPendingSync(db, realSnap)) {
     showSyncBanner('Alterações pendentes guardadas neste aparelho. '
@@ -743,8 +742,6 @@ function enterPanel() {
 }
 
 function goTab(tab) {
-  // Clube so na demonstracao: no real, qualquer caminho cai na visao geral.
-  if (realMode && tab === 'club') tab = 'overview';
   if (tab !== currentTab && !confirmDiscardDirty()) return;
   currentTab = tab;
   editingId = null;
@@ -987,7 +984,7 @@ function renderCrud(body, collection, title, fields, describe, filterFn = null) 
         })}</small></div>
       ${items.length ? `<div class="item-grid">${items.map(i => `
         <article class="item-card">
-          <div class="person-row"><span class="avatar">${escapeHtml(initials(i.name))}</span>
+          <div class="person-row">${i.imageUrl ? `<img class="thumb" loading="lazy" decoding="async" src="${escapeHtml(i.imageUrl)}" alt="">` : `<span class="avatar">${escapeHtml(initials(i.name))}</span>`}
             <span class="who"><strong>${escapeHtml(i.name)}</strong>
             <small>${escapeHtml(describe(i))}</small></span></div>
           <div class="item-actions">
@@ -1003,14 +1000,36 @@ function renderCrud(body, collection, title, fields, describe, filterFn = null) 
     </section>
     <section class="card form-card">
       <h2>${editing ? 'Editar' : 'Adicionar'}</h2>
-      ${fields.map(([f, label]) =>
-        `<label>${label}</label><input id="f-${f}" value="${escapeHtml(editing?.[f] ?? '')}">`).join('')}
+      ${fields.map(([f, label, type]) => type === 'image' ? `
+        <label>${label}</label>
+        <input type="file" id="file-${f}" accept="image/*">
+        <input id="f-${f}" value="${escapeHtml(editing?.[f] ?? '')}" placeholder="ou cole o link https da imagem">
+        <div id="preview-${f}">${editing?.[f] ? `<img class="thumb" loading="lazy" decoding="async" src="${escapeHtml(editing[f])}" alt="">` : ''}</div>`
+        : `<label>${label}</label><input id="f-${f}" value="${escapeHtml(editing?.[f] ?? '')}">`).join('')}
       <button id="saveBtn">${editing ? 'Salvar alterações' : 'Adicionar'}</button>
       ${editing ? '<button class="ghost" id="cancelEdit" style="margin-top:10px">Cancelar edição</button>' : ''}
       <div class="msg" id="crudMsg"></div>
     </section>
   </div>`;
   bindLoadMore(body);
+  for (const [f, , type] of fields) {
+    if (type !== 'image') continue;
+    const fileEl = $(`file-${f}`);
+    if (fileEl) fileEl.onchange = async () => {
+      const file = fileEl.files?.[0];
+      if (!file) return;
+      try {
+        const dataUrl = await readImage(file, 1400);
+        $(`f-${f}`).value = dataUrl;
+        $(`preview-${f}`).innerHTML = `<img class="thumb" src="${dataUrl}" alt="">`;
+        extraDirty = true;
+      } catch {
+        const m = $('crudMsg');
+        m.textContent = 'Não consegui ler essa imagem. Tente outra foto.';
+        m.className = 'msg err';
+      }
+    };
+  }
   body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => runOnce(el, async () => {
     const item = allItems.find(i => i.id === el.dataset.del);
     if (!confirmNamed(`Excluir “${item?.name || 'este item'}” de ${title}?`)) return;
@@ -1126,8 +1145,7 @@ function renderOverview(body) {
   const clients = adminList(db, token, 'clients');
   const barbers = adminList(db, token, 'barbers').filter(b => b.active);
   const services = adminList(db, token, 'services').filter(x => x.active);
-  const subs = realMode ? []
-    : adminList(db, token, 'subscriptions').filter(x => x.status === 'ativa');
+  const subs = adminList(db, token, 'subscriptions').filter(x => x.status === 'ativa');
   const today = isoLocal(new Date());
   const weekEnd = isoLocal(new Date(Date.now() + 6 * 86400000));
   const confirmed = appts.filter(a => a.status === 'confirmado');
@@ -1650,10 +1668,9 @@ function renderVitrine(body) {
   // Interruptores de visibilidade (15/12/2026): igual ao carrossel, tudo
   // na vitrine liga/desliga. Desligado some da pagina do cliente, sem
   // apagar o conteudo cadastrado. Carrossel anda junto nos dois lugares.
-  // Clube so na demonstracao: no real o interruptor some (abaixo) e o
-  // valor salvo vai desligado, para a vitrine real nao mostrar clube.
-  let visibility = { ...(shop.visibility || {}), carousel: carouselEnabled,
-    ...(realMode ? { club: false } : {}) };
+  // Clube real: interruptor visivel e valor salvo respeitado; salvar
+  // a vitrine nao apaga mais o clube da pagina.
+  let visibility = { ...(shop.visibility || {}), carousel: carouselEnabled };
   let carouselPosition = ['topo', 'meio', 'baixo'].includes(shop.carouselPosition)
     ? shop.carouselPosition : 'topo';
   // Movimento escolhido pelo dono: sozinho (faixa) ou por clique.
@@ -2044,8 +2061,7 @@ function renderVitrine(body) {
         'Ligado, eles aparecem no fim da vitrine. Desligado, somem da vitrine e continuam no painel.'],
     ];
     const visibleItems = items.filter(([key]) =>
-      !(catalog && ['services', 'booking', 'professionals', 'club'].includes(key))
-      && !(realMode && key === 'club'));
+      !(catalog && ['services', 'booking', 'professionals', 'club'].includes(key)));
     $('visibilityArea').innerHTML = visibleItems.map(([key, label, hint]) => `
       <label class="switch-row" for="vis-${key}">
         <span><strong>${label}</strong><small>${hint}</small></span>
@@ -3336,19 +3352,13 @@ function render() {
       });
     }
 
-    if (currentTab === 'club' && realMode) {
-      // Defesa em profundidade: a aba nem aparece no real, mas se
-      // algum caminho cair aqui, so aviso, sem formulario de clube.
-      body.innerHTML = '<section class="card"><h2>Clube</h2>'
-        + '<p class="sub">O clube é só da demonstração nesta etapa, '
-        + 'sem cobrança automática real. Ele não está liberado para '
-        + 'empresa real.</p></section>';
-    } else if (currentTab === 'club') {
+    if (currentTab === 'club') {
       const plans = adminList(db, token, 'clubPlans');
       const subs = adminList(db, token, 'subscriptions');
       const clients = adminList(db, token, 'clients');
-      body.innerHTML = '<p class="sub">Demonstração: cadastro de planos e assinantes, '
-        + 'sem cobrança automática real nesta etapa.</p>'
+      body.innerHTML = '<p class="sub">Planos, imagens e assinantes do clube. '
+        + 'Sem cobrança automática e sem Pix vinculado: o cliente chama no '
+        + 'WhatsApp da loja e você cadastra o assinante aqui.</p>'
         + '<div id="plansArea"></div>'
         + '<section class="card" style="margin-top:20px"><h2>Assinantes</h2>'
         + (subs.length ? subs.map(s => `
@@ -3363,7 +3373,7 @@ function render() {
         + '</select><button id="addSub">Adicionar assinante</button>'
         + '<div class="msg" id="clubMsg"></div></section>';
       renderCrud($('plansArea'), 'clubPlans', 'Planos do clube',
-        [['name', 'Nome do plano'], ['description', 'Descrição'], ['priceInput', 'Preço (ex.: 50,00; vazio = Consultar valor)']],
+        [['name', 'Nome do plano'], ['description', 'Descrição'], ['priceInput', 'Preço (ex.: 50,00; vazio = Consultar valor)'], ['imageUrl', 'Imagem do plano (banner do clube)', 'image']],
         i => `${i.description || ''} · ${i.priceLabel || ''}`);
       body.querySelectorAll('[data-delsub]').forEach(el => el.onclick = () => runOnce(el, async () => {
         const s = subs.find(x => x.id === el.dataset.delsub);

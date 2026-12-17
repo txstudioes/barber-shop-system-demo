@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217y">
-<script src="js/image-fallback.js?v=20261217y"></script>
+<link rel="stylesheet" href="css/style.css?v=20261217z">
+<script src="js/image-fallback.js?v=20261217z"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -99,8 +99,8 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261217y';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217y';
+} from './js/core.js?v=20261217z';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217z';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -110,13 +110,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261217y';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217y';
-import { mountCaptcha } from './js/captcha.js?v=20261217y';
+} from './js/real.js?v=20261217z';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217z';
+import { mountCaptcha } from './js/captcha.js?v=20261217z';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261217y';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217y';
+} from './js/payment.js?v=20261217z';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217z';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -757,7 +757,8 @@ const raReelsHtml = () => !isBarbeariaRa ? '' : `
 const clubTopHtml = () => !pub.clubPlans.length ? '' : `
     <section class="site-section club-top-section" aria-label="Clubes da casa em destaque">
       <div class="club-top-grid">${pub.clubPlans.map((plan, i) => {
-        const banner = (pub.banners || []).find(b => String(b.title || '').toLowerCase().includes(String(plan.name || '').toLowerCase()))
+        const banner = plan.imageUrl ? { image: plan.imageUrl }
+          : (pub.banners || []).find(b => String(b.title || '').toLowerCase().includes(String(plan.name || '').toLowerCase()))
           || (isBarbeariaRa ? { image: i === 0 ? 'assets/brand/ra-banner-clube.webp' : 'assets/brand/ra-banner-kid.webp' } : null);
         return `<a class="club-top-card" href="#clube" aria-label="Ver detalhes de ${escapeHtml(clean(plan.name))}">
           ${banner?.image ? `<img src="${escapeHtml(banner.image)}" alt="" loading="lazy" decoding="async">` : ''}
@@ -2511,14 +2512,17 @@ $('page').innerHTML = `
     ${pub.clubPlans.length ? `
     <section class="site-section" id="clube" aria-label="Clube da casa">
       <h2>Clube da casa</h2>
-      <p class="sub">Planos de assinatura da empresa. Demonstração: sem cobrança automática nesta etapa.</p>
+      <p class="sub">Planos de assinatura da empresa, sem cobrança automática: fale com a loja para entrar.</p>
       <div class="club-grid">${pub.clubPlans.map(p => `
         <article class="club-card">
+          ${p.imageUrl ? `<img class="club-card-img" src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(clean(p.name))}" loading="lazy" decoding="async">` : ''}
           <h3>${clean(p.name)}</h3>
           ${p.description ? `<small>${escapeHtml(p.description)}</small>` : ''}
           <span class="price">${escapeHtml(p.priceLabel)}</span>
-          ${showBlock('booking')
-            ? '<a class="btnlink ghostlink" href="#agendar" style="margin-top:10px">Agendar horário</a>' : ''}
+          ${whatsDigits
+            ? `<a class="btnlink" target="_blank" rel="noopener" style="margin-top:10px" href="https://wa.me/${whatsDigits}?text=${encodeURIComponent(`Olá! Quero saber do ${clean(p.name)}.`)}">Quero saber no WhatsApp</a>`
+            : (showBlock('booking')
+              ? '<a class="btnlink ghostlink" href="#agendar" style="margin-top:10px">Agendar horário</a>' : '')}
         </article>`).join('')}</div>
     </section>` : ''}
 

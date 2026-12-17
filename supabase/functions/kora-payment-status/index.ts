@@ -45,11 +45,31 @@ Deno.serve(async (req) => {
       throw new PaymentError('Cobrança inválida.', 400, 'charge_invalid');
     }
     if (!charge) throw new PaymentError('Cobrança não encontrada.', 404, 'charge_not_found');
-    const shop: any = await selectOne('shops', `select=owner_id&id=eq.${charge.shop_id}`);
+    const shop: any = await selectOne('shops', `select=owner_id,active,subscription_status,trial_ends_at,payment_enabled&id=eq.${charge.shop_id}`);
+    let professional = false;
+    if (['order', 'appointment'].includes(charge.kind)) {
+      const link: any = await selectOne('shop_professionals',
+        `select=id&shop_id=eq.${charge.shop_id}&user_id=eq.${user.id}&status=eq.active`);
+      professional = Boolean(link?.id);
+      if (professional) assertMfaSatisfied(user);
+    }
     const allowed = charge.payer_user_id === user.id
       || shop?.owner_id === user.id
-      || profile?.role === 'master';
+      || profile?.role === 'master'
+      || professional;
     if (!allowed) throw new PaymentError('Você não tem acesso a esta cobrança.', 403, 'charge_forbidden');
+    if (professional && charge.payer_user_id !== user.id
+        && shop?.owner_id !== user.id && profile?.role !== 'master') {
+      const today = new Date().toISOString().slice(0, 10);
+      const shopAllowed = shop?.active === true && (
+        shop.subscription_status === 'permanente'
+        || ['ativa', 'atrasada'].includes(shop.subscription_status)
+        || (shop.subscription_status === 'teste'
+            && String(shop.trial_ends_at || '') >= today));
+      if (!shopAllowed || shop?.payment_enabled !== true) {
+        throw new PaymentError('Pagamento pelo site não está liberado para esta empresa agora.', 422, 'payment_not_enabled');
+      }
+    }
 
     if (charge.asaas_payment_id && ['pendente', 'analise', 'autorizado', 'vencido'].includes(charge.status)) {
       const payment = await asaasFetch(config, `/payments/${charge.asaas_payment_id}`)

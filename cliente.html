@@ -27,7 +27,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217b">
+<link rel="stylesheet" href="css/style.css?v=20261217c">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -96,8 +96,8 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, closedPriceCents, formatCpf,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261217b';
-import { loadDb, saveDb } from './js/store.js?v=20261217b';
+} from './js/core.js?v=20261217c';
+import { loadDb, saveDb } from './js/store.js?v=20261217c';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -107,13 +107,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261217b';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217b';
-import { mountCaptcha } from './js/captcha.js?v=20261217b';
+} from './js/real.js?v=20261217c';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217c';
+import { mountCaptcha } from './js/captcha.js?v=20261217c';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261217b';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217b';
+} from './js/payment.js?v=20261217c';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217c';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -188,7 +188,40 @@ const paymentEnabled = () => realMode && pub?.paymentEnabled === true;
 // Asaas: cliente paga na chave da loja e manda comprovante; dono
 // confirma manual. So aparece com pixEnabled true vindo do banco.
 const pixDirectEnabled = () => realMode && pub?.pixEnabled === true && Boolean(pub?.pixKey);
-function mountPixDirect(el, { amountCents, txid, title }) {
+// Pagina aberta antes de a loja ligar o Pix (ou trocar a chave) ficava
+// com a configuracao velha e dizia "combinar o pagamento" sem QR.
+// Recarrega a leitura publica ao abrir o carrinho e ao finalizar.
+let shopConfigCheckedAt = 0;
+async function refreshShopPaymentConfig(force = false) {
+  if (!realMode || !slug) return false;
+  const now = Date.now();
+  if (!force && now - shopConfigCheckedAt < 30000) return false;
+  shopConfigCheckedAt = now;
+  try {
+    const fresh = await loadRealPublicShop(slug);
+    const shop = fresh?.db?.shops?.[0];
+    if (!shop || !pub) return false;
+    const before = JSON.stringify([pub.paymentEnabled, pub.pixEnabled,
+      pub.pixKey, pub.pixReceiverName, pub.pixReceiverCity]);
+    Object.assign(pub, {
+      paymentEnabled: shop.paymentEnabled === true,
+      pixEnabled: shop.pixEnabled === true,
+      pixKeyType: shop.pixKeyType || '', pixKey: shop.pixKey || '',
+      pixReceiverName: shop.pixReceiverName || '',
+      pixReceiverCity: shop.pixReceiverCity || '',
+    });
+    const row = db.shops.find(x => x.id === pub.id);
+    if (row) Object.assign(row, {
+      paymentEnabled: pub.paymentEnabled, pixEnabled: pub.pixEnabled,
+      pixKeyType: pub.pixKeyType, pixKey: pub.pixKey,
+      pixReceiverName: pub.pixReceiverName,
+      pixReceiverCity: pub.pixReceiverCity,
+    });
+    return before !== JSON.stringify([pub.paymentEnabled, pub.pixEnabled,
+      pub.pixKey, pub.pixReceiverName, pub.pixReceiverCity]);
+  } catch { return false; }
+}
+function mountPixDirect(el, { amountCents, txid, title, whatsappUrl }) {
   if (!el || !pixDirectEnabled() || !(amountCents > 0)) return false;
   let payload;
   try {
@@ -205,6 +238,7 @@ function mountPixDirect(el, { amountCents, txid, title }) {
     <textarea readonly rows="3" data-pix-direct-payload>${escapeHtml(payload)}</textarea>
     <button type="button" class="ghost" data-copy-pix-direct>Copiar código Pix</button>
     <p class="sub">Depois de pagar, envie o comprovante pelo WhatsApp da loja. A loja confirma o pagamento manualmente.</p>
+    ${whatsappUrl ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(whatsappUrl)}">Enviar comprovante pelo WhatsApp</a>` : ''}
     <div class="msg" role="status" data-pix-direct-msg></div></section>`;
   el.querySelector('[data-copy-pix-direct]').onclick = async e => {
     const msg = el.querySelector('[data-pix-direct-msg]');
@@ -1104,12 +1138,14 @@ if (pub.mode === 'catalogo') {
   let promoMsg = '';
   let promoMsgKind = '';
   let finalizedSignature = '';
+  let finalizedOrder = null; // { id, totalCents } do pedido registrado
   let realPromoDiscount = null;
 
   function addToCart(productId, size, qty) {
     const found = cart.find(i => i.productId === productId && (i.size || '') === (size || ''));
     if (found) found.qty = Math.min(10, found.qty + qty);
     else cart.push({ productId, size: size || '', qty: Math.min(10, qty) });
+    finalizedSignature = ''; finalizedOrder = null;
     saveCart(); renderCart(true);
   }
   // Retorno discreto ao adicionar: no botao compacto de icone vira um
@@ -1362,6 +1398,9 @@ if (pub.mode === 'catalogo') {
   }
 
   function renderCart(pulse = false) {
+    // Configuracao de pagamento fresca (Pix ligado depois da pagina
+    // aberta aparece sem precisar recarregar a vitrine).
+    refreshShopPaymentConfig().then(changed => { if (changed) renderCart(); });
     if (!$('cartArea')) {
       // Catalogo desligado: sem carrinho e sem botao flutuante.
       setFloatFab({ icon: 'cart', badge: 0, label: 'Carrinho', href: '#inicio', visible: false });
@@ -1389,6 +1428,10 @@ if (pub.mode === 'catalogo') {
     // enviar no WhatsApp, sem fingir pagamento.
     const cartFinalized = JSON.stringify({ cart, appliedPromo }) === finalizedSignature
       && finalizedSignature !== '';
+    if (cartFinalized && pixDirectEnabled() && /combinar o pagamento/.test(promoMsg)) {
+      promoMsg = 'Pedido registrado. Pague no Pix da loja abaixo e envie o comprovante pelo WhatsApp.';
+      promoMsgKind = 'ok';
+    }
     const cartSteps = realMode
       ? checkoutStepsHtml(['Revisar pedido', 'Finalizar', 'Pagar ou enviar'],
           cartFinalized ? 2 : 0)
@@ -1439,6 +1482,11 @@ if (pub.mode === 'catalogo') {
           <strong aria-live="polite" aria-atomic="true">${escapeHtml(order.totalLabel)}</strong>
         </div>
       </div>
+      ${!paymentEnabled() && pixDirectEnabled() && !cartFinalized ? `<div class="pix-direct pix-direct-notice" role="note">
+        <h3>Pix direto da loja</h3>
+        <p class="sub">Ao finalizar, aparece o <strong>QR Code e o Pix copia e cola</strong> de
+        <strong>${escapeHtml(order.totalLabel)}</strong> para <strong>${escapeHtml(pub.pixReceiverName)}</strong>.
+        Depois de pagar, envie o comprovante pelo WhatsApp da loja.</p></div>` : ''}
       <p class="sub checkout-note">${paymentEnabled()
         ? 'Ao finalizar, o pedido fica registrado e você escolhe pagar pelo site ou enviar pelo WhatsApp.'
         : pixDirectEnabled()
@@ -1446,13 +1494,26 @@ if (pub.mode === 'catalogo') {
         : realMode
           ? 'Ao finalizar, o pedido fica registrado. Depois envie pelo WhatsApp da loja para combinar o pagamento.'
           : 'Ao finalizar, abrimos o WhatsApp da loja com o pedido pronto para enviar.'}</p>
-      <button type="button" class="cart-checkout checkout-submit" id="checkoutWhats">Finalizar pedido · ${escapeHtml(order.totalLabel)}</button>
+      <button type="button" class="cart-checkout checkout-submit" id="checkoutWhats" ${cartFinalized && realMode ? 'disabled aria-disabled="true"' : ''}>${cartFinalized && realMode
+        ? (pixDirectEnabled() ? 'Pedido registrado · pague no Pix abaixo' : 'Pedido registrado')
+        : `Finalizar pedido · ${escapeHtml(order.totalLabel)}`}</button>
       <div id="orderPaymentArea"></div>
       ${order.whatsappUrl
-        ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(order.whatsappUrl)}">${paymentEnabled() ? 'Também enviar pelo WhatsApp' : 'Enviar pedido pelo WhatsApp'}</a>`
+        ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(order.whatsappUrl)}">${cartFinalized && pixDirectEnabled() ? 'Enviar comprovante pelo WhatsApp'
+          : paymentEnabled() ? 'Também enviar pelo WhatsApp' : 'Enviar pedido pelo WhatsApp'}</a>`
         : '<p class="sub">A loja ainda não cadastrou o WhatsApp para receber pedidos.</p>'}
       <button type="button" class="ghost" id="clearCart">Limpar carrinho</button>`
       : '<div class="empty"><strong>Seu carrinho está vazio</strong>Escolha um produto no catálogo para começar o pedido.</div>';
+    // QR do pedido registrado fica montado em toda renderizacao do
+    // carrinho (nao some ao redesenhar a tela).
+    if (cartFinalized && !paymentEnabled() && pixDirectEnabled() && finalizedOrder) {
+      mountPixDirect($('orderPaymentArea'), {
+        amountCents: finalizedOrder.totalCents,
+        txid: String(finalizedOrder.id || '').replace(/-/g, ''),
+        title: 'Pagar com Pix direto da loja',
+        whatsappUrl: order.whatsappUrl || '',
+      });
+    }
     $('cartArea').querySelectorAll('[data-qty]').forEach(el => el.onclick = () => {
       const [idx, delta] = el.dataset.qty.split('|').map(Number);
       const item = items[idx];
@@ -1463,17 +1524,20 @@ if (pub.mode === 'catalogo') {
         target.qty = Math.min(10, target.qty);
       }
       appliedPromo = ''; realPromoDiscount = null; promoMsg = '';
+      finalizedSignature = ''; finalizedOrder = null;
       saveCart(); renderCart();
     });
     $('cartArea').querySelectorAll('[data-remove]').forEach(el => el.onclick = () => {
       const item = items[Number(el.dataset.remove)];
       cart = cart.filter(i => !(i.productId === item.productId && (i.size || '') === (item.size || '')));
       appliedPromo = ''; realPromoDiscount = null; promoMsg = '';
+      finalizedSignature = ''; finalizedOrder = null;
       saveCart(); renderCart();
     });
     const clear = $('clearCart');
     if (clear) clear.onclick = () => {
       cart = []; appliedPromo = ''; promoInput = ''; promoMsg = '';
+      finalizedSignature = ''; finalizedOrder = null;
       saveCart(); renderCart();
     };
     const promoField = $('promoInput');
@@ -1535,9 +1599,10 @@ if (pub.mode === 'catalogo') {
       e.preventDefault();
       const signature = JSON.stringify({ cart, appliedPromo });
       if (signature === finalizedSignature) {
-        window.open(order.whatsappUrl, '_blank', 'noopener');
+        $('orderPaymentArea')?.scrollIntoView({ block: 'center' });
         return;
       }
+      await refreshShopPaymentConfig(true);
       if (realMode) {
         if (!customer) {
           promoMsg = 'Entre ou crie sua conta para finalizar o pedido.';
@@ -1554,6 +1619,7 @@ if (pub.mode === 'catalogo') {
             customerName: customer.name, customerPhone: customer.phone,
           });
           finalizedSignature = signature;
+          finalizedOrder = { id: orderId, totalCents: order.totalCents };
           await refreshRealProfile();
           promoMsg = paymentEnabled()
             ? 'Pedido registrado. Agora pague pelo site ou envie pelo WhatsApp.'
@@ -1569,7 +1635,9 @@ if (pub.mode === 'catalogo') {
           });
           if (!paymentEnabled() && pixDirectEnabled()) {
             mountPixDirect($('orderPaymentArea'), { amountCents: order.totalCents,
-              txid: String(orderId || '').replace(/-/g, ''), title: 'Pagar com Pix direto da loja' });
+              txid: String(orderId || '').replace(/-/g, ''),
+              title: 'Pagar com Pix direto da loja',
+              whatsappUrl: order.whatsappUrl || '' });
           }
           if (paymentEnabled() || pixDirectEnabled()) $('orderPaymentArea')?.scrollIntoView({
             behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -2799,7 +2867,8 @@ $('book').onclick = () => runCheckout($('book'), 'Confirmando...', async () => {
     const savedPix = realProfile.appts.find(a => a.id === res.appointmentId);
     if (savedPix?.finalTotalCents > 0) mountPixDirect($('appointmentPaymentArea'),
       { amountCents: savedPix.finalTotalCents, txid: String(res.appointmentId).replace(/-/g, ''),
-        title: 'Pagar com Pix direto da loja' });
+        title: 'Pagar com Pix direto da loja',
+        whatsappUrl: res.whatsappUrl || '' });
   }
   if (paymentEnabled() && res.appointmentId) {
     const saved = realProfile.appts.find(a => a.id === res.appointmentId);

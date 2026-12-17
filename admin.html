@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217b">
+<link rel="stylesheet" href="css/style.css?v=20261217c">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -150,23 +150,23 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf,
-} from './js/core.js?v=20261217b';
-import { loadDb, saveDb } from './js/store.js?v=20261217b';
+} from './js/core.js?v=20261217c';
+import { loadDb, saveDb } from './js/store.js?v=20261217c';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
   realRevealCustomerCpf, loadMoreRealCollection, pageMeta,
   mergeLoadedIntoSnapshot, hasPendingSync, serializePendingSync,
   parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261217b';
-import { mountCaptcha } from './js/captcha.js?v=20261217b';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261217b';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261217b';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261217b';
-import { applyCleanUrl } from './js/routes.js?v=20261217b';
-import { mountGlassNav } from './js/glass-nav.js?v=20261217b';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217b';
-import { normalizePixKey } from './js/pix.js?v=20261217b';
+} from './js/real.js?v=20261217c';
+import { mountCaptcha } from './js/captcha.js?v=20261217c';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261217c';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261217c';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261217c';
+import { applyCleanUrl } from './js/routes.js?v=20261217c';
+import { mountGlassNav } from './js/glass-nav.js?v=20261217c';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217c';
+import { normalizePixKey } from './js/pix.js?v=20261217c';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);

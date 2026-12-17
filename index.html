@@ -29,7 +29,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217b">
+<link rel="stylesheet" href="css/style.css?v=20261217c">
 </head>
 <body>
 <main class="split">
@@ -155,17 +155,17 @@ window.__koraBootTimer = setTimeout(function () {
 }, 15000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261217b';
-import { loadDb, saveDb } from './js/store.js?v=20261217b';
+import { login } from './js/core.js?v=20261217c';
+import { loadDb, saveDb } from './js/store.js?v=20261217c';
 import {
   realCompanyLogin, loadRealOwner, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261217b';
+} from './js/real.js?v=20261217c';
 import {
   isDemoEmail, requestPasswordReset, parseRecoveryReturn,
   resolveRecoverySession, completePasswordRecovery,
-} from './js/supabase.js?v=20261217b';
-import { mountCaptcha } from './js/captcha.js?v=20261217b';
-import { applyCleanUrl } from './js/routes.js?v=20261217b';
+} from './js/supabase.js?v=20261217c';
+import { mountCaptcha } from './js/captcha.js?v=20261217c';
+import { applyCleanUrl } from './js/routes.js?v=20261217c';
 applyCleanUrl('');
 
 const $ = id => document.getElementById(id);

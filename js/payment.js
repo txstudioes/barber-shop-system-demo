@@ -14,8 +14,8 @@
 import {
   COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL, ensureSession, friendlyError,
-} from './supabase.js?v=20261217g';
-import { escapeHtml, formatBRL } from './core.js?v=20261217g';
+} from './supabase.js?v=20261217h';
+import { escapeHtml, formatBRL } from './core.js?v=20261217h';
 
 export const PAYMENT_METHODS = [
   { value: 'PIX', label: 'Pix', hint: 'QR Code e copia e cola' },
@@ -157,7 +157,7 @@ function chargeHtml(charge) {
   const sandbox = charge.environment === 'sandbox'
     ? '<p class="payment-test">TESTE SANDBOX: nenhum dinheiro real é movimentado.</p>' : '';
   const pix = charge.pixPayload ? `
-    ${charge.pixQrImage ? `<img class="payment-qr" alt="QR Code Pix" src="data:image/png;base64,${escapeHtml(charge.pixQrImage)}">` : ''}
+    ${charge.pixQrImage ? `<img class="payment-qr" data-img-fallback="note" alt="QR Code Pix" src="data:image/png;base64,${escapeHtml(charge.pixQrImage)}">` : ''}
     <label>Pix copia e cola</label>
     <textarea readonly rows="3" data-pix-payload>${escapeHtml(charge.pixPayload)}</textarea>
     <button type="button" class="ghost" data-copy-pix>Copiar código Pix</button>` : '';
@@ -250,7 +250,11 @@ export function mountPaymentPanel(el, {
   const methods = recurring
     ? PAYMENT_METHODS.filter(m => m.value !== 'CREDIT_CARD')
     : PAYMENT_METHODS;
-  const knownAmount = Number(amountCents) > 0 ? Number(amountCents) : null;
+  // Valor inicial vem de quem chama (total registrado no banco);
+  // quando a cobranca nasce, o valor dela manda e o resumo se
+  // corrige, para a tela nunca mostrar um total velho ao lado do
+  // QR/boleto com outro valor.
+  let knownAmount = Number(amountCents) > 0 ? Number(amountCents) : null;
   const stepLabels = ['Forma de pagamento', 'Seus dados', 'Pagar e confirmar'];
   el.innerHTML = `<section class="payment-panel checkout-panel" data-state="idle"
       aria-label="${escapeHtml(title)}">
@@ -272,7 +276,7 @@ export function mountPaymentPanel(el, {
       </div>` : ''}
       <div class="checkout-summary-line checkout-summary-total">
         <span>Total</span>
-        <strong>${knownAmount
+        <strong data-summary-total>${knownAmount
           ? escapeHtml(formatBRL(knownAmount))
           : '<small>Confirmado ao gerar a cobrança</small>'}</strong>
       </div>
@@ -330,7 +334,13 @@ export function mountPaymentPanel(el, {
   let refreshing = false;
   const stopPolling = () => { if (pollTimer) clearInterval(pollTimer); pollTimer = null; };
   const renderCharge = charge => {
+    if (!el.isConnected) { stopPolling(); return; }
     currentCharge = charge;
+    if (Number(charge?.amountCents) > 0) {
+      knownAmount = Number(charge.amountCents);
+      const totalEl = el.querySelector('[data-summary-total]');
+      if (totalEl) totalEl.textContent = formatBRL(knownAmount);
+    }
     const output = el.querySelector('[data-payment-output]');
     output.innerHTML = chargeHtml(charge);
     bindChargeActions(output, {
@@ -346,6 +356,10 @@ export function mountPaymentPanel(el, {
     }
   };
   const refresh = async (announce = false) => {
+    // Painel remontado (carrinho/agendamento redesenhado) deixa o
+    // antigo fora da tela: ele para de conferir em vez de seguir
+    // buscando cobranca para um elemento que ninguem ve.
+    if (!el.isConnected) { stopPolling(); return; }
     if (!currentCharge?.id || refreshing) return;
     refreshing = true;
     try {

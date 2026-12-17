@@ -13,8 +13,8 @@ import {
   deleteRows, rpc, rest, uploadMedia, isUuid, friendlyError, updatePassword, selectPage,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
   googleOAuthUrl, captureOAuthCustomerSession,
-} from './supabase.js?v=20261217g';
-import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217g';
+} from './supabase.js?v=20261217h';
+import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217h';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -1630,25 +1630,61 @@ export function validatedProductItems(items) {
   });
 }
 
-export async function realBook({ shopId, barberId, serviceId, date, time, products, promoCode }) {
+// Total que vale para Pix/pagamento e o total REGISTRADO no banco,
+// nao o total que a tela calculou ao abrir a pagina: preco, codigo
+// ou frete podem mudar entre abrir a vitrine e finalizar. Os RPCs
+// devolvem so o id, entao logo depois da criacao lemos a linha que o
+// banco gravou (RLS: so o proprio cliente le) e devolvemos o total
+// dela. Se essa leitura falhar, o pedido/agendamento continua
+// registrado: devolvemos o id com totalKnown false e total null,
+// para a tela NUNCA cair de volta no valor velho da tela (o Asaas
+// confirma ao gerar a cobranca; o Pix espera o total do perfil).
+// finalTotalCents null com totalKnown true e servico "Consultar
+// valor": nao ha valor fechado para cobrar.
+async function recordedRow(deps, table, columns, id, session) {
+  try {
+    const rows = await (deps.selectRows || selectRows)(table,
+      `select=${columns}&id=eq.${encodeURIComponent(id)}`, session);
+    return arr(rows)[0] || null;
+  } catch { return null; }
+}
+
+export async function realBook(
+  { shopId, barberId, serviceId, date, time, products, promoCode },
+  deps = {},
+) {
   const validatedProducts = validatedProductItems(products);
-  const me = await realCustomer();
+  const me = await (deps.realCustomer || realCustomer)();
   if (!me) throw new Error('Entre ou crie sua conta para finalizar.');
-  const id = await rpc('book_appointment', {
+  const id = await (deps.rpc || rpc)('book_appointment', {
     p_shop: shopId, p_barber: barberId, p_service: serviceId,
     p_date: date, p_time: time,
     p_products: validatedProducts,
     p_promo_code: promoCode || null,
   }, me.session);
-  return id;
+  const row = await recordedRow(deps, 'appointments',
+    'id,subtotal_cents,discount_cents,final_total_cents,status,payment_status',
+    id, me.session);
+  if (!row) {
+    return { id, totalKnown: false, finalTotalCents: null,
+      subtotalCents: null, discountCents: null,
+      status: '', paymentStatus: '' };
+  }
+  const appt = appointmentFromRow(row);
+  return { id, totalKnown: true, finalTotalCents: appt.finalTotalCents,
+    subtotalCents: appt.subtotalCents, discountCents: appt.discountCents,
+    status: appt.status, paymentStatus: appt.paymentStatus };
 }
 
-export async function realCreateOrder({ shopId, items, promoCode, customerName, customerPhone, fulfillment = null }) {
+export async function realCreateOrder(
+  { shopId, items, promoCode, customerName, customerPhone, fulfillment = null },
+  deps = {},
+) {
   const validatedItems = validatedProductItems(items);
-  const me = await realCustomer();
+  const me = await (deps.realCustomer || realCustomer)();
   if (!me) throw new Error('Entre ou crie sua conta para finalizar.');
   const key = `kora-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
-  const id = await rpc('create_catalog_order', {
+  const id = await (deps.rpc || rpc)('create_catalog_order', {
     p_shop: shopId,
     p_items: validatedItems,
     p_promo_code: promoCode || null,
@@ -1661,7 +1697,20 @@ export async function realCreateOrder({ shopId, items, promoCode, customerName, 
     p_delivery_address: fulfillment?.type === 'entrega'
       ? (fulfillment.address || null) : null,
   }, me.session);
-  return id;
+  const row = await recordedRow(deps, 'orders',
+    'id,subtotal_cents,discount_cents,total_cents,delivery_fee_cents,status,payment_status',
+    id, me.session);
+  if (!row) {
+    return { id, totalKnown: false, totalCents: null,
+      subtotalCents: null, discountCents: null, deliveryFeeCents: null,
+      status: '', paymentStatus: '' };
+  }
+  const order = orderFromRow(row);
+  return { id, totalKnown: true, totalCents: order.totalCents,
+    subtotalCents: order.subtotalCents,
+    discountCents: order.discountCents,
+    deliveryFeeCents: order.deliveryFeeCents,
+    status: order.status, paymentStatus: order.paymentStatus };
 }
 
 export async function realMyAppointments(shopId, { offset = 0, limit = 60 } = {}) {

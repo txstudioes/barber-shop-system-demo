@@ -13,7 +13,7 @@ const VARIANTS = {
   happy: ['assets/brand/mascot-happy.webp', 408, 344],
   sleep: ['assets/brand/mascot-sleep.webp', 598, 216],
   laptop: ['assets/brand/mascot-laptop-work.webp', 555, 435],
-  lying: ['assets/brand/mascot-lying.webp?v=20261217g', 760, 422],
+  lying: ['assets/brand/mascot-lying.webp?v=20261217h', 760, 422],
 };
 
 const cleanSlug = slug => String(slug || '').trim().toLowerCase()
@@ -76,6 +76,6 @@ export function mascotStickerHtml(variant = 'happy', className = '') {
   const [src, width, height] = VARIANTS[variant] || VARIANTS.happy;
   const extra = String(className || '').replace(/[^a-zA-Z0-9 _-]/g, '').trim();
   return `<img class="kora-mascot kora-mascot-sticker${extra ? ` ${extra}` : ''}"`
-    + ` data-kora-mascot src="${src}" width="${width}" height="${height}"`
+    + ` data-kora-mascot data-img-fallback="hide" src="${src}" width="${width}" height="${height}"`
     + ' alt="" aria-hidden="true" loading="lazy" decoding="async">';
 }

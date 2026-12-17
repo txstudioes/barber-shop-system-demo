@@ -27,7 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217g">
+<link rel="stylesheet" href="css/style.css?v=20261217h">
+<script src="js/image-fallback.js?v=20261217h"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -98,8 +99,8 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261217g';
-import { loadDb, saveDb } from './js/store.js?v=20261217g';
+} from './js/core.js?v=20261217h';
+import { loadDb, saveDb } from './js/store.js?v=20261217h';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -109,13 +110,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261217g';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217g';
-import { mountCaptcha } from './js/captcha.js?v=20261217g';
+} from './js/real.js?v=20261217h';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217h';
+import { mountCaptcha } from './js/captcha.js?v=20261217h';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261217g';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217g';
+} from './js/payment.js?v=20261217h';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217h';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -270,9 +271,11 @@ function mountPixDirect(el, { amountCents, txid, title, whatsappUrl }) {
     // pagamento pelo WhatsApp da loja.
     el.innerHTML = `<section class="pix-direct" aria-label="${escapeHtml(title)}">
       <h3>${escapeHtml(title)}</h3>
-      <p class="sub">Não foi possível gerar o Pix da loja agora. Combine o
-      pagamento de <strong>${escapeHtml(formatBRL(amountCents))}</strong>
-      pelo WhatsApp da loja.</p>
+      <p class="sub">Não foi possível gerar o Pix da loja agora. ${whatsappUrl
+        ? 'Combine o pagamento' : 'O valor registrado é'} de
+      <strong>${escapeHtml(formatBRL(amountCents))}</strong>${whatsappUrl
+        ? ' pelo WhatsApp da loja.'
+        : '. Guarde este valor e acompanhe pelo seu perfil: a loja não exibe WhatsApp nesta página e pode falar com você pelo número que você cadastrou.'}</p>
       ${whatsappUrl ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(whatsappUrl)}">Combinar pagamento pelo WhatsApp</a>` : ''}
       </section>`;
     return false;
@@ -285,7 +288,9 @@ function mountPixDirect(el, { amountCents, txid, title, whatsappUrl }) {
     <label>Pix copia e cola</label>
     <textarea readonly rows="3" data-pix-direct-payload>${escapeHtml(payload)}</textarea>
     <button type="button" class="ghost" data-copy-pix-direct>Copiar código Pix</button>
-    <p class="sub">Depois de pagar, envie o comprovante pelo WhatsApp da loja. A loja confirma o pagamento manualmente.</p>
+    <p class="sub">${whatsappUrl
+      ? 'Depois de pagar, envie o comprovante pelo WhatsApp da loja. A loja confirma o pagamento manualmente.'
+      : 'Depois de pagar, guarde o comprovante. A loja não exibe WhatsApp nesta página: ela confirma o pagamento manualmente e pode falar com você pelo número que você cadastrou. Acompanhe pelo seu perfil.'}</p>
     ${whatsappUrl ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(whatsappUrl)}">Enviar comprovante pelo WhatsApp</a>` : ''}
     <div class="msg" role="status" data-pix-direct-msg></div></section>`;
   el.querySelector('[data-copy-pix-direct]').onclick = async e => {
@@ -640,6 +645,37 @@ const footerSupportHtml = () => `<span>Suporte Kora: <a class="support-email" hr
 // vazia, sem link para ancora que nao existe).
 const vis = pub.visibility || {};
 const showBlock = key => vis[key] !== false;
+const bookingBlockedByVisibility = pub.mode !== 'catalogo'
+  && showBlock('booking')
+  && (!showBlock('services') || !showBlock('professionals'));
+const bookingBlockedHtml = () => `
+    <section class="site-section" id="agendar" aria-label="Agendar horário">
+      <div class="card booking-card">
+        <h2>Agendamento online indisponível no momento</h2>
+        <p class="sub">${!showBlock('services') && !showBlock('professionals')
+          ? 'A empresa ocultou os serviços e os profissionais desta página, então não dá para escolher e agendar por aqui agora.'
+          : !showBlock('services')
+            ? 'A empresa ocultou os serviços desta página, então não dá para escolher e agendar por aqui agora.'
+            : 'A empresa ocultou os profissionais desta página, então não dá para escolher e agendar por aqui agora.'}
+        ${whatsDigits
+          ? 'Fale com a empresa pelo WhatsApp para marcar seu horário.'
+          : 'A empresa também não exibe WhatsApp ou Instagram nesta página. Tente de novo mais tarde ou fale com a empresa pelo canal que você já conhece.'}</p>
+        ${whatsDigits
+          ? `<a class="btnlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">Agendar pelo WhatsApp da loja</a>` : ''}
+      </div>
+    </section>`;
+const contactHiddenCardHtml = () => `
+        <article class="contact-card">
+          <h3>Contato direto não exibido</h3>
+          <p class="sub" style="margin:0">A empresa não exibe WhatsApp ou
+          Instagram nesta página. ${pub.mode === 'catalogo' && showBlock('catalog')
+            ? 'Você pode pedir pelo catálogo aqui mesmo: o pedido fica registrado, você acompanha pelo seu perfil e a loja pode falar com você pelo número que você cadastrou.'
+            : pub.mode === 'catalogo'
+              ? 'Esta página é só de apresentação no momento. Tente de novo mais tarde ou fale com a loja pelo canal que você já conhece.'
+            : showBlock('booking') && !bookingBlockedByVisibility
+              ? 'Você pode agendar online aqui mesmo: depois do agendamento, a empresa pode falar com você pelo WhatsApp que você cadastrou.'
+              : 'Tente de novo mais tarde ou fale com a empresa pelo canal que você já conhece.'}</p>
+        </article>`;
 // Campo de texto livre da empresa: titulo + paragrafos, tudo escapado
 // (sem HTML livre), so quando ligado e com texto escrito.
 const customTextSectionHtml = () => (showBlock('customText')
@@ -1061,7 +1097,9 @@ function renderAccountModal(welcome = '') {
           <small>${escapeHtml(o.delivery.label)}${o.delivery.from && o.delivery.to
             ? ` · previsão entre ${fmtDate(o.delivery.from)} e ${fmtDate(o.delivery.to)}` : ''}</small>
           ${paymentEnabled() ? `<p><span class="payment-status">${escapeHtml(paymentStatusLabel(o.paymentStatus || 'pendente'))}</span></p>
-          ${o.status !== 'cancelado' && canPayPaymentStatus(o.paymentStatus) && o.totalCents > 0 ? `<button type="button" data-pay-order="${o.id}" data-pay-amount="${o.totalCents}">Pagar pelo site</button><div data-pay-area="${o.id}"></div>` : ''}` : ''}
+          ${o.status !== 'cancelado' && canPayPaymentStatus(o.paymentStatus) && o.totalCents > 0 ? `<button type="button" data-pay-order="${o.id}" data-pay-amount="${o.totalCents}">Pagar pelo site</button><div data-pay-area="${o.id}"></div>` : ''}`
+          : pixDirectEnabled() && o.status !== 'cancelado' && canPayPaymentStatus(o.paymentStatus) && o.totalCents > 0
+            ? `<p><span class="payment-status">${escapeHtml(paymentStatusLabel(o.paymentStatus || 'pendente'))}</span></p><button type="button" data-pix-order="${o.id}" data-pay-amount="${o.totalCents}">Pagar com Pix da loja · ${formatBRL(o.totalCents)}</button><div data-pay-area="${o.id}"></div>` : ''}
         </article>`).join('')
         : '<p class="sub">Você ainda não fez pedido nesta loja. Suas compras aparecem aqui.</p>'}
     </section>` : ''}
@@ -1075,11 +1113,13 @@ function renderAccountModal(welcome = '') {
           <small>${escapeHtml(a.date.split('-').reverse().join('/'))} às ${escapeHtml(a.time)}
             · ${escapeHtml(a.barberName)} · ${escapeHtml(appointmentStatusLabel(a.status))}</small>
           ${a.promoCode ? `<small>Código ${escapeHtml(a.promoCode)}</small>` : ''}
-          ${paymentEnabled() && a.finalTotalCents > 0 ? `<br><span class="payment-status">${escapeHtml(paymentStatusLabel(a.paymentStatus || 'pendente'))}</span>` : ''}</span>
+          ${(paymentEnabled() || pixDirectEnabled()) && a.finalTotalCents > 0 ? `<br><span class="payment-status">${escapeHtml(paymentStatusLabel(a.paymentStatus || 'pendente'))}</span>` : ''}</span>
           ${a.status === 'confirmado' && appointmentIsFuture(a)
             ? `<button type="button" class="ghost danger" data-acc-cancel="${a.id}">Cancelar</button>` : ''}
           ${paymentEnabled() && a.status === 'confirmado' && canPayPaymentStatus(a.paymentStatus) && a.finalTotalCents > 0
-            ? `<button type="button" data-pay-appointment="${a.id}" data-pay-amount="${a.finalTotalCents}">Pagar pelo site</button><div data-pay-area="${a.id}"></div>` : ''}
+            ? `<button type="button" data-pay-appointment="${a.id}" data-pay-amount="${a.finalTotalCents}">Pagar pelo site</button><div data-pay-area="${a.id}"></div>`
+            : !paymentEnabled() && pixDirectEnabled() && a.status === 'confirmado' && canPayPaymentStatus(a.paymentStatus) && a.finalTotalCents > 0
+              ? `<button type="button" data-pix-appointment="${a.id}" data-pay-amount="${a.finalTotalCents}">Pagar com Pix da loja · ${formatBRL(a.finalTotalCents)}</button><div data-pay-area="${a.id}"></div>` : ''}
         </div>`).join('')
         : '<p class="sub">Você ainda não tem agendamento nesta empresa.</p>'}
     </section>` : ''}
@@ -1103,7 +1143,7 @@ function renderAccountModal(welcome = '') {
             <div class="product-buy">
               <span class="price">${escapeHtml(r.priceLabel)}</span>
               ${(pub.mode === 'catalogo' ? showBlock('catalog')
-                : showBlock('booking') && showBlock('catalog'))
+                : showBlock('booking') && !bookingBlockedByVisibility && showBlock('catalog'))
                 ? `<button type="button" class="add-icon-btn" data-rec-add="${r.id}"
                 aria-label="Adicionar ${escapeHtml(r.name)}"
                 title="Adicionar">${CART_ICON}</button>` : ''}
@@ -1146,6 +1186,23 @@ function renderAccountModal(welcome = '') {
     });
     el.remove();
   });
+  // Pix direto no perfil: valor do botao e o total registrado do
+  // pedido/agendamento; contato oculto nao vira link (whatsDigits
+  // ja vem vazio do nucleo) e o painel explica o caminho.
+  const profilePix = (el, id, title) => {
+    mountPixDirect(body.querySelector(`[data-pay-area="${id}"]`), {
+      amountCents: Number(el.dataset.payAmount || 0),
+      txid: String(id || '').replace(/-/g, ''),
+      title,
+      whatsappUrl: whatsDigits ? `https://wa.me/${whatsDigits}` : '',
+    });
+    el.remove();
+  };
+  body.querySelectorAll('[data-pix-order]').forEach(el => el.onclick = () =>
+    profilePix(el, el.dataset.pixOrder, 'Pagar pedido com Pix direto da loja'));
+  body.querySelectorAll('[data-pix-appointment]').forEach(el => el.onclick = () =>
+    profilePix(el, el.dataset.pixAppointment,
+      'Pagar agendamento com Pix direto da loja'));
   body.querySelectorAll('[data-rec-add]').forEach(el => el.onclick = e => {
     e.preventDefault();
     e.stopPropagation();
@@ -1199,7 +1256,9 @@ if (pub.mode === 'catalogo') {
   let promoMsg = '';
   let promoMsgKind = '';
   let finalizedSignature = '';
-  let finalizedOrder = null; // { id, totalCents } do pedido registrado
+  // { id, totalCents, totalKnown } do pedido REGISTRADO no banco:
+  // totalCents vem da linha gravada, nunca da previa da tela.
+  let finalizedOrder = null;
   let realPromoDiscount = null;
   // Retirada/entrega: so existe escolha se a loja configurou. Entrega
   // ligada nasce selecionada (loja online); endereco fica no estado
@@ -1556,9 +1615,27 @@ if (pub.mode === 'catalogo') {
         fulfillmentType, deliveryAddress }) === finalizedSignature
       && finalizedSignature !== '';
     if (cartFinalized && pixDirectEnabled() && /combinar o pagamento/.test(promoMsg)) {
-      promoMsg = 'Pedido registrado. Pague no Pix da loja abaixo e envie o comprovante pelo WhatsApp.';
+      promoMsg = whatsDigits
+        ? 'Pedido registrado. Pague no Pix da loja abaixo e envie o comprovante pelo WhatsApp.'
+        : 'Pedido registrado. Pague no Pix da loja abaixo e guarde o comprovante.';
       promoMsgKind = 'ok';
     }
+    // Total registrado x previa da tela: preco/codigo/frete podem ter
+    // mudado com a pagina aberta. Pagamento e mensagem usam o total
+    // gravado; a previa continua visivel so como referencia.
+    const registeredTotalCents = cartFinalized && finalizedOrder?.totalKnown
+      ? finalizedOrder.totalCents : null;
+    const registeredTotalDiffers = registeredTotalCents !== null
+      && registeredTotalCents !== order.totalCents;
+    const cartWhatsappUrl = cartFinalized && whatsDigits
+      ? `https://wa.me/${whatsDigits}?text=${encodeURIComponent([
+          `Olá, ${pub.name}! Meu pedido ficou registrado pelo catálogo:`,
+          ...items.map(i => `- ${i.qty}x ${i.name}${i.size ? ` (tamanho ${i.size})` : ''}`),
+          registeredTotalCents !== null
+            ? `Total registrado: ${formatBRL(registeredTotalCents)}`
+            : 'Total registrado no sistema da loja.',
+        ].join('\n'))}`
+      : order.whatsappUrl;
     const cartSteps = realMode
       ? checkoutStepsHtml(['Revisar pedido', 'Finalizar', 'Pagar ou enviar'],
           cartFinalized ? 2 : 0)
@@ -1691,38 +1768,77 @@ if (pub.mode === 'catalogo') {
           <span>Total do pedido</span>
           <strong aria-live="polite" aria-atomic="true">${escapeHtml(order.totalLabel)}</strong>
         </div>
+        ${cartFinalized && finalizedOrder ? (registeredTotalCents !== null ? `
+        <div class="checkout-summary-line checkout-summary-total">
+          <span>Total registrado no pedido</span>
+          <strong>${formatBRL(registeredTotalCents)}</strong>
+        </div>
+        ${registeredTotalDiffers
+          ? '<p class="sub summary-note">O preço foi atualizado desde que você abriu a página. O pagamento usa o total registrado acima, não o valor anterior da tela.</p>'
+          : ''}` : `
+        <p class="sub summary-note">Pedido registrado. O total que vale é o gravado no sistema da loja, confirmado ao gerar o pagamento ou no seu perfil. Não pague pelo valor anterior da tela.</p>`) : ''}
       </div>
       ${!paymentEnabled() && pixDirectEnabled() && !cartFinalized ? `<div class="pix-direct pix-direct-notice" role="note">
         <h3>Pix direto da loja</h3>
-        <p class="sub">Ao finalizar, aparece o <strong>QR Code e o Pix copia e cola</strong> de
-        <strong>${escapeHtml(order.totalLabel)}</strong> para <strong>${escapeHtml(pub.pixReceiverName)}</strong>.
-        Depois de pagar, envie o comprovante pelo WhatsApp da loja.</p></div>` : ''}
+        <p class="sub">Ao finalizar, aparece o <strong>QR Code e o Pix copia e cola</strong> com
+        o <strong>total registrado do pedido</strong> para <strong>${escapeHtml(pub.pixReceiverName)}</strong>.
+        ${whatsDigits
+          ? 'Depois de pagar, envie o comprovante pelo WhatsApp da loja.'
+          : 'Depois de pagar, guarde o comprovante: a loja não exibe WhatsApp nesta página.'}</p></div>` : ''}
       <p class="sub checkout-note">${paymentEnabled()
-        ? 'Ao finalizar, o pedido fica registrado e você escolhe pagar pelo site ou enviar pelo WhatsApp.'
+        ? (whatsDigits
+          ? 'Ao finalizar, o pedido fica registrado e você escolhe pagar pelo site ou enviar pelo WhatsApp.'
+          : 'Ao finalizar, o pedido fica registrado e você paga pelo site aqui mesmo. A loja não exibe WhatsApp nesta página e pode falar com você pelo número que você cadastrou.')
         : pixDirectEnabled()
-          ? 'Ao finalizar, o pedido fica registrado e aparece o Pix direto da loja para pagar. Depois envie o comprovante pelo WhatsApp.'
+          ? (whatsDigits
+            ? 'Ao finalizar, o pedido fica registrado e aparece o Pix direto da loja para pagar. Depois envie o comprovante pelo WhatsApp.'
+            : 'Ao finalizar, o pedido fica registrado e aparece o Pix direto da loja para pagar. Guarde o comprovante e acompanhe pelo seu perfil.')
         : realMode
-          ? 'Ao finalizar, o pedido fica registrado. Depois envie pelo WhatsApp da loja para combinar o pagamento.'
+          ? (whatsDigits
+            ? 'Ao finalizar, o pedido fica registrado. Depois envie pelo WhatsApp da loja para combinar o pagamento.'
+            : 'Ao finalizar, o pedido fica registrado e você acompanha pelo seu perfil. A loja não exibe WhatsApp nesta página e pode falar com você pelo número que você cadastrou para combinar o pagamento.')
           : 'Ao finalizar, abrimos o WhatsApp da loja com o pedido pronto para enviar.'}</p>
       <button type="button" class="cart-checkout checkout-submit" id="checkoutWhats" ${cartFinalized && realMode ? 'disabled aria-disabled="true"' : ''}>${cartFinalized && realMode
         ? (pixDirectEnabled() ? 'Pedido registrado · pague no Pix abaixo' : 'Pedido registrado')
         : `Finalizar pedido · ${escapeHtml(order.totalLabel)}`}</button>
       <div id="orderPaymentArea"></div>
-      ${order.whatsappUrl
-        ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(order.whatsappUrl)}">${cartFinalized && pixDirectEnabled() ? 'Enviar comprovante pelo WhatsApp'
+      ${cartWhatsappUrl
+        ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(cartWhatsappUrl)}">${cartFinalized && pixDirectEnabled() ? 'Enviar comprovante pelo WhatsApp'
           : paymentEnabled() ? 'Também enviar pelo WhatsApp' : 'Enviar pedido pelo WhatsApp'}</a>`
-        : '<p class="sub">A loja ainda não cadastrou o WhatsApp para receber pedidos.</p>'}
+        : `<p class="sub">${showBlock('contact')
+          ? 'A loja ainda não cadastrou o WhatsApp para receber pedidos.'
+          : 'A loja não exibe WhatsApp nesta página. Seu pedido fica registrado, você acompanha pelo seu perfil e a loja pode falar com você pelo número que você cadastrou.'}</p>`}
       <button type="button" class="ghost" id="clearCart">Limpar carrinho</button>`
       : '<div class="empty"><strong>Seu carrinho está vazio</strong>Escolha um produto no catálogo para começar o pedido.</div>';
-    // QR do pedido registrado fica montado em toda renderizacao do
-    // carrinho (nao some ao redesenhar a tela).
-    if (cartFinalized && !paymentEnabled() && pixDirectEnabled() && finalizedOrder) {
-      mountPixDirect($('orderPaymentArea'), {
-        amountCents: finalizedOrder.totalCents,
-        txid: String(finalizedOrder.id || '').replace(/-/g, ''),
-        title: 'Pagar com Pix direto da loja',
-        whatsappUrl: order.whatsappUrl || '',
-      });
+    // Pagamento do pedido registrado remonta em toda renderizacao
+    // do carrinho: redesenhar a tela (configuracao fresca, promo,
+    // quantidade) nao apaga o painel Asaas nem o QR do Pix. O valor
+    // e sempre o total registrado; desconhecido vai null para o
+    // Asaas confirmar ao gerar, nunca o valor velho da tela.
+    if (cartFinalized && finalizedOrder) {
+      if (paymentEnabled()) {
+        mountPaymentPanel($('orderPaymentArea'), {
+          enabled: true,
+          kind: 'order', orderId: finalizedOrder.id,
+          amountCents: registeredTotalCents,
+          title: 'Pagar pedido pelo site',
+        });
+      } else if (pixDirectEnabled()) {
+        if (registeredTotalCents > 0) {
+          mountPixDirect($('orderPaymentArea'), {
+            amountCents: registeredTotalCents,
+            txid: String(finalizedOrder.id || '').replace(/-/g, ''),
+            title: 'Pagar com Pix direto da loja',
+            whatsappUrl: cartWhatsappUrl || '',
+          });
+        } else {
+          $('orderPaymentArea').innerHTML = `<section class="pix-direct" role="note">
+            <h3>Pagar com Pix direto da loja</h3>
+            <p class="sub">Seu pedido está registrado, mas não consegui confirmar
+            o total gravado agora. Abra seu perfil para ver o total registrado
+            e pagar por lá. Não pague pelo valor anterior da tela.</p></section>`;
+        }
+      }
     }
     $('cartArea').querySelectorAll('[data-qty]').forEach(el => el.onclick = () => {
       const [idx, delta] = el.dataset.qty.split('|').map(Number);
@@ -1898,7 +2014,10 @@ if (pub.mode === 'catalogo') {
           return;
         }
         try {
-          const orderId = await realCreateOrder({
+          // O retorno traz o total REGISTRADO no banco: se o preco
+          // mudou com a pagina aberta, Pix/Asaas usam esse valor,
+          // nao a previa (order.totalCents) calculada na tela.
+          const created = await realCreateOrder({
             shopId: pub.id,
             items: cart.map(i => ({ productId: i.productId, size: i.size, qty: i.qty })),
             promoCode: appliedPromo || null,
@@ -1906,26 +2025,30 @@ if (pub.mode === 'catalogo') {
             fulfillment: fulfillmentNow,
           });
           finalizedSignature = signature;
-          finalizedOrder = { id: orderId, totalCents: order.totalCents };
+          finalizedOrder = { id: created.id, totalCents: created.totalCents,
+            totalKnown: created.totalKnown === true };
           await refreshRealProfile();
-          promoMsg = paymentEnabled()
-            ? 'Pedido registrado. Agora pague pelo site ou envie pelo WhatsApp.'
+          const totalNote = created.totalKnown && created.totalCents !== order.totalCents
+            ? ` O preço foi atualizado: o total registrado é ${formatBRL(created.totalCents)} e é ele que vale para o pagamento.`
+            : !created.totalKnown
+              ? ' O total que vale é o gravado no sistema, confirmado ao gerar o pagamento ou no seu perfil.'
+              : '';
+          promoMsg = (paymentEnabled()
+            ? (whatsDigits
+              ? 'Pedido registrado. Agora pague pelo site ou envie pelo WhatsApp.'
+              : 'Pedido registrado. Agora pague pelo site aqui mesmo.')
             : pixDirectEnabled()
-              ? 'Pedido registrado. Pague no Pix da loja abaixo e envie o comprovante pelo WhatsApp.'
-              : 'Pedido registrado. Envie pelo WhatsApp da loja para combinar o pagamento.';
+              ? (whatsDigits
+                ? 'Pedido registrado. Pague no Pix da loja abaixo e envie o comprovante pelo WhatsApp.'
+                : 'Pedido registrado. Pague no Pix da loja abaixo e guarde o comprovante.')
+              : whatsDigits
+                ? 'Pedido registrado. Envie pelo WhatsApp da loja para combinar o pagamento.'
+                : 'Pedido registrado. Acompanhe pelo seu perfil: a loja pode falar com você pelo número que você cadastrou.')
+            + totalNote;
           promoMsgKind = 'ok';
+          // renderCart ja remonta o painel Asaas/Pix com o total
+          // registrado; montar de novo aqui so resetaria o painel.
           renderCart();
-          if (paymentEnabled()) mountPaymentPanel($('orderPaymentArea'), {
-            enabled: true,
-            kind: 'order', orderId, amountCents: order.totalCents,
-            title: 'Pagar pedido pelo site',
-          });
-          if (!paymentEnabled() && pixDirectEnabled()) {
-            mountPixDirect($('orderPaymentArea'), { amountCents: order.totalCents,
-              txid: String(orderId || '').replace(/-/g, ''),
-              title: 'Pagar com Pix direto da loja',
-              whatsappUrl: order.whatsappUrl || '' });
-          }
           if (paymentEnabled() || pixDirectEnabled()) $('orderPaymentArea')?.scrollIntoView({
             behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
               ? 'auto' : 'smooth',
@@ -1974,8 +2097,7 @@ if (pub.mode === 'catalogo') {
       ${headerBrandHtml()}
       <nav class="site-nav" aria-label="Navegação da vitrine">
         <a href="#inicio">Início</a>${showBlock('catalog')
-          ? '<a href="#produtos">Produtos</a><a href="#carrinho">Carrinho</a>' : ''}${pub.units.length || showBlock('contact')
-          ? '<a href="#contato">Contato</a>' : ''}
+          ? '<a href="#produtos">Produtos</a><a href="#carrinho">Carrinho</a>' : ''}<a href="#contato">Contato</a>
       </nav>
       ${themeToggleHtml()}
       ${accountButtonHtml()}
@@ -2012,7 +2134,8 @@ if (pub.mode === 'catalogo') {
     ${showBlock('catalog') ? `
     <section class="site-section" id="produtos" aria-label="Produtos">
       <h2>Catálogo</h2>
-      <p class="sub">Escolha os produtos, monte o carrinho e finalize o pedido pelo WhatsApp da loja.</p>
+      <p class="sub">Escolha os produtos, monte o carrinho e finalize o pedido${whatsDigits
+        ? ' pelo WhatsApp da loja' : ' aqui mesmo, acompanhando pelo seu perfil'}.</p>
       ${categories.length ? `<div class="cat-chips" role="group" aria-label="Categorias">
         <button type="button" data-cat="" class="sel" aria-pressed="true">Todos</button>
         ${categories.map(c => `<button type="button" data-cat="${escapeHtml(c)}" aria-pressed="false">${escapeHtml(c)}</button>`).join('')}
@@ -2030,7 +2153,6 @@ if (pub.mode === 'catalogo') {
         <div id="cartArea"></div>
       </div>
     </section>` : ''}
-    ${pub.units.length || showBlock('contact') ? `
     <section class="site-section" id="contato" aria-label="Contato">
       <h2>Contato</h2>
       <div class="contact-grid">
@@ -2043,9 +2165,12 @@ if (pub.mode === 'catalogo') {
           <h3>Fale com a loja</h3>
           ${whatsDigits ? `<a class="btnlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
           ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram @${escapeHtml(pub.instagram)}</a>` : ''}
-        </article>` : ''}
+          ${!whatsDigits && !pub.instagram
+            ? `<p class="sub" style="margin:0">A loja ainda não cadastrou WhatsApp ou Instagram.${showBlock('catalog')
+              ? ' Você pode pedir pelo catálogo aqui mesmo e acompanhar pelo seu perfil.' : ''}</p>` : ''}
+        </article>` : contactHiddenCardHtml()}
       </div>
-    </section>` : ''}
+    </section>
     ${carouselSectionHtml('baixo')}
   </main>
   <footer class="site-footer">
@@ -2157,7 +2282,7 @@ $('page').innerHTML = `
 
     ${customTextSectionHtml()}
     ${carouselSectionHtml('meio')}
-    ${showBlock('booking') ? `
+    ${bookingBlockedByVisibility ? bookingBlockedHtml() : showBlock('booking') ? `
     <section class="site-section" id="agendar" aria-label="Agendar horário">
       <div class="card booking-card">
         <div class="booking-head">
@@ -2257,9 +2382,11 @@ $('page').innerHTML = `
     ${showBlock('services') ? `
     <section class="site-section" id="servicos" aria-label="Serviços">
       <h2>Serviços</h2>
-      <p class="sub">${showBlock('booking')
+      <p class="sub">${showBlock('booking') && !bookingBlockedByVisibility
         ? 'Escolha o serviço e já vá direto para o agendamento com ele selecionado.'
-        : 'Conheça os serviços da empresa.'}</p>
+        : bookingBlockedByVisibility
+          ? 'O agendamento online está indisponível no momento. Veja o motivo e o canal de contato na seção de agendamento.'
+          : 'Conheça os serviços da empresa.'}</p>
       ${pub.services.length ? `<div class="service-grid">${pub.services.map(s => `
         <article class="service-card${s.active === false ? ' sold-out' : ''}">
           ${s.photos?.[0] ? `<img class="service-photo" src="${escapeHtml(s.photos[0])}"
@@ -2271,8 +2398,10 @@ $('page').innerHTML = `
           <span class="price">${escapeHtml(s.priceLabel)}</span>
           ${s.videoUrl ? `<a class="btnlink ghostlink pick-compact" target="_blank" rel="noopener"
             href="${escapeHtml(s.videoUrl)}">Ver vídeo</a>` : ''}
-          ${showBlock('booking') && s.active !== false
-            ? `<button class="ghost pick-compact" data-pick-service="${s.id}">Agendar este serviço</button>` : ''}
+          ${showBlock('booking') && !bookingBlockedByVisibility && s.active !== false
+            ? `<button class="ghost pick-compact" data-pick-service="${s.id}">Agendar este serviço</button>`
+            : bookingBlockedByVisibility && s.active !== false
+              ? '<a class="btnlink ghostlink pick-compact" href="#agendar">Como agendar</a>' : ''}
         </article>`).join('')}</div>`
       : '<div class="empty" style="margin-top:22px"><strong>Serviços em breve</strong>A empresa ainda não cadastrou os serviços.</div>'}
     </section>` : ''}
@@ -2286,8 +2415,10 @@ $('page').innerHTML = `
           <span class="avatar">${escapeHtml(initials(b.name))}</span>
           <span><strong>${escapeHtml(b.name)}</strong><br>
           <small>${escapeHtml(pub.segment || 'Profissional da empresa')}</small><br>
-          ${showBlock('booking')
-            ? `<button class="ghost pick-compact" data-pick-barber="${b.id}">Agendar com ${escapeHtml(b.name.split(' ')[0])}</button>` : ''}</span>
+          ${showBlock('booking') && !bookingBlockedByVisibility
+            ? `<button class="ghost pick-compact" data-pick-barber="${b.id}">Agendar com ${escapeHtml(b.name.split(' ')[0])}</button>`
+            : bookingBlockedByVisibility
+              ? '<a class="btnlink ghostlink pick-compact" href="#agendar">Como agendar</a>' : ''}</span>
         </article>`).join('')}</div>`
       : '<div class="empty" style="margin-top:22px"><strong>Equipe em breve</strong>A empresa ainda não cadastrou os profissionais.</div>'}
     </section>` : ''}
@@ -2319,9 +2450,10 @@ $('page').innerHTML = `
           <h3>Fale com a empresa</h3>
           ${whatsDigits ? `<a class="btnlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
           ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram @${escapeHtml(pub.instagram)}</a>` : ''}
-          ${!whatsDigits && !pub.instagram ? `<p class="sub" style="margin:0">${showBlock('booking')
-            ? 'Agende pelo formulário acima, é rapidinho.' : 'Fale direto com a empresa.'}</p>` : ''}
-        </article>` : ''}
+          ${!whatsDigits && !pub.instagram ? `<p class="sub" style="margin:0">${showBlock('booking') && !bookingBlockedByVisibility
+            ? 'Agende pelo formulário acima, é rapidinho.'
+            : 'A empresa ainda não cadastrou WhatsApp ou Instagram nesta página.'}</p>` : ''}
+        </article>` : contactHiddenCardHtml()}
         ${hoursRows ? `<article class="contact-card">
           <h3>Horário de funcionamento</h3>
           ${hoursRows}
@@ -2351,7 +2483,7 @@ $('page').innerHTML = `
         <ul>${pub.services.length
           ? pub.services.map(s => s.active === false
             ? `<li>${clean(s.name)} (indisponível)</li>`
-            : `<li><a href="${showBlock('booking') ? '#agendar' : '#servicos'}" data-pick-service="${s.id}">${clean(s.name)}</a></li>`).join('')
+            : `<li><a href="${showBlock('booking') ? '#agendar' : '#servicos'}"${bookingBlockedByVisibility ? '' : ` data-pick-service="${s.id}"`}>${clean(s.name)}</a></li>`).join('')
           : '<li>Serviços em breve</li>'}</ul>
       </div>` : ''}
       <div>
@@ -2360,6 +2492,8 @@ $('page').innerHTML = `
           ${pub.units.map(u => `<li>${escapeHtml(u.name)}${u.address ? `<br>${escapeHtml(u.address)}` : ''}</li>`).join('')}
           ${pub.instagram ? `<li><a target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">@${escapeHtml(pub.instagram)}</a></li>` : ''}
           ${whatsDigits ? `<li><a target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a></li>` : ''}
+          ${!showBlock('contact')
+            ? '<li>WhatsApp e Instagram não exibidos nesta página.</li>' : ''}
           ${pub.city ? `<li>${escapeHtml(pub.city)}</li>` : ''}
         </ul>
       </div>
@@ -2374,7 +2508,7 @@ $('page').innerHTML = `
     </div>
   </footer>
   ${accountModalHtml()}
-  ${showBlock('booking') && showBlock('catalog') ? `<div class="product-modal hidden" id="bookingProductModal" role="dialog" aria-modal="true" aria-labelledby="bpDetailTitle">
+  ${showBlock('booking') && !bookingBlockedByVisibility && showBlock('catalog') ? `<div class="product-modal hidden" id="bookingProductModal" role="dialog" aria-modal="true" aria-labelledby="bpDetailTitle">
     <div class="product-modal-backdrop" id="bpDetailBackdrop"></div>
     <div class="product-modal-sheet">
       <button type="button" class="detail-close" id="bpDetailClose" aria-label="Fechar detalhe do produto">×</button>
@@ -2382,9 +2516,10 @@ $('page').innerHTML = `
     </div>
   </div>` : ''}`;
 
-// Agendamento desligado pelo dono: vitrine de apresentacao, sem fluxo
-// de agendamento na tela (o nucleo tambem barra agendamento novo).
-if (!showBlock('booking')) {
+// Agendamento desligado pelo dono, ou servicos/profissionais ocultos:
+// vitrine de apresentacao/explicacao, sem fluxo de agendamento morto
+// na tela (o nucleo tambem barra agendamento novo nesses casos).
+if (!showBlock('booking') || bookingBlockedByVisibility) {
   bindThemeToggle();
   bindAccount();
   initHeroCarousel();
@@ -2424,6 +2559,57 @@ const dateLabel = iso => {
 };
 
 function show(text, kind) { const m = $('msg'); m.textContent = text; m.className = `msg ${kind}`; }
+
+// Agendamento registrado nesta tela: pagamento (Asaas/Pix) usa o
+// total gravado no banco e remonta se a area for redesenhada, sem
+// resetar painel que ja esta montado para o mesmo agendamento
+// (CPF digitado e cobranca gerada nao somem ao trocar de escolha).
+let finalizedAppointment = null;
+function renderFinalizedAppointmentPayment() {
+  if (!finalizedAppointment || !customer) return;
+  const area = $('whatsArea');
+  if (!area) return;
+  if (area.querySelector(
+    `[data-finalized-appointment="${finalizedAppointment.id}"]`)) return;
+  const { id, totalCents, totalKnown, whatsappUrl } = finalizedAppointment;
+  area.innerHTML = `<div id="appointmentPaymentArea"
+      data-finalized-appointment="${escapeHtml(id)}"></div>`
+    + (whatsappUrl
+      ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="${escapeHtml(whatsappUrl)}">Enviar resumo para o WhatsApp da loja</a>`
+      : !showBlock('contact')
+        ? '<p class="sub">A empresa não exibe WhatsApp nesta página. Seu agendamento está registrado e você acompanha pelo seu perfil; a empresa pode falar com você pelo WhatsApp que você cadastrou.</p>'
+        : '');
+  const payArea = $('appointmentPaymentArea');
+  if (paymentEnabled()) {
+    if (totalKnown && !(totalCents > 0)) {
+      payArea.innerHTML =
+        '<p class="sub">Pagamento pelo site abre quando a empresa tiver valor fechado para este serviço. Por enquanto, confirme o valor com a empresa.</p>';
+    } else {
+      mountPaymentPanel(payArea, {
+        enabled: true,
+        kind: 'appointment', appointmentId: id,
+        amountCents: totalKnown ? totalCents : null,
+        title: 'Pagar agendamento pelo site',
+      });
+    }
+  } else if (pixDirectEnabled()) {
+    if (totalKnown && totalCents > 0) {
+      mountPixDirect(payArea, { amountCents: totalCents,
+        txid: String(id).replace(/-/g, ''),
+        title: 'Pagar com Pix direto da loja',
+        whatsappUrl: whatsappUrl || '' });
+    } else if (totalKnown) {
+      payArea.innerHTML =
+        '<p class="sub">Este serviço ainda não tem valor fechado para pagar no Pix. Confirme o valor com a empresa; seu agendamento já está registrado.</p>';
+    } else {
+      payArea.innerHTML = `<section class="pix-direct" role="note">
+        <h3>Pagar com Pix direto da loja</h3>
+        <p class="sub">Seu agendamento está registrado, mas não consegui confirmar
+        o total gravado agora. Abra seu perfil para ver o total registrado
+        e pagar por lá. Não pague pelo valor anterior da tela.</p></section>`;
+    }
+  }
+}
 
 // ---- Conta do cliente no passo final (estado compartilhado com o
 // botao Entrar/Perfil do topo, definido acima para os dois modos) ----
@@ -2479,7 +2665,15 @@ function updateBookButton() {
     btn.textContent = authMode === 'register' ? 'Criar conta' : 'Entrar';
     return;
   }
-  if (!selectedServiceId || !selectedBarberId || !selectedTime) {
+  if (!selectedServiceId || !selectedBarberId) {
+    btn.disabled = true;
+    btn.textContent = !pub.services.some(s => s.active !== false)
+      || !pub.barbers.length
+      ? 'Agendamento indisponível no momento'
+      : 'Escolha o serviço e o profissional';
+    return;
+  }
+  if (!selectedTime) {
     btn.disabled = true;
     btn.textContent = 'Escolha um horário';
     return;
@@ -2557,6 +2751,7 @@ $('customerLogout').onclick = () => {
   clearCustomerSession();
   authRevealed = false;
   authIntent = 'booking';
+  finalizedAppointment = null;
   $('whatsArea').innerHTML = '';
   renderAccount();
   renderMyAppointments();
@@ -2595,7 +2790,11 @@ function renderPicks() {
       <span class="pick-price">${escapeHtml(s.priceLabel)}</span>
       <span class="radio"></span>
     </button>`).join('')
-    : '<div class="empty"><strong>Serviços em breve</strong></div>';
+    : `<div class="empty"><strong>${showBlock('services')
+      ? 'Serviços em breve' : 'Serviços não exibidos'}</strong>
+      <small>${showBlock('services')
+        ? 'A empresa ainda não cadastrou os serviços.'
+        : 'A empresa ocultou os serviços desta página.'}</small></div>`;
   $('barberList').innerHTML = pub.barbers.length ? pub.barbers.map(b => `
     <button type="button" class="pick${b.id === selectedBarberId ? ' sel' : ''}" data-barber="${b.id}">
       <span class="avatar">${escapeHtml(initials(b.name))}</span>
@@ -2603,7 +2802,11 @@ function renderPicks() {
       <small>${escapeHtml(pub.segment || 'Profissional')}</small></span>
       <span class="radio"></span>
     </button>`).join('')
-    : '<div class="empty"><strong>Equipe em breve</strong></div>';
+    : `<div class="empty"><strong>${showBlock('professionals')
+      ? 'Equipe em breve' : 'Profissionais não exibidos'}</strong>
+      <small>${showBlock('professionals')
+        ? 'A empresa ainda não cadastrou os profissionais.'
+        : 'A empresa ocultou os profissionais desta página.'}</small></div>`;
   $('serviceList').querySelectorAll('[data-service]').forEach(el => el.onclick = () => {
     selectedServiceId = el.dataset.service; selectedTime = null; invalidateBookingPromo();
     bookingChoices.delete('time');
@@ -3062,6 +3265,9 @@ function renderBooking() {
   renderSummary();
   updateBookButton();
   updateBookingFab();
+  // Redesenho do agendamento nao apaga o pagamento ja registrado:
+  // se a area sumiu, remonta; se ja esta montado, nao mexe.
+  renderFinalizedAppointmentPayment();
 }
 
 // Atalhos das secoes: selecionar sem rolar a pagina; o flutuante de
@@ -3135,9 +3341,18 @@ $('book').onclick = () => runCheckout($('book'), 'Confirmando...', async () => {
 
   let res;
   if (realMode) {
-    let appointmentId = '';
+    const svc = service(), barb = barber();
+    const extras = buildBookingExtras(pub, bookingProductItems());
+    const svcCents = svc ? closedPriceCents(svc) : null;
+    const screenTotalCents = svcCents === null ? null
+      : Math.max(0, svcCents + extras.totalCents
+        - (realBookingPromoDiscount || 0));
+    let created;
     try {
-      appointmentId = await realBook({
+      await refreshShopPaymentConfig(true);
+      // Retorno traz o total REGISTRADO no banco: preco/codigo podem
+      // ter mudado com a pagina aberta e Pix/Asaas usam esse valor.
+      created = await realBook({
         shopId: pub.id, barberId: selectedBarberId,
         serviceId: selectedServiceId, date: selectedDate, time: selectedTime,
         products: bookingProductItems(),
@@ -3148,26 +3363,28 @@ $('book').onclick = () => runCheckout($('book'), 'Confirmando...', async () => {
       renderSlots(); updateBookButton();
       return show(friendlyError(err), 'err');
     }
-    const svc = service(), barb = barber();
-    const extras = buildBookingExtras(pub, bookingProductItems());
+    const recordedDiscount = created.discountCents
+      ?? (realBookingPromoDiscount || 0);
     res = {
       ok: true,
       summary: {
         serviceName: svc?.name || 'Serviço', barberName: barb?.name || 'Profissional',
         date: selectedDate, time: selectedTime,
         products: extras.items, productsTotalLabel: extras.totalLabel,
-        promo: appliedBookingPromo && realBookingPromoDiscount > 0
+        promo: appliedBookingPromo && recordedDiscount > 0
           ? { code: appliedBookingPromo, applied: true } : null,
-        discountCents: realBookingPromoDiscount || 0,
-        discountLabel: formatBRL(realBookingPromoDiscount || 0),
-        totalCents: null,
+        discountCents: recordedDiscount,
+        discountLabel: formatBRL(recordedDiscount),
+        totalCents: created.totalKnown ? created.finalTotalCents : null,
       },
       whatsappUrl: pub.whatsapp ? buildWhatsAppLink(pub.whatsapp, {
         shopName: pub.name, clientName: customer.name,
         serviceName: svc?.name || '', barberName: barb?.name || '',
         date: selectedDate, time: selectedTime,
       }) : '',
-      appointmentId,
+      appointmentId: created.id,
+      totalKnown: created.totalKnown === true,
+      screenTotalCents,
     };
     slotsCache.clear();
     await refreshRealProfile();
@@ -3191,33 +3408,32 @@ $('book').onclick = () => runCheckout($('book'), 'Confirmando...', async () => {
       ? ` Código ${s.promo.code}: desconto de ${s.discountLabel}`
         + (s.totalCents !== null ? `, total final ${formatBRL(s.totalCents)}.` : '.')
       : '')
+    + (realMode && res.totalKnown && s.totalCents !== null
+        && res.screenTotalCents !== null && s.totalCents !== res.screenTotalCents
+      ? ` O preço foi atualizado: o total registrado é ${formatBRL(s.totalCents)} e é ele que vale para o pagamento.`
+      : realMode && !res.totalKnown
+        ? ' O total que vale é o gravado no sistema, confirmado ao gerar o pagamento ou no seu perfil.'
+        : '')
     + ' Esperamos você!', 'ok');
   bookingProductQty.clear();
   appliedBookingPromo = ''; realBookingPromoDiscount = null; bookingPromoMsg = '';
-  // Se a loja tiver WhatsApp cadastrado, oferece enviar o resumo para ela.
-  $('whatsArea').innerHTML = '<div id="appointmentPaymentArea"></div>'
-    + (res.whatsappUrl
-      ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="${escapeHtml(res.whatsappUrl)}">Enviar resumo para o WhatsApp da loja</a>`
-      : '');
-  if (!paymentEnabled() && pixDirectEnabled() && res.appointmentId) {
-    const savedPix = realProfile.appts.find(a => a.id === res.appointmentId);
-    if (savedPix?.finalTotalCents > 0) mountPixDirect($('appointmentPaymentArea'),
-      { amountCents: savedPix.finalTotalCents, txid: String(res.appointmentId).replace(/-/g, ''),
-        title: 'Pagar com Pix direto da loja',
-        whatsappUrl: res.whatsappUrl || '' });
-  }
-  if (paymentEnabled() && res.appointmentId) {
-    const saved = realProfile.appts.find(a => a.id === res.appointmentId);
-    if (saved?.finalTotalCents > 0) {
-      mountPaymentPanel($('appointmentPaymentArea'), {
-        enabled: true,
-        kind: 'appointment', appointmentId: res.appointmentId,
-        amountCents: saved.finalTotalCents, title: 'Pagar agendamento pelo site',
-      });
-    } else {
-      $('appointmentPaymentArea').innerHTML =
-        '<p class="sub">Pagamento pelo site abre quando a empresa tiver valor fechado para este serviço. Por enquanto, confirme o valor com a empresa.</p>';
-    }
+  if (realMode && res.appointmentId) {
+    // Pagamento nasce do total registrado e fica remontavel a cada
+    // redesenho do agendamento (renderBooking chama de novo).
+    finalizedAppointment = {
+      id: res.appointmentId,
+      totalCents: s.totalCents,
+      totalKnown: res.totalKnown === true,
+      whatsappUrl: res.whatsappUrl || '',
+    };
+    $('whatsArea').innerHTML = '';
+    renderFinalizedAppointmentPayment();
+  } else {
+    // Demonstracao: so o resumo para o WhatsApp, sem pagamento.
+    $('whatsArea').innerHTML = '<div id="appointmentPaymentArea"></div>'
+      + (res.whatsappUrl
+        ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="${escapeHtml(res.whatsappUrl)}">Enviar resumo para o WhatsApp da loja</a>`
+        : '');
   }
   selectedTime = null;
   bookingChoices.delete('time');
@@ -3241,6 +3457,7 @@ onCustomerChanged = () => {
     realBookingPromoDiscount = null;
     bookingPromoMsg = ''; bookingPromoMsgKind = '';
     bookingProductQty.clear();
+    finalizedAppointment = null;
     renderBookingProducts();
     $('clientName').value = '';
     $('clientPhone').value = '';

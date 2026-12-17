@@ -12,7 +12,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217g">
+<link rel="stylesheet" href="css/style.css?v=20261217h">
+<script src="js/image-fallback.js?v=20261217h"></script>
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -187,8 +188,8 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf, formatDeliveryAddress,
-} from './js/core.js?v=20261217g';
-import { loadDb, saveDb } from './js/store.js?v=20261217g';
+} from './js/core.js?v=20261217h';
+import { loadDb, saveDb } from './js/store.js?v=20261217h';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
@@ -196,18 +197,19 @@ import {
   refreshAccountCustomers,
   mergeLoadedIntoSnapshot, hasPendingSync, serializePendingSync,
   parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261217g';
-import { mountCaptcha } from './js/captcha.js?v=20261217g';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261217g';
-import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261217g';
+} from './js/real.js?v=20261217h';
+import { mountCaptcha } from './js/captcha.js?v=20261217h';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261217h';
+import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261217h';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261217g';
-import { applyCleanUrl } from './js/routes.js?v=20261217g';
-import { mountGlassNav } from './js/glass-nav.js?v=20261217g';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217g';
-import { normalizePixKey } from './js/pix.js?v=20261217g';
+} from './js/supabase.js?v=20261217h';
+import { applyCleanUrl } from './js/routes.js?v=20261217h';
+import { mountGlassNav } from './js/glass-nav.js?v=20261217h';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217h';
+import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261217h';
+import { normalizePixKey } from './js/pix.js?v=20261217h';
 // Link de recuperacao que cair na empresa vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth (mesmo fluxo do
 // Master e da entrada).
@@ -404,6 +406,147 @@ function persist() {
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => { persistNow().catch(() => {}); }, 400);
 }
+
+// Item 4 (17/12/2026): CRUD/status so mostra sucesso e redesenha
+// depois que persistNow confirma no banco. Antes de mexer, guarda
+// copia das colecoes afetadas; se o banco recusar, desfaz nesta tela
+// so o que nao foi confirmado (falha parcial nao desfaz o que ja
+// entrou no banco) e quem chamou avisa no lugar, sem redesenhar por
+// cima do formulario digitado.
+const cloneJson = value => JSON.parse(JSON.stringify(value ?? null));
+const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const itemKey = item => item?.id ?? item?.weekday;
+function mutationBackup(keys) {
+  return Object.fromEntries(keys.map(key => [key, cloneJson(db[key] || [])]));
+}
+function revertUnconfirmed(backup) {
+  for (const [key, before] of Object.entries(backup)) {
+    if (!realMode) { db[key] = cloneJson(before); continue; }
+    const confirmed = new Map((realSnap?.[key] || [])
+      .map(item => [itemKey(item), item]));
+    const current = new Map((db[key] || [])
+      .map(item => [itemKey(item), item]));
+    const result = [];
+    for (const item of before) {
+      const now = current.get(itemKey(item));
+      const conf = confirmed.get(itemKey(item));
+      if (now && conf && sameJson(now, conf)) result.push(now);
+      else if (!now && !conf) continue; // exclusao ja confirmada
+      else result.push(cloneJson(item));
+    }
+    for (const item of db[key] || []) {
+      if (before.some(old => itemKey(old) === itemKey(item))) continue;
+      const conf = confirmed.get(itemKey(item));
+      if (conf && sameJson(item, conf)) result.push(item);
+    }
+    db[key] = result;
+  }
+  // Reverteu tudo: nao fica fila nem nova tentativa empurrando a
+  // alteracao desfeita. Se sobrou pendencia de outra edicao, ela
+  // continua guardada e tentando sozinha.
+  if (realMode && realSnap && !hasPendingSync(db, realSnap)) {
+    clearTimeout(syncRetryTimer);
+    syncAttempt = 0;
+    clearPendingSync();
+    if ($('subscriptionBanner')?.dataset.syncError) showSyncBanner('');
+  } else if (realMode) {
+    storePendingSync();
+  }
+}
+async function confirmMutation(backup) {
+  try {
+    await persistNow();
+  } catch (err) {
+    revertUnconfirmed(backup);
+    throw err;
+  }
+}
+const savedText = () => realMode
+  ? 'Salvo no banco.' : 'Salvo neste aparelho (demonstração).';
+const saveErrorText = err => realMode
+  ? `Não salvou no banco: ${friendlyError(err)} A alteração foi desfeita `
+    + 'nesta tela; confira a internet e tente de novo.'
+  : 'Não consegui salvar neste aparelho. A alteração foi desfeita nesta tela.';
+
+// Item 5 (17/12/2026): total exato vem da contagem agregada do banco
+// (db.counts); a lista paginada e so o carregado. Colecao sem chave
+// de contagem (clientes manuais, planos) nao inventa total: rotula
+// carregado quando ha mais paginas.
+const COUNT_KEYS = {
+  barbers: 'professionals', services: 'services', products: 'products',
+  appointments: 'appointments', orders: 'orders',
+  promoCodes: 'promoCodes', subscriptions: 'subscriptions',
+};
+function shopCounts() {
+  const shopId = db?.shops?.[0]?.id;
+  return db?.counts?.byShop?.[shopId] || db?.counts?.totals || {};
+}
+function countTotal(collection, loaded) {
+  const key = COUNT_KEYS[collection];
+  return key ? bankTotal(shopCounts()[key], loaded) : null;
+}
+function invalidateCount(key) {
+  // Contagem que a tela nao sabe recalcular (clientes e uniao de
+  // conta + manual): cai para o carregado rotulado ate recarregar.
+  const shopId = db?.shops?.[0]?.id;
+  if (db?.counts?.byShop?.[shopId]) delete db.counts.byShop[shopId][key];
+  if (db?.counts?.totals) delete db.counts.totals[key];
+}
+function adjustCount(key, delta) {
+  const counts = shopCounts();
+  if (!key || !Number.isFinite(Number(counts[key]))) return;
+  counts[key] = Math.max(0, Number(counts[key]) + delta);
+  if (db.counts?.totals && db.counts.totals !== counts
+      && Number.isFinite(Number(db.counts.totals[key]))) {
+    db.counts.totals[key] = Math.max(0, Number(db.counts.totals[key]) + delta);
+  }
+}
+
+// Item 6 (17/12/2026): nao perder edicao. Linha de base dos campos do
+// formulario ao desenhar a aba; campo diferente da base (ou midia
+// trocada, ou vitrine suja no botao flutuante) e edicao nao salva.
+// Trocar de aba, editar outro item, cancelar, carregar mais, sair ou
+// fechar a pagina com edicao suja pede confirmacao antes.
+let fieldBaseline = new Map();
+let extraDirty = false;
+const DIRTY_EXCLUDED = new Set(['productSearch', 'agendaBarber']);
+function dirtyFields() {
+  return [...document.querySelectorAll(
+    '#tabBody input[id], #tabBody select[id], #tabBody textarea[id]')]
+    .filter(el => !DIRTY_EXCLUDED.has(el.id)
+      && !el.id.startsWith('orderStatus-'));
+}
+const fieldValue = el => (el.type === 'checkbox' || el.type === 'radio'
+  ? el.checked : el.value);
+function captureBaseline() {
+  fieldBaseline = new Map(dirtyFields().map(el => [el.id, fieldValue(el)]));
+  extraDirty = false;
+}
+function refreshBaseline(ids) {
+  for (const id of ids) {
+    const el = $(id);
+    if (el) fieldBaseline.set(id, fieldValue(el));
+  }
+}
+function isFormDirty() {
+  if (extraDirty) return true;
+  if (typeof floatingSaveState !== 'undefined'
+      && ['dirty', 'error', 'saving'].includes(floatingSaveState)) return true;
+  return dirtyFields().some(el => fieldBaseline.has(el.id)
+    && fieldBaseline.get(el.id) !== fieldValue(el));
+}
+function confirmDiscardDirty() {
+  return !isFormDirty() || window.confirm(
+    'Você tem alterações não salvas nesta tela. '
+    + 'Sair agora perde o que foi digitado. Sair sem salvar?');
+}
+addEventListener('beforeunload', event => {
+  const pending = realMode && realSnap && hasPendingSync(db, realSnap);
+  if (isFormDirty() || pending) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
 addEventListener('online', () => {
   if (realMode && hasPendingSync(db, realSnap)) {
     showSyncBanner('Internet voltou. Enviando alterações pendentes...');
@@ -424,16 +567,20 @@ function paginationFooter(collection, label = 'Carregar mais') {
   if (!realMode) return '';
   const shopId = db.shops[0]?.id;
   const meta = pageMeta(db, shopId, collection);
-  if (!meta.hasMore) return meta.loaded
-    ? `<p class="sub">${meta.loaded} item(ns) carregado(s).</p>` : '';
-  return `<div class="row"><span><small>${meta.loaded} item(ns) carregado(s). `
-    + `Há mais no banco.</small></span>`
+  const total = countTotal(collection, meta.loaded);
+  const scope = loadedTotalNote(meta.loaded, total, meta.hasMore);
+  if (!meta.hasMore) return scope
+    ? `<p class="sub">${scope}.</p>`
+    : (meta.loaded ? `<p class="sub">${meta.loaded} item(ns) carregado(s).</p>` : '');
+  return `<div class="row"><span><small>${scope || `${meta.loaded} item(ns) carregado(s). Há mais no banco.`}</small></span>`
     + `<button type="button" class="ghost" data-load-more="${collection}">${label}</button></div>`
     + `<div class="msg" data-load-more-msg="${collection}" role="status"></div>`;
 }
 function bindLoadMore(body) {
   body.querySelectorAll('[data-load-more]').forEach(btn => {
     btn.onclick = () => runOnce(btn, async () => {
+      // Carregar mais redesenha a aba: nao apaga formulario digitado.
+      if (!confirmDiscardDirty()) return;
       const collection = btn.dataset.loadMore;
       btn.textContent = 'Carregando...';
       try {
@@ -565,6 +712,7 @@ let accountCustomersRefreshedAt = 0;
 function goTab(tab) {
   // Clube so na demonstracao: no real, qualquer caminho cai na visao geral.
   if (realMode && tab === 'club') tab = 'overview';
+  if (tab !== currentTab && !confirmDiscardDirty()) return;
   currentTab = tab;
   editingId = null;
   // Aba Clientes recarrega a lista do banco ao abrir (sem ficar presa
@@ -573,8 +721,9 @@ function goTab(tab) {
       && Date.now() - accountCustomersRefreshedAt > 15000) {
     accountCustomersRefreshedAt = Date.now();
     refreshAccountCustomers(db, db.shops[0]?.id)
-      .then(() => { if (currentTab === 'clients') render(); })
-      .catch(() => { if (currentTab === 'clients') render(); });
+      // Recarga automatica nao redesenha por cima de cadastro digitado.
+      .then(() => { if (currentTab === 'clients' && !isFormDirty()) render(); })
+      .catch(() => { if (currentTab === 'clients' && !isFormDirty()) render(); });
   }
   document.querySelectorAll('#sideNav button').forEach(x =>
     x.classList.toggle('sel', x.dataset.tab === tab));
@@ -673,6 +822,7 @@ $('recoveryForm').onsubmit = async e => {
 };
 
 $('logoutBtn').onclick = () => runOnce($('logoutBtn'), async () => {
+  if (!confirmDiscardDirty()) return;
   if (realMode) {
     await signOut(COMPANY_SESSION_KEY);
   } else {
@@ -687,13 +837,18 @@ $('logoutBtn').onclick = () => runOnce($('logoutBtn'), async () => {
 document.querySelectorAll('#sideNav button').forEach(btn => btn.onclick = () => goTab(btn.dataset.tab));
 // Pilula de vidro deslizante + aria-current no menu (item 2 do design).
 mountGlassNav($('sideNav'));
+$('backToMaster').addEventListener('click', event => {
+  if (!confirmDiscardDirty()) event.preventDefault();
+});
 
 // Busca da barra superior: filtra os clientes da propria empresa.
 let clientSearchTimer = null;
 $('globalSearch').addEventListener('input', () => {
   clientFilter = $('globalSearch').value.trim().toLowerCase();
   if (currentTab !== 'clients') goTab('clients');
-  else render();
+  // Busca nao apaga cadastro de cliente digitado: o filtro vale na
+  // proxima abertura da aba enquanto houver edicao nao salva.
+  else if (!isFormDirty()) render();
   if (!realMode) return;
   clearTimeout(clientSearchTimer);
   clientSearchTimer = setTimeout(async () => {
@@ -702,7 +857,7 @@ $('globalSearch').addEventListener('input', () => {
         searchRealCollection('clients', clientFilter),
         searchRealCollection('accountCustomers', clientFilter),
       ]);
-      if (currentTab === 'clients') render();
+      if (currentTab === 'clients' && !isFormDirty()) render();
     } catch (err) {
       showSyncBanner(`Não consegui buscar clientes no banco: ${friendlyError(err)}`);
     }
@@ -760,7 +915,7 @@ function apptRow(a) {
 }
 
 function bindCancels(body) {
-  body.querySelectorAll('[data-cancel]').forEach(el => el.onclick = () => {
+  body.querySelectorAll('[data-cancel]').forEach(el => el.onclick = () => runOnce(el, async () => {
     const a = adminList(db, token, 'appointments')
       .find(x => x.id === el.dataset.cancel);
     const label = a
@@ -768,9 +923,23 @@ function bindCancels(body) {
         + ` em ${a.date.split('-').reverse().join('/')} às ${a.time})`
       : 'este agendamento';
     if (!confirmNamed(`Cancelar ${label}?`)) return;
-    adminSetAppointmentStatus(db, token, el.dataset.cancel, 'cancelado');
-    persist(); render();
-  });
+    const backup = mutationBackup(['appointments']);
+    const originalText = el.textContent;
+    el.textContent = 'Cancelando...';
+    try {
+      adminSetAppointmentStatus(db, token, el.dataset.cancel, 'cancelado');
+      await confirmMutation(backup);
+    } catch (err) {
+      el.textContent = originalText;
+      const m = $('apptMsg');
+      if (m) { m.textContent = saveErrorText(err); m.className = 'msg err'; }
+      else showSyncBanner(saveErrorText(err));
+      return;
+    }
+    render();
+    const m = $('apptMsg');
+    if (m) { m.textContent = `Agendamento cancelado. ${savedText()}`; m.className = 'msg ok'; }
+  }));
 }
 
 // CRUD generico com editar/excluir: servicos, profissionais, clientes, planos.
@@ -779,10 +948,16 @@ function renderCrud(body, collection, title, fields, describe, filterFn = null) 
   const allItems = adminList(db, token, collection);
   const items = filterFn ? allItems.filter(filterFn) : allItems;
   const editing = editingId ? allItems.find(i => i.id === editingId) : null;
+  const crudMeta = realMode
+    ? pageMeta(db, db.shops[0]?.id, collection) : null;
   body.innerHTML = `<div class="crud-grid">
     <section class="card">
       <div class="section-head"><h2>${title}</h2>
-        <small>${items.length} de ${allItems.length} cadastrado(s)</small></div>
+        <small>${listCountLabel({
+          shown: items.length, loaded: allItems.length,
+          totalFromBank: countTotal(collection, allItems.length),
+          hasMore: crudMeta?.hasMore, noun: 'cadastrado(s)',
+        })}</small></div>
       ${items.length ? `<div class="item-grid">${items.map(i => `
         <article class="item-card">
           <div class="person-row"><span class="avatar">${escapeHtml(initials(i.name))}</span>
@@ -809,9 +984,11 @@ function renderCrud(body, collection, title, fields, describe, filterFn = null) 
     </section>
   </div>`;
   bindLoadMore(body);
-  body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
+  body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => runOnce(el, async () => {
     const item = allItems.find(i => i.id === el.dataset.del);
     if (!confirmNamed(`Excluir “${item?.name || 'este item'}” de ${title}?`)) return;
+    if (editingId !== el.dataset.del && !confirmDiscardDirty()) return;
+    const backup = mutationBackup([collection]);
     try {
       adminDelete(db, token, collection, el.dataset.del);
     } catch (e) {
@@ -822,14 +999,32 @@ function renderCrud(body, collection, title, fields, describe, filterFn = null) 
       m.className = 'msg err';
       return;
     }
+    el.textContent = 'Excluindo...';
+    try {
+      await confirmMutation(backup);
+    } catch (err) {
+      el.textContent = 'Excluir';
+      const m = $('crudMsg');
+      m.textContent = saveErrorText(err);
+      m.className = 'msg err';
+      return;
+    }
+    adjustCount(COUNT_KEYS[collection], -1);
+    if (collection === 'clients') invalidateCount('clients');
     if (editingId === el.dataset.del) editingId = null;
-    persist(); render();
-  });
+    render();
+    const m = $('crudMsg');
+    if (m) { m.textContent = `Excluído. ${savedText()}`; m.className = 'msg ok'; }
+  }));
   body.querySelectorAll('[data-edit]').forEach(el => el.onclick = () => {
+    if (editingId !== el.dataset.edit && !confirmDiscardDirty()) return;
     editingId = el.dataset.edit; render(); scrollToEditForm();
   });
-  if (editing) $('cancelEdit').onclick = () => { editingId = null; render(); };
-  $('saveBtn').onclick = () => {
+  if (editing) $('cancelEdit').onclick = () => {
+    if (!confirmDiscardDirty()) return;
+    editingId = null; render();
+  };
+  $('saveBtn').onclick = () => runOnce($('saveBtn'), async () => {
     const item = { active: true };
     if (editing) item.id = editing.id;
     for (const [f] of fields) {
@@ -840,9 +1035,11 @@ function renderCrud(body, collection, title, fields, describe, filterFn = null) 
     if (!item.name) {
       const m = $('crudMsg'); m.textContent = 'Informe o nome.'; m.className = 'msg err'; return;
     }
+    const backup = mutationBackup([collection]);
     try {
       adminUpsert(db, token, collection, item);
     } catch (e) {
+      revertUnconfirmed(backup);
       const m = $('crudMsg');
       m.textContent = {
         NOME_INVALIDO: 'Informe um nome válido.',
@@ -858,9 +1055,25 @@ function renderCrud(body, collection, title, fields, describe, filterFn = null) 
       m.className = 'msg err';
       return;
     }
+    const btn = $('saveBtn');
+    const originalText = btn.textContent;
+    btn.textContent = 'Salvando...';
+    try {
+      await confirmMutation(backup);
+    } catch (err) {
+      btn.textContent = originalText;
+      const m = $('crudMsg');
+      m.textContent = saveErrorText(err);
+      m.className = 'msg err';
+      return;
+    }
+    if (!editing) adjustCount(COUNT_KEYS[collection], 1);
+    if (collection === 'clients') invalidateCount('clients');
     editingId = null;
-    persist(); render();
-  };
+    render();
+    const m = $('crudMsg');
+    if (m) { m.textContent = savedText(); m.className = 'msg ok'; }
+  });
 }
 
 
@@ -875,8 +1088,10 @@ function clientTotal(clients) {
   const account = adminAccountCustomers(db, token);
   const keys = new Set(account.map(c => c.customerUserId || c.email));
   clients.forEach(c => keys.add(c.customerUserId || `manual:${c.id}`));
-  return Math.max(db.counts?.totals?.clients || 0, keys.size);
+  return Math.max(shopCounts().clients || 0, keys.size);
 }
+const clientTotalNote = () => (Number.isFinite(Number(shopCounts().clients))
+  ? 'total no banco' : 'carregados nesta tela');
 function renderOverview(body) {
   const shop = adminShop(db, token);
   if (shop.mode === 'catalogo') return renderOverviewCatalog(body, shop);
@@ -914,19 +1129,36 @@ function renderOverview(body) {
   const stat = (label, value, note, highlight, index, key) =>
     statCardHtml({ label, value, note, highlight, index, key });
 
+  // Hoje/semana e ativos nao tem contagem agregada no banco: o numero
+  // e dos carregados e o rotulo diz isso quando ha mais paginas. O
+  // total cadastrado de profissionais/servicos vem de db.counts.
+  const apptMeta = realMode ? pageMeta(db, shop.id, 'appointments') : null;
+  const apptScope = apptMeta?.hasMore
+    ? ` · entre os ${appts.length} carregados` : '';
+  const barbersAll = adminList(db, token, 'barbers');
+  const servicesAll = adminList(db, token, 'services');
+  const barberTotal = countTotal('barbers', barbersAll.length);
+  const serviceTotal = countTotal('services', servicesAll.length);
   body.innerHTML = `<div class="dashboard">
     <div class="stat-grid">
-      ${stat('Agendamentos de hoje', todayCount, 'confirmados para hoje', true, 0, 'empresa:hoje')}
-      ${stat('Próximos 7 dias', weekCount, 'agendamentos confirmados', false, 1, 'empresa:semana')}
-      ${stat('Clientes', clientTotal(clients), 'cadastrados na sua empresa', false, 2, 'empresa:clientes')}
-      ${stat('Profissionais', barbers.length, 'ativos atendendo', false, 3, 'empresa:profissionais')}
-      ${stat('Serviços', services.length, 'ativos na vitrine', false, 4, 'empresa:servicos')}
+      ${stat('Agendamentos de hoje', todayCount, `confirmados para hoje${apptScope}`, true, 0, 'empresa:hoje')}
+      ${stat('Próximos 7 dias', weekCount, `agendamentos confirmados${apptScope}`, false, 1, 'empresa:semana')}
+      ${stat('Clientes', clientTotal(clients), clientTotalNote(), false, 2, 'empresa:clientes')}
+      ${stat('Profissionais', barbers.length,
+        barberTotal !== null
+          ? `ativos carregados · ${barberTotal} cadastrado(s) no banco`
+          : 'ativos atendendo', false, 3, 'empresa:profissionais')}
+      ${stat('Serviços', services.length,
+        serviceTotal !== null
+          ? `ativos carregados · ${serviceTotal} cadastrado(s) no banco`
+          : 'ativos na vitrine', false, 4, 'empresa:servicos')}
     </div>
     <div class="overview-grid">
       <div class="overview-col">
         <section class="card">
           <div class="section-head"><h2>Próximos agendamentos</h2>
             <button class="ghost" data-goto="agenda">Ver agenda</button></div>
+          <div class="msg" id="apptMsg" role="status"></div>
           ${upcoming.length ? upcoming.map(apptRow).join('')
             : '<div class="empty"><strong>Nenhum agendamento por vir</strong>Quando um cliente agendar pela sua vitrine, ele aparece aqui.</div>'}
         </section>
@@ -973,12 +1205,23 @@ function renderOverviewCatalog(body, shop) {
   const clients = adminList(db, token, 'clients');
   const stat = (label, value, note, highlight, index, key) =>
     statCardHtml({ label, value, note, highlight, index, key });
+  const counts = shopCounts();
+  const productTotal = bankTotal(counts.products, products.length);
+  const availableTotal = bankTotal(counts.productsAvailable, available.length);
+  // Esgotados exato sai da diferenca das duas contagens do banco.
+  const soldOutTotal = productTotal !== null && availableTotal !== null
+    ? Math.max(0, productTotal - availableTotal) : null;
+  const scopeNote = (total, loaded, fallback) => (total !== null
+    ? `total no banco · ${loaded} carregado(s)` : fallback);
   body.innerHTML = `<div class="dashboard">
     <div class="stat-grid">
-      ${stat('Produtos no catálogo', db.counts?.totals?.products ?? products.length, 'na vitrine da loja', true, 0, 'loja:produtos')}
-      ${stat('Disponíveis', db.counts?.totals?.productsAvailable ?? available.length, 'prontos para pedir', false, 1, 'loja:disponiveis')}
-      ${stat('Esgotados', soldOut.length, 'marcados na vitrine', false, 2, 'loja:esgotados')}
-      ${stat('Clientes', clientTotal(clients), 'cadastrados na sua empresa', false, 3, 'loja:clientes')}
+      ${stat('Produtos no catálogo', productTotal ?? products.length,
+        scopeNote(productTotal, products.length, 'na vitrine da loja'), true, 0, 'loja:produtos')}
+      ${stat('Disponíveis', availableTotal ?? available.length,
+        scopeNote(availableTotal, available.length, 'prontos para pedir'), false, 1, 'loja:disponiveis')}
+      ${stat('Esgotados', soldOutTotal ?? soldOut.length,
+        scopeNote(soldOutTotal, soldOut.length, 'marcados na vitrine'), false, 2, 'loja:esgotados')}
+      ${stat('Clientes', clientTotal(clients), clientTotalNote(), false, 3, 'loja:clientes')}
     </div>
     <div class="overview-grid">
       <div class="overview-col">
@@ -1034,7 +1277,12 @@ function renderProducts(body) {
   body.innerHTML = `<div class="crud-grid">
     <section class="card">
       <div class="section-head"><h2>Produtos</h2>
-        <small>${products.length} cadastrado(s) · ${products.filter(p => p.available !== false).length} disponível(is)</small></div>
+        <small>${listCountLabel({
+          shown: products.length, loaded: allProducts.length,
+          totalFromBank: countTotal('products', allProducts.length),
+          hasMore: realMode && pageMeta(db, shop.id, 'products').hasMore,
+          noun: 'cadastrado(s)',
+        })} · ${products.filter(p => p.available !== false).length} disponível(is) mostrado(s)</small></div>
       ${catalog ? '' : '<p class="sub">Estes produtos aparecem para o cliente no resumo do agendamento, para comprar junto do atendimento. Sem produto cadastrado, nada aparece.</p>'}
       ${realMode ? `<div class="row"><input id="productSearch" type="search"
         placeholder="Buscar produto no banco..." aria-label="Buscar produto"
@@ -1097,11 +1345,11 @@ function renderProducts(body) {
           <button type="button" class="ghost danger" data-remove-photo="${i}">Remover</button>
         </span>`).join('')}</div>`;
     $('pPhotosPreview').querySelectorAll('[data-remove-photo]').forEach(el => el.onclick = () => {
-      photos.splice(Number(el.dataset.removePhoto), 1); drawPhotos();
+      photos.splice(Number(el.dataset.removePhoto), 1); extraDirty = true; drawPhotos();
     });
     $('pPhotosPreview').querySelectorAll('[data-cover]').forEach(el => el.onclick = () => {
       const [ph] = photos.splice(Number(el.dataset.cover), 1);
-      photos.unshift(ph); drawPhotos();
+      photos.unshift(ph); extraDirty = true; drawPhotos();
     });
   };
   const drawVideo = () => {
@@ -1111,7 +1359,7 @@ function renderProducts(body) {
       <button type="button" class="ghost danger" id="removeVideo">Remover vídeo</button>`
       : '<small>0/1 vídeo</small>';
     const rm = $('removeVideo');
-    if (rm) rm.onclick = () => { videoUrl = ''; $('pVideoUrl').value = ''; drawVideo(); };
+    if (rm) rm.onclick = () => { videoUrl = ''; $('pVideoUrl').value = ''; extraDirty = true; drawVideo(); };
   };
   drawPhotos(); drawVideo();
   $('pPhotoFiles').onchange = async () => {
@@ -1123,7 +1371,7 @@ function renderProducts(body) {
     }
     const failed = [];
     for (const file of files) {
-      try { photos.push(await readImage(file, 1200)); }
+      try { photos.push(await readImage(file, 1200)); extraDirty = true; }
       catch (e) { failed.push(file.name || 'foto'); }
     }
     $('pPhotoFiles').value = '';
@@ -1143,7 +1391,7 @@ function renderProducts(body) {
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => { videoUrl = reader.result; $('pVideoUrl').value = ''; drawVideo(); };
+    reader.onload = () => { videoUrl = reader.result; $('pVideoUrl').value = ''; extraDirty = true; drawVideo(); };
     reader.readAsDataURL(file);
   };
   $('pVideoUrl').onchange = () => {
@@ -1154,12 +1402,15 @@ function renderProducts(body) {
   bindLoadMore(body);
   const productSearchBtn = $('productSearchBtn');
   if (productSearchBtn) productSearchBtn.onclick = () => runOnce(productSearchBtn, async () => {
+    if (!confirmDiscardDirty()) return;
     await searchRealCollection('products', $('productSearch').value.trim());
     render();
   });
-  body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => {
+  body.querySelectorAll('[data-del]').forEach(el => el.onclick = () => runOnce(el, async () => {
     const product = allProducts.find(p => p.id === el.dataset.del);
     if (!confirmNamed(`Excluir o produto “${product?.name || 'este produto'}”?`)) return;
+    if (editingId !== el.dataset.del && !confirmDiscardDirty()) return;
+    const backup = mutationBackup(['products']);
     try {
       adminDelete(db, token, 'products', el.dataset.del);
     } catch (e) {
@@ -1168,14 +1419,29 @@ function renderProducts(body) {
         : 'Não consegui excluir. Tente de novo.');
       return;
     }
+    el.textContent = 'Excluindo...';
+    try {
+      await confirmMutation(backup);
+    } catch (err) {
+      el.textContent = 'Excluir';
+      msg(saveErrorText(err));
+      return;
+    }
+    adjustCount('products', -1);
+    if (product?.available !== false) adjustCount('productsAvailable', -1);
     if (editingId === el.dataset.del) editingId = null;
-    persist(); render();
-  });
+    render();
+    msg(`Produto excluído. ${savedText()}`, 'ok');
+  }));
   body.querySelectorAll('[data-edit]').forEach(el => el.onclick = () => {
+    if (editingId !== el.dataset.edit && !confirmDiscardDirty()) return;
     editingId = el.dataset.edit; render(); scrollToEditForm();
   });
-  if (editing) $('cancelEdit').onclick = () => { editingId = null; render(); };
-  $('saveProduct').onclick = () => {
+  if (editing) $('cancelEdit').onclick = () => {
+    if (!confirmDiscardDirty()) return;
+    editingId = null; render();
+  };
+  $('saveProduct').onclick = () => runOnce($('saveProduct'), async () => {
     // Mesmo parser do Master: 79,90, 79.90 e 1.299,90 valem certo.
     const priceCents = parsePriceInputCents($('pPrice').value);
     if (priceCents === null) {
@@ -1183,6 +1449,9 @@ function renderProducts(body) {
       return;
     }
     const linkVideo = $('pVideoUrl').value.trim();
+    const backup = mutationBackup(['products']);
+    const wasAvailable = editing ? editing.available !== false : false;
+    const nowAvailable = $('pAvailable').checked;
     try {
       adminUpsert(db, token, 'products', {
         ...(editing ? { id: editing.id, colors: editing.colors, featured: editing.featured } : {}),
@@ -1194,11 +1463,10 @@ function renderProducts(body) {
         photoUrl: photos[0] || '',
         photos: [...photos],
         videoUrl: linkVideo || videoUrl,
-        available: $('pAvailable').checked,
+        available: nowAvailable,
       });
-      editingId = null;
-      persist(); render();
     } catch (e) {
+      revertUnconfirmed(backup);
       msg({
         NOME_INVALIDO: 'Informe o nome do produto.',
         PRECO_INVALIDO: 'Confira o preço: use só números, ex.: 79,90 ou 79.90.',
@@ -1207,8 +1475,25 @@ function renderProducts(body) {
         LIMITE_VIDEO: 'Limite de 1 vídeo por produto.',
         VIDEO_INVALIDO: 'Esse vídeo não foi aceito. Use link https ou arquivo de vídeo pequeno.',
       }[e.message] || 'Não consegui salvar. Confira os dados.');
+      return;
     }
-  };
+    const btn = $('saveProduct');
+    const originalText = btn.textContent;
+    btn.textContent = 'Salvando...';
+    try {
+      await confirmMutation(backup);
+    } catch (err) {
+      btn.textContent = originalText;
+      msg(saveErrorText(err));
+      return;
+    }
+    if (!editing) adjustCount('products', 1);
+    adjustCount('productsAvailable',
+      (nowAvailable ? 1 : 0) - (wasAvailable ? 1 : 0));
+    editingId = null;
+    render();
+    msg(savedText(), 'ok');
+  });
 }
 
 // Foto da vitrine: reduz no proprio aparelho antes de guardar (demonstracao
@@ -2079,7 +2364,11 @@ function renderPromoCodes(body) {
   body.innerHTML = `<div class="crud-grid">
     <section class="card">
       <div class="section-head"><h2>Seus códigos</h2>
-        <small>${promos.length} código(s) · o cliente digita no carrinho ou no resumo do agendamento</small></div>
+        <small>${listCountLabel({
+          shown: promos.length, loaded: promos.length,
+          totalFromBank: countTotal('promoCodes', promos.length),
+          noun: 'código(s)',
+        })} · o cliente digita no carrinho ou no resumo do agendamento</small></div>
       ${promos.length ? promos.map(p => `
         <article class="promo-card">
           <div class="promo-head">
@@ -2163,31 +2452,66 @@ function renderPromoCodes(body) {
   $('promoType').onchange = syncValueLabel;
   syncValueLabel();
   body.querySelectorAll('[data-edit-promo]').forEach(el => el.onclick = () => {
+    if (editingId !== el.dataset.editPromo && !confirmDiscardDirty()) return;
     editingId = el.dataset.editPromo; render(); scrollToEditForm();
   });
-  body.querySelectorAll('[data-toggle-promo]').forEach(el => el.onclick = () => {
+  body.querySelectorAll('[data-toggle-promo]').forEach(el => el.onclick = () => runOnce(el, async () => {
     const p = promos.find(x => x.id === el.dataset.togglePromo);
     if (!p) return;
     if (p.active && !confirmNamed(
       `Desativar o código “${p.code}”? O cliente não consegue mais usar.`)) return;
-    adminUpsertPromoCode(db, token, { ...p, active: !p.active });
-    persist(); render();
-  });
-  body.querySelectorAll('[data-del-promo]').forEach(el => el.onclick = () => {
+    if (!confirmDiscardDirty()) return;
+    const backup = mutationBackup(['promoCodes']);
+    const originalText = el.textContent;
+    el.textContent = 'Salvando...';
+    try {
+      adminUpsertPromoCode(db, token, { ...p, active: !p.active });
+      await confirmMutation(backup);
+    } catch (err) {
+      el.textContent = originalText;
+      const m = $('promoMsg');
+      m.textContent = saveErrorText(err);
+      m.className = 'msg err';
+      return;
+    }
+    render();
+    const m = $('promoMsg');
+    if (m) { m.textContent = savedText(); m.className = 'msg ok'; }
+  }));
+  body.querySelectorAll('[data-del-promo]').forEach(el => el.onclick = () => runOnce(el, async () => {
     const p = promos.find(x => x.id === el.dataset.delPromo);
     if (!confirmNamed(`Excluir o código “${p?.code || 'este código'}”?`)) return;
-    adminDeletePromoCode(db, token, el.dataset.delPromo);
+    if (editingId !== el.dataset.delPromo && !confirmDiscardDirty()) return;
+    const backup = mutationBackup(['promoCodes']);
+    el.textContent = 'Excluindo...';
+    try {
+      adminDeletePromoCode(db, token, el.dataset.delPromo);
+      await confirmMutation(backup);
+    } catch (err) {
+      el.textContent = 'Excluir';
+      const m = $('promoMsg');
+      m.textContent = saveErrorText(err);
+      m.className = 'msg err';
+      return;
+    }
+    adjustCount('promoCodes', -1);
     if (editingId === el.dataset.delPromo) editingId = null;
-    persist(); render();
-  });
-  if (editing) $('cancelPromoEdit').onclick = () => { editingId = null; render(); };
-  $('savePromo').onclick = () => {
+    render();
+    const m = $('promoMsg');
+    if (m) { m.textContent = `Código excluído. ${savedText()}`; m.className = 'msg ok'; }
+  }));
+  if (editing) $('cancelPromoEdit').onclick = () => {
+    if (!confirmDiscardDirty()) return;
+    editingId = null; render();
+  };
+  $('savePromo').onclick = () => runOnce($('savePromo'), async () => {
     const m = $('promoMsg');
     const typed = $('promoValue').value.trim();
     const rawValue = typed.includes(',')
       ? typed.replace(/\./g, '').replace(',', '.') : typed;
     const value = Number(rawValue);
     const type = $('promoType').value;
+    const backup = mutationBackup(['promoCodes']);
     try {
       adminUpsertPromoCode(db, token, {
         id: editing?.id,
@@ -2202,9 +2526,8 @@ function renderPromoCodes(body) {
         onePerCustomer: $('promoOnePerCustomer').checked,
         firstPurchase: $('promoFirstPurchase').checked,
       });
-      editingId = null;
-      persist(); render();
     } catch (e) {
+      revertUnconfirmed(backup);
       m.textContent = {
         CODIGO_INVALIDO: 'Código inválido: use letras e números, sem espaços (ex.: MARIA10).',
         CODIGO_FRACO: 'Código fraco: use pelo menos 6 caracteres, com letras e números, sem código óbvio (ex.: MARIA10).',
@@ -2216,8 +2539,25 @@ function renderPromoCodes(body) {
         LIMITE_INVALIDO: 'Limite de usos precisa ser um número a partir de 1, ou vazio para sem limite.',
       }[e.message] || 'Não consegui salvar. Confira os campos.';
       m.className = 'msg err';
+      return;
     }
-  };
+    const btn = $('savePromo');
+    const originalText = btn.textContent;
+    btn.textContent = 'Salvando...';
+    try {
+      await confirmMutation(backup);
+    } catch (err) {
+      btn.textContent = originalText;
+      m.textContent = saveErrorText(err);
+      m.className = 'msg err';
+      return;
+    }
+    if (!editing) adjustCount('promoCodes', 1);
+    editingId = null;
+    render();
+    const m2 = $('promoMsg');
+    if (m2) { m2.textContent = savedText(); m2.className = 'msg ok'; }
+  });
 }
 
 // Pedidos recebidos (universal: catalogo gera pedido, agenda tambem ve
@@ -2238,7 +2578,12 @@ function renderOrders(body) {
   };
   body.innerHTML = `<section class="card">
     <div class="section-head"><h2>Pedidos recebidos</h2>
-      <small>${orders.length} pedido(s)${estimate
+      <small>${listCountLabel({
+        shown: orders.length, loaded: orders.length,
+        totalFromBank: countTotal('orders', orders.length),
+        hasMore: realMode && pageMeta(db, shop.id, 'orders').hasMore,
+        noun: 'pedido(s)',
+      })}${estimate
         ? ` · prazo informado ao cliente: ${escapeHtml(estimate)}` : ''}</small></div>
     ${orders.length ? orders.map(o => `
       <article class="promo-card">
@@ -2272,7 +2617,7 @@ function renderOrders(body) {
           ${o.deliveryEstimateText
             ? `<small>Prazo informado: ${escapeHtml(o.deliveryEstimateText)}</small>` : ''}
         </div>` : ''}
-        <label for="orderStatus-${o.id}">Status do pedido (muda e salva na hora)</label>
+        <label for="orderStatus-${o.id}">Status do pedido (salva e só muda depois que o banco confirma)</label>
         <select id="orderStatus-${o.id}" data-order-status="${o.id}">
           ${ORDER_STATUSES.map(st => `<option value="${st}"
             ${st === o.status ? 'selected' : ''}>${ORDER_STATUS_LABELS[st]}</option>`).join('')}
@@ -2285,22 +2630,31 @@ function renderOrders(body) {
     <div class="msg" id="ordersMsg" role="status"></div>
   </section>`;
   bindLoadMore(body);
-  body.querySelectorAll('[data-order-status]').forEach(el => el.onchange = () => {
-    try {
-      const updated = adminSetOrderStatus(db, token, el.dataset.orderStatus, el.value);
-      persist();
-      render();
-      const m = $('ordersMsg');
-      if (m) {
-        m.textContent = updated.status === 'enviado'
-          ? 'Pedido marcado como enviado. O cliente vê o aviso no perfil dele.'
-          : `Status atualizado para ${updated.statusLabel}.`;
-        m.className = 'msg ok';
+  body.querySelectorAll('[data-order-status]').forEach(el => {
+    let previous = el.value;
+    el.onchange = async () => {
+      const backup = mutationBackup(['orders']);
+      el.disabled = true;
+      try {
+        const updated = adminSetOrderStatus(db, token, el.dataset.orderStatus, el.value);
+        await confirmMutation(backup);
+        previous = updated.status;
+        render();
+        const m = $('ordersMsg');
+        if (m) {
+          m.textContent = (updated.status === 'enviado'
+            ? 'Pedido marcado como enviado. O cliente vê o aviso no perfil dele. '
+            : `Status atualizado para ${updated.statusLabel}. `) + savedText();
+          m.className = 'msg ok';
+        }
+      } catch (err) {
+        // Erro: select volta ao status anterior, sem render de sucesso.
+        el.value = previous;
+        el.disabled = false;
+        const m = $('ordersMsg');
+        if (m) { m.textContent = saveErrorText(err); m.className = 'msg err'; }
       }
-    } catch {
-      const m = $('ordersMsg');
-      if (m) { m.textContent = 'Não consegui mudar o status.'; m.className = 'msg err'; }
-    }
+    };
   });
 }
 
@@ -2345,8 +2699,11 @@ function renderPixSettings(shop) {
       m.className = 'msg err'; return;
     }
     btn.disabled = true; m.textContent = 'Salvando...'; m.className = 'msg';
-    try { await persistNow(); m.textContent = enabled
-      ? 'Pix direto salvo e ativo na vitrine.' : 'Pix direto salvo e desligado na vitrine.';
+    try { await persistNow();
+      refreshBaseline(['pixEnabled', 'pixKeyType', 'pixKey',
+        'pixReceiverName', 'pixReceiverCity']);
+      m.textContent = enabled
+        ? 'Pix direto salvo e ativo na vitrine.' : 'Pix direto salvo e desligado na vitrine.';
       m.className = 'msg ok'; }
     catch (err) { m.textContent = friendlyError(err); m.className = 'msg err'; }
     finally { btn.disabled = false; }
@@ -2423,6 +2780,9 @@ function renderDeliverySettings(shop) {
     btn.disabled = true; m.textContent = 'Salvando...'; m.className = 'msg';
     try {
       await persistNow();
+      refreshBaseline(['pickupEnabled', 'pickupInfoText', 'deliveryEnabled',
+        'deliveryFee', 'freeShippingAbove', 'deliveryEstimateText',
+        'deliveryAreaText']);
       m.textContent = $('deliveryEnabled').checked
         ? 'Entrega salva e ativa na vitrine.'
         : 'Entrega salva e desligada na vitrine.';
@@ -2491,6 +2851,8 @@ function renderAccountSettings(body) {
         { captchaToken: await pwCaptcha.getToken(),
           mfaCode: $('pwMfaCode').value });
       $('pwCurrent').value = ''; $('pwNext').value = ''; $('pwConfirm').value = '';
+      $('pwMfaCode').value = '';
+      refreshBaseline(['pwCurrent', 'pwNext', 'pwConfirm', 'pwMfaCode']);
       $('changePasswordArea').classList.add('hidden');
       msg('Senha alterada! Da próxima vez, entre com a senha nova.', true);
     } catch (err) {
@@ -2514,7 +2876,17 @@ function render() {
       const barbers = adminList(db, token, 'barbers');
       const all = adminList(db, token, 'appointments')
         .sort((x, y) => `${x.date}${x.time}`.localeCompare(`${y.date}${y.time}`));
-      body.innerHTML = '<section class="card"><div class="toolbar">'
+      body.innerHTML = '<section class="card">'
+        + '<div class="section-head"><h2>Agendamentos</h2><small>'
+        + listCountLabel({
+            shown: all.length, loaded: all.length,
+            totalFromBank: countTotal('appointments', all.length),
+            hasMore: realMode
+              && pageMeta(db, db.shops[0]?.id, 'appointments').hasMore,
+            noun: 'agendamento(s)',
+          })
+        + '</small></div><div class="msg" id="apptMsg" role="status"></div>'
+        + '<div class="toolbar">'
         + '<div class="field"><label>Profissional</label><select id="agendaBarber">'
         + '<option value="">Todos os profissionais</option>'
         + barbers.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('')
@@ -2568,7 +2940,12 @@ function render() {
         ? new Date(iso).toLocaleDateString('pt-BR') : '';
       body.innerHTML = `<section class="card" style="margin-bottom:20px">
         <div class="section-head"><h2>Clientes com conta</h2>
-          <small>${account.length} de ${accountAll.length} cliente(s)</small></div>
+          <small>${listCountLabel({
+            shown: account.length, loaded: accountAll.length,
+            hasMore: realMode
+              && pageMeta(db, db.shops[0]?.id, 'accountCustomers').hasMore,
+            noun: 'cliente(s) com conta',
+          })}</small></div>
         <p class="sub">Quem criou conta ou entrou na sua vitrine, e quem já agendou ou pediu.</p>
         ${db.accountCustomersError
           ? `<div class="empty"><strong>Clientes com conta</strong>${escapeHtml(db.accountCustomersError)}</div>`
@@ -2666,27 +3043,48 @@ function render() {
       renderCrud($('plansArea'), 'clubPlans', 'Planos do clube',
         [['name', 'Nome do plano'], ['description', 'Descrição'], ['priceInput', 'Preço (ex.: 50,00; vazio = Consultar valor)']],
         i => `${i.description || ''} · ${i.priceLabel || ''}`);
-      body.querySelectorAll('[data-delsub]').forEach(el => el.onclick = () => {
+      body.querySelectorAll('[data-delsub]').forEach(el => el.onclick = () => runOnce(el, async () => {
         const s = subs.find(x => x.id === el.dataset.delsub);
         const label = s
           ? `a assinatura de ${nameOf('clients', s.clientId)}`
             + ` no plano ${nameOf('clubPlans', s.planId)}`
           : 'esta assinatura';
         if (!confirmNamed(`Remover ${label}?`)) return;
-        adminDelete(db, token, 'subscriptions', el.dataset.delsub); persist(); render();
-      });
-      $('addSub').onclick = () => {
+        const backup = mutationBackup(['subscriptions']);
+        try {
+          adminDelete(db, token, 'subscriptions', el.dataset.delsub);
+          await confirmMutation(backup);
+        } catch (err) {
+          const m = $('clubMsg');
+          m.textContent = saveErrorText(err);
+          m.className = 'msg err';
+          return;
+        }
+        render();
+      }));
+      $('addSub').onclick = () => runOnce($('addSub'), async () => {
+        const backup = mutationBackup(['subscriptions']);
         try {
           adminUpsert(db, token, 'subscriptions', {
             clientId: $('subClient').value, planId: $('subPlan').value, status: 'ativa',
           });
-          persist(); render();
         } catch {
+          revertUnconfirmed(backup);
           const m = $('clubMsg');
           m.textContent = 'Cadastre um cliente e um plano antes de adicionar assinante.';
           m.className = 'msg err';
+          return;
         }
-      };
+        try {
+          await confirmMutation(backup);
+        } catch (err) {
+          const m = $('clubMsg');
+          m.textContent = saveErrorText(err);
+          m.className = 'msg err';
+          return;
+        }
+        render();
+      });
     }
 
     if (currentTab === 'link') {
@@ -2714,22 +3112,36 @@ function render() {
           m.className = 'msg err';
         }
       };
-      $('saveSlug').onclick = () => {
+      $('saveSlug').onclick = () => runOnce($('saveSlug'), async () => {
         const m = $('shopMsg');
+        const backup = mutationBackup(['shops']);
         try {
           adminUpdateShop(db, token, { slug: $('shopSlug').value });
-          persist();
-          $('openVitrine').href = adminShop(db, token).clientPath;
-          render();
         } catch (e) {
+          revertUnconfirmed(backup);
           m.textContent = {
             LINK_INVALIDO: 'Link inválido: use só letras minúsculas, números e hífen.',
             LINK_EM_USO: 'Esse link já é de outra empresa. Escolha outro.',
             LINK_RESERVADO: 'Esse link é reservado da Kora. Escolha outro.',
           }[e.message] || 'Não consegui salvar. Confira o endereço.';
           m.className = 'msg err';
+          return;
         }
-      };
+        const btn = $('saveSlug');
+        btn.textContent = 'Salvando...';
+        try {
+          await confirmMutation(backup);
+        } catch (err) {
+          btn.textContent = 'Salvar endereço';
+          m.textContent = saveErrorText(err);
+          m.className = 'msg err';
+          return;
+        }
+        $('openVitrine').href = adminShop(db, token).clientPath;
+        render();
+        const m2 = $('shopMsg');
+        if (m2) { m2.textContent = `Endereço salvo. ${savedText()}`; m2.className = 'msg ok'; }
+      });
     }
 
     if (currentTab === 'hours') {
@@ -2754,7 +3166,7 @@ function render() {
         + '<div class="times"><span>Fechado</span></div></div>'
         + '</div><button id="saveHours">Salvar horários</button>'
         + '<div class="msg" id="hoursMsg"></div></section>';
-      $('saveHours').onclick = () => {
+      $('saveHours').onclick = () => runOnce($('saveHours'), async () => {
         // Confere a semana inteira antes de gravar: um dia inválido
         // não grava os outros pela metade.
         const rows = hours.map(h => ({
@@ -2770,12 +3182,27 @@ function render() {
           m.className = 'msg err';
           return;
         }
+        const backup = mutationBackup(['hours']);
         for (const r of rows) adminSetHours(db, token, r.weekday, r.open, r.close);
         // Domingo sempre fechado no padrao seg-sab.
         try { adminSetHours(db, token, 0, '', ''); } catch {}
-        persist(); render();
-      };
+        const btn = $('saveHours');
+        btn.textContent = 'Salvando...';
+        try {
+          await confirmMutation(backup);
+        } catch (err) {
+          btn.textContent = 'Salvar horários';
+          const m = $('hoursMsg');
+          m.textContent = saveErrorText(err);
+          m.className = 'msg err';
+          return;
+        }
+        render();
+        const m = $('hoursMsg');
+        if (m) { m.textContent = `Horários salvos. ${savedText()}`; m.className = 'msg ok'; }
+      });
     }
+    captureBaseline();
   } catch (e) {
     // Sessao invalida/expirada: volta para o login sem mostrar dado nenhum.
     sessionStorage.removeItem('bss-token');

@@ -12,7 +12,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217g">
+<link rel="stylesheet" href="css/style.css?v=20261217h">
+<script src="js/image-fallback.js?v=20261217h"></script>
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
   .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
@@ -273,23 +274,24 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261217g';
-import { loadDb, saveDb } from './js/store.js?v=20261217g';
+} from './js/core.js?v=20261217h';
+import { loadDb, saveDb } from './js/store.js?v=20261217h';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError, realVerifyMfa,
   loadMoreRealAudit, loadMoreRealShops, pageMeta, mergeLoadedIntoSnapshot, hasPendingSync,
   serializePendingSync, parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261217g';
-import { mountCaptcha } from './js/captcha.js?v=20261217g';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261217g';
+} from './js/real.js?v=20261217h';
+import { mountCaptcha } from './js/captcha.js?v=20261217h';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261217h';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261217g';
-import { applyCleanUrl } from './js/routes.js?v=20261217g';
-import { mountGlassNav } from './js/glass-nav.js?v=20261217g';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217g';
+} from './js/supabase.js?v=20261217h';
+import { applyCleanUrl } from './js/routes.js?v=20261217h';
+import { mountGlassNav } from './js/glass-nav.js?v=20261217h';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217h';
+import { loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261217h';
 // Link de recuperacao que cair no Master vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth.
 if (parseRecoveryReturn(location.search, location.hash)) {
@@ -442,6 +444,113 @@ addEventListener('online', () => {
     persist().then(() => render()).catch(() => {});
   }
 });
+
+// Item 4 (17/12/2026): assinatura/bloqueio/senha/criacao ja aguardavam
+// persist() antes do sucesso; agora o erro tambem desfaz nesta tela o
+// que o banco nao confirmou (falha parcial nao desfaz o confirmado),
+// sem redesenhar por cima dos campos digitados.
+const cloneJson = value => JSON.parse(JSON.stringify(value ?? null));
+const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function mutationBackup(keys) {
+  return Object.fromEntries(keys.map(key => [key, cloneJson(db[key] || [])]));
+}
+function revertUnconfirmed(backup) {
+  for (const [key, before] of Object.entries(backup)) {
+    if (!realMode || key === 'users') { db[key] = cloneJson(before); continue; }
+    const confirmed = new Map((realSnap?.[key] || [])
+      .map(item => [item.id, item]));
+    const current = new Map((db[key] || []).map(item => [item.id, item]));
+    const result = [];
+    for (const item of before) {
+      const now = current.get(item.id);
+      const conf = confirmed.get(item.id);
+      if (now && conf && sameJson(now, conf)) result.push(now);
+      else if (!now && !conf) continue;
+      else result.push(cloneJson(item));
+    }
+    for (const item of db[key] || []) {
+      if (before.some(old => old.id === item.id)) continue;
+      const conf = confirmed.get(item.id);
+      if (conf && sameJson(item, conf)) result.push(item);
+    }
+    db[key] = result;
+  }
+  if (realMode && realSnap && !hasPendingSync(db, realSnap)) {
+    clearTimeout(syncRetryTimer);
+    syncAttempt = 0;
+    clearPendingSync();
+    showSyncBanner('');
+  } else if (realMode) {
+    storePendingSync();
+  }
+}
+async function confirmMutation(backup) {
+  try {
+    await persist();
+  } catch (err) {
+    revertUnconfirmed(backup);
+    throw err;
+  }
+}
+const saveErrorText = err => realMode
+  ? `Não salvou no banco: ${friendlyError(err)} A alteração foi desfeita `
+    + 'nesta tela; os campos continuam preenchidos para tentar de novo.'
+  : 'Não consegui salvar neste aparelho. A alteração foi desfeita nesta tela.';
+
+// Item 6 (17/12/2026): nao perder edicao. Linha de base dos campos de
+// assinatura de cada empresa e do formulario de nova empresa; campo
+// diferente da base e edicao nao salva. Trocar de aba, sair, abrir o
+// painel da empresa ou fechar a pagina pede confirmacao. Buscar,
+// filtrar e carregar mais preservam os campos digitados (a senha do
+// dono nao e preservada entre redesenhos, por seguranca).
+let shopBaseline = new Map();
+let createBaseline = null;
+const CREATE_FIELD_IDS = ['newName', 'newSlug', 'newEmail', 'newPassword',
+  'newWhats', 'newSegment', 'newCity', 'newPlan', 'newMonthly', 'newStatus',
+  'newTrialEnds', 'newDue', 'newMode'];
+const fieldValue = el => (el.type === 'checkbox' || el.type === 'radio'
+  ? el.checked : el.value);
+function shopFields() {
+  return [...document.querySelectorAll(
+    '#shops input[id], #shops select[id]')];
+}
+function captureCreateBaseline() {
+  createBaseline = new Map(CREATE_FIELD_IDS
+    .map(id => [id, $(id) ? fieldValue($(id)) : '']));
+}
+function isFormDirty() {
+  const shopDirty = shopFields().some(el => shopBaseline.has(el.id)
+    && shopBaseline.get(el.id) !== fieldValue(el));
+  if (shopDirty) return true;
+  if (!createBaseline) return false;
+  return CREATE_FIELD_IDS.some(id => $(id)
+    && createBaseline.get(id) !== fieldValue($(id)));
+}
+function confirmDiscardDirty() {
+  if (!isFormDirty()) return true;
+  if (!window.confirm(
+    'Você tem alterações não salvas nesta tela. '
+    + 'Sair agora perde o que foi digitado. Sair sem salvar?')) return false;
+  // Confirmou descartar: campos voltam a linha de base, para o aviso
+  // nao repetir e a edicao descartada nao ressuscitar no redesenho.
+  for (const el of shopFields()) {
+    if (shopBaseline.has(el.id)) {
+      el.value = shopBaseline.get(el.id);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+  for (const id of CREATE_FIELD_IDS) {
+    if ($(id) && createBaseline) $(id).value = createBaseline.get(id) ?? '';
+  }
+  return true;
+}
+addEventListener('beforeunload', event => {
+  const pending = realMode && realSnap && hasPendingSync(db, realSnap);
+  if (isFormDirty() || pending) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
 function show(id, text, kind) { const m = $(id); m.textContent = text; m.className = `msg ${kind}`; }
 const ERRORS = {
   NAO_AUTORIZADO: 'Acesso não autorizado.',
@@ -485,7 +594,10 @@ const TABS = {
   security: ['Segurança', 'Verificação em duas etapas da sua conta'],
   audit: ['Auditoria', 'Toda ação master registrada'],
 };
+let currentMasterTab = 'ceo';
 function selectTab(tab) {
+  if (tab !== currentMasterTab && !confirmDiscardDirty()) return;
+  currentMasterTab = tab;
   document.querySelectorAll('#sideNav button').forEach(b =>
     b.classList.toggle('sel', b.dataset.tab === tab));
   if (matchMedia('(max-width: 860px)').matches) {
@@ -523,27 +635,43 @@ function renderCeo() {
   // previsao contam em centavos e ja nascem com o valor final no HTML.
   const stat = (label, value, note, highlight, index, key, kind) =>
     statCardHtml({ label, value, note, highlight, index, key, kind });
+  // Item 5: clientes/pedidos/agendamentos vem da contagem agregada do
+  // banco (total exato). Empresas e faturamento somam as empresas
+  // carregadas; se ha mais paginas, o rotulo diz carregadas em vez de
+  // fingir total.
+  const shopsMeta = realMode ? pageMeta(db, 'master', 'shops') : null;
+  const loadedScope = shopsMeta?.hasMore
+    ? ` · entre as ${o.totalShops} empresas carregadas` : '';
+  const exactNote = key => (Number.isFinite(Number(db.counts?.totals?.[key]))
+    ? 'total no banco' : 'carregados nesta tela');
   $('ceoStats').innerHTML =
     stat('Faturamento mensal', o.mrrCents,
-      `${o.activeShops} empresa(s) ativa(s) pagando`, true, 0, 'ceo:mrr', 'brl')
+      `${o.activeShops} empresa(s) ativa(s) pagando${loadedScope}`, true, 0, 'ceo:mrr', 'brl')
     + stat('Previsão 30 dias', o.forecast30Cents,
-      `ativas + ${formatBRL(o.trialForecastCents)} de testes que vencem no período`, false, 1, 'ceo:previsao', 'brl')
+      `ativas + ${formatBRL(o.trialForecastCents)} de testes que vencem no período${loadedScope}`, false, 1, 'ceo:previsao', 'brl')
     + stat('Empresas', o.totalShops,
-      `${o.activeShops} ativas · ${o.trialShops} em teste · ${o.permanentShops} permanente(s) R$ 0`, false, 2, 'ceo:empresas')
+      `${o.activeShops} ativas · ${o.trialShops} em teste · ${o.permanentShops} permanente(s) R$ 0`
+      + (shopsMeta?.hasMore
+        ? ` · ${loadedTotalNote(o.totalShops, null, true)}` : ''), false, 2, 'ceo:empresas')
     + stat('Em teste', o.trialShops,
-      o.trialExpiring7 ? `${o.trialExpiring7} vencendo em até 7 dias` : 'nenhum vencendo em 7 dias', false, 3, 'ceo:teste')
+      (o.trialExpiring7 ? `${o.trialExpiring7} vencendo em até 7 dias` : 'nenhum vencendo em 7 dias') + loadedScope, false, 3, 'ceo:teste')
     + stat('Atrasadas', o.overdueShops,
-      o.overdueShops ? `${formatBRL(o.overdueCents)}/mês em atraso` : 'nenhuma em atraso', false, 4, 'ceo:atrasadas')
-    + stat('Bloqueadas/canceladas', o.blockedShops, 'sem acesso e vitrine fora do ar', false, 5, 'ceo:bloqueadas')
+      (o.overdueShops ? `${formatBRL(o.overdueCents)}/mês em atraso` : 'nenhuma em atraso') + loadedScope, false, 4, 'ceo:atrasadas')
+    + stat('Bloqueadas/canceladas', o.blockedShops,
+      `sem acesso e vitrine fora do ar${loadedScope}`, false, 5, 'ceo:bloqueadas')
     + stat('Clientes finais', o.finalClients,
-      `${o.clients} cadastrados pelas empresas · ${o.customerAccounts} contas de cliente`, false, 6, 'ceo:clientes')
-    + stat('Pedidos', o.orders, 'em todas as empresas', false, 7, 'ceo:pedidos')
-    + stat('Agendamentos', o.appointments, 'em todas as empresas', false, 8, 'ceo:agendamentos');
+      `${o.clients} cadastrados pelas empresas · ${o.customerAccounts} contas de cliente · ${exactNote('clients')}`, false, 6, 'ceo:clientes')
+    + stat('Pedidos', o.orders,
+      `em todas as empresas · ${exactNote('orders')}`, false, 7, 'ceo:pedidos')
+    + stat('Agendamentos', o.appointments,
+      `em todas as empresas · ${exactNote('appointments')}`, false, 8, 'ceo:agendamentos');
 
   $('growthChart').innerHTML = barChart(
     o.growth.map(g => ({ label: g.label, value: g.shops })), v => String(v))
     + (o.shopsWithoutCreatedAt
-      ? `<p class="sub" style="margin-top:10px">${o.shopsWithoutCreatedAt} empresa(s) sem data de criação registrada, fora do gráfico.</p>` : '');
+      ? `<p class="sub" style="margin-top:10px">${o.shopsWithoutCreatedAt} empresa(s) sem data de criação registrada, fora do gráfico.</p>` : '')
+    + (shopsMeta?.hasMore
+      ? `<p class="sub" style="margin-top:10px">Gráfico das ${o.totalShops} empresas carregadas; há mais no banco.</p>` : '');
 
   const order = ['ativa', 'teste', 'atrasada', 'bloqueada', 'cancelada', 'teste_vencido', 'permanente'];
   $('revenueChart').innerHTML = barChart(
@@ -553,6 +681,9 @@ function renderCeo() {
       muted: st !== 'ativa',
     })), formatBRL)
     || '<p class="sub">Nenhuma empresa cadastrada ainda.</p>';
+  if (shopsMeta?.hasMore) {
+    $('revenueChart').innerHTML += `<p class="sub" style="margin-top:10px">Soma das ${o.totalShops} empresas carregadas; há mais no banco.</p>`;
+  }
 
   const alertList = (title, items, line) => items.length ? `
     <h3 class="ceo-alert-title">${title}</h3>
@@ -565,21 +696,29 @@ function renderCeo() {
       a => `mensalidade ${formatBRL(a.monthlyCents)}${a.dueAt ? ` · vencimento ${fmtDate(a.dueAt)}` : ''}`)
     + alertList('Bloqueadas / canceladas / teste vencido', o.alerts.blocked,
       a => `link ${escapeHtml(a.slug)} · mensalidade ${formatBRL(a.monthlyCents)}`);
-  $('ceoAlerts').innerHTML = alerts
-    || '<p class="sub">Nenhum alerta agora: sem teste vencendo, atraso ou bloqueio.</p>';
+  $('ceoAlerts').innerHTML = (alerts
+    || '<p class="sub">Nenhum alerta agora: sem teste vencendo, atraso ou bloqueio.</p>')
+    + (shopsMeta?.hasMore
+      ? `<p class="sub" style="margin-top:10px">Alertas das ${o.totalShops} empresas carregadas; há mais no banco.</p>` : '');
 
   const t = masterTotals(db, token);
   $('ceoOps').innerHTML = [
-    ['Profissionais', t.professionals],
-    ['Produtos cadastrados', t.products],
+    [`Profissionais (${exactNote('professionals')})`, t.professionals],
+    [`Produtos cadastrados (${exactNote('products')})`, t.products],
     // Clube so na demonstracao: no real nao entra como metrica.
     ...(realMode ? [] : [['Assinaturas do clube', t.subscriptions]]),
-    ['Empresas com acesso', t.activeShops],
+    [`Empresas com acesso${shopsMeta?.hasMore ? ' (carregadas)' : ''}`,
+      t.activeShops],
   ].map(([label, value]) => `<div class="row"><span>${label}</span><strong>${value}</strong></div>`).join('');
   animateDashboard($('tab-ceo'));
 }
 
 function renderShops() {
+  // Preserva edicao de assinatura nao salva ao redesenhar (busca,
+  // filtro, carregar mais, retorno online). Senha do dono nao preserva.
+  const preserved = new Map(shopFields()
+    .filter(el => el.id.startsWith('sub-'))
+    .map(el => [el.id, fieldValue(el)]));
   const query = $('shopSearch').value.trim().toLowerCase();
   const statusFilter = $('shopStatusFilter').value;
   const all = masterListShops(db, token);
@@ -589,7 +728,11 @@ function renderShops() {
     return [s.name, s.segment, s.city, s.slug, s.ownerEmail]
       .join(' ').toLowerCase().includes(query);
   });
-  $('shopsCount').textContent = `${shops.length} de ${all.length} empresa(s)`;
+  const shopsMeta = realMode ? pageMeta(db, 'master', 'shops') : null;
+  $('shopsCount').textContent = listCountLabel({
+    shown: shops.length, loaded: all.length,
+    hasMore: shopsMeta?.hasMore, noun: 'empresa(s)',
+  });
   $('shops').innerHTML = shops.length ? shops.map(s => {
     const sub = s.subscription;
     const cls = !sub.canLogin ? 'blocked' : (sub.effective === 'atrasada' ? 'overdue' : '');
@@ -640,9 +783,8 @@ function renderShops() {
   }).join('')
     : '<p class="sub">Nenhuma empresa encontrada com essa busca/filtro.</p>';
 
-  const shopsMeta = realMode ? pageMeta(db, 'master', 'shops') : null;
   $('shopsMore').innerHTML = shopsMeta?.hasMore
-    ? `<div class="row"><span><small>${shopsMeta.loaded} empresa(s) carregada(s). Há mais no banco.</small></span>`
+    ? `<div class="row"><span><small>${loadedTotalNote(shopsMeta.loaded, null, true)}.</small></span>`
       + '<button type="button" class="ghost" id="shopsLoadMore">Carregar mais empresas</button></div>'
     : '';
   const shopsMoreBtn = $('shopsLoadMore');
@@ -687,8 +829,20 @@ function renderShops() {
     $(`sub-status-${s.id}`).addEventListener('change', lockPermanent);
     lockPermanent();
   });
+  // Linha de base = valores que vieram do banco neste desenho; campo
+  // preservado diferente da base volta para a tela e acende o salvar.
+  shopBaseline = new Map(shopFields().map(el => [el.id, fieldValue(el)]));
+  for (const [id, value] of preserved) {
+    const el = $(id);
+    if (el && shopBaseline.get(id) !== value) {
+      el.value = value;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }
 
   document.querySelectorAll('[data-openpanel]').forEach(el => el.onclick = () => {
+    if (!confirmDiscardDirty()) return;
     try { sessionStorage.setItem(MASTER_OPEN_SHOP_KEY, el.dataset.openpanel); } catch {}
     location.href = 'empresa';
   });
@@ -719,6 +873,7 @@ function renderShops() {
     const bigBtn = $(`save-shop-${id}`);
     bigBtn.disabled = true; el.disabled = true;
     bigBtn.textContent = 'Salvando...';
+    const backup = mutationBackup(['shops', 'auditLog']);
     try {
       masterSetSubscription(db, token, id, {
         status,
@@ -727,15 +882,17 @@ function renderShops() {
         dueAt: $(`sub-due-${id}`).value || null,
         monthlyCents,
       });
-      await persist();
+      await confirmMutation(backup);
       render();
-      show('shopsMsg', 'Alterações salvas no banco.', 'ok');
+      show('shopsMsg', realMode
+        ? 'Alterações salvas no banco.'
+        : 'Alterações salvas neste aparelho (demonstração).', 'ok');
     } catch (e) {
+      if (!ERRORS[e.message]) revertUnconfirmed(backup);
       bigBtn.disabled = false;
       bigBtn.textContent = 'Salvar alterações (não salvo)';
       bigBtn.classList.add('is-dirty');
-      show('shopsMsg', ERRORS[e.message]
-        || `Não salvou no banco: ${friendlyError(e)} Confira e toque em Salvar alterações de novo.`, 'err');
+      show('shopsMsg', ERRORS[e.message] || saveErrorText(e), 'err');
     }
   }));
   document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => runOnce(el, async () => {
@@ -749,14 +906,18 @@ function renderShops() {
         : `Bloquear a empresa “${name}”? O dono perde o acesso ao `
           + 'painel e a vitrine sai do ar até você reativar.')) return;
     el.disabled = true;
+    const backup = mutationBackup(['shops', 'auditLog']);
     try {
       masterSetShopActive(db, token, el.dataset.toggle, el.dataset.active === '1');
-      await persist();
+      await confirmMutation(backup);
       render();
-      show('shopsMsg', 'Empresa atualizada e salva no banco.', 'ok');
+      show('shopsMsg', realMode
+        ? 'Empresa atualizada e salva no banco.'
+        : 'Empresa atualizada neste aparelho (demonstração).', 'ok');
     } catch (e) {
+      revertUnconfirmed(backup);
       el.disabled = false;
-      show('shopsMsg', `Não salvou no banco: ${friendlyError(e)}`, 'err');
+      show('shopsMsg', saveErrorText(e), 'err');
     }
   }));
   document.querySelectorAll('[data-reset]').forEach(el => el.onclick = () => runOnce(el, async () => {
@@ -764,13 +925,15 @@ function renderShops() {
       show('shopsMsg', 'Senha de dono real não muda por esta tela: o dono usa “Esqueci a senha” na entrada. Nada foi alterado.', 'err');
       return;
     }
+    const backup = mutationBackup(['users', 'auditLog']);
     try {
       await masterResetOwnerPassword(db, token, el.dataset.reset, $(`reset-${el.dataset.reset}`).value);
-      await persist();
+      await confirmMutation(backup);
       render();
       show('shopsMsg', 'Senha do dono redefinida. Ele entra com a senha nova.', 'ok');
     } catch (e) {
-      show('shopsMsg', ERRORS[e.message] || 'Não consegui redefinir.', 'err');
+      if (!ERRORS[e.message]) revertUnconfirmed(backup);
+      show('shopsMsg', ERRORS[e.message] || saveErrorText(e), 'err');
     }
   }));
 }
@@ -782,7 +945,7 @@ function renderAudit() {
     : '<p class="sub">Nenhuma ação master registrada ainda.</p>';
   const meta = realMode ? pageMeta(db, 'master', 'auditLog') : null;
   $('auditMore').innerHTML = meta?.hasMore
-    ? `<div class="row"><span><small>${meta.loaded} registro(s) carregado(s). Há mais no banco.</small></span>`
+    ? `<div class="row"><span><small>${loadedTotalNote(meta.loaded, null, true)}.</small></span>`
       + '<button type="button" class="ghost" id="auditLoadMore">Carregar mais</button></div>'
       + '<div class="msg" id="auditMsg" role="status"></div>'
     : (meta?.loaded ? `<p class="sub">${meta.loaded} registro(s) carregado(s).</p>` : '');
@@ -846,6 +1009,7 @@ function enterPanel() {
   $('modePillTop').textContent = label;
   $('loginView').classList.add('hidden');
   $('panel').classList.remove('hidden');
+  if (!createBaseline) captureCreateBaseline();
   render();
 }
 
@@ -934,6 +1098,7 @@ $('recoveryForm').onsubmit = async e => {
 };
 
 $('logoutBtn').onclick = () => runOnce($('logoutBtn'), async () => {
+  if (!confirmDiscardDirty()) return;
   if (realMode) {
     await signOut(COMPANY_SESSION_KEY);
   } else {
@@ -962,6 +1127,7 @@ $('createBtn').onclick = () => runOnce($('createBtn'), async () => {
   if (monthlyCents === null) {
     return show('createMsg', ERRORS.MENSALIDADE_INVALIDA, 'err');
   }
+  const backup = mutationBackup(['shops', 'users', 'auditLog']);
   try {
     const shop = await masterCreateShop(db, token, {
       name: $('newName').value, slug: $('newSlug').value,
@@ -973,10 +1139,17 @@ $('createBtn').onclick = () => runOnce($('createBtn'), async () => {
       dueAt: $('newDue').value || null, mode: $('newMode').value,
       monthlyCents,
     });
-    await persist(); render();
+    await confirmMutation(backup);
+    // Sucesso confirmado: limpa o formulario para nao ficar sujo nem
+    // recriar a mesma empresa num segundo toque.
+    for (const id of CREATE_FIELD_IDS) {
+      if ($(id)) $(id).value = createBaseline?.get(id) ?? '';
+    }
+    render();
     show('createMsg', `Empresa criada. Link do cliente: koraagenda.com.br/${shop.clientPath}`, 'ok');
   } catch (e) {
-    show('createMsg', ERRORS[e.message] || 'Não consegui criar a empresa.', 'err');
+    if (!ERRORS[e.message]) revertUnconfirmed(backup);
+    show('createMsg', ERRORS[e.message] || saveErrorText(e), 'err');
   }
 });
 

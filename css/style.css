@@ -441,7 +441,12 @@ html.has-vitrine-background .vitrine-page {
 }
 html.has-vitrine-background .vitrine-page::before,
 html.has-vitrine-background .vitrine-page::after {
-  content: ''; position: fixed; inset: 0; pointer-events: none;
+  /* Fundo parado de verdade: camada fixa sem animacao, sem transform e
+     com altura do viewport grande, para a barra do celular nao fazer a
+     imagem pular/mexer durante a rolagem. */
+  content: ''; position: fixed; top: 0; left: 0; right: 0;
+  height: 100vh; height: 100lvh; pointer-events: none;
+  animation: none; transform: none; will-change: auto;
 }
 html.has-vitrine-background .vitrine-page::before {
   z-index: -2; background-image: var(--vitrine-bg-image);
@@ -2734,3 +2739,56 @@ img[src=""] { visibility: hidden; }
 .tx-steps,.tx-works{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.tx-steps article,.tx-works article,.tx-plan,.tx-kora,.tx-contact{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px}.tx-steps b{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:#d1fae5;color:#047857}.tx-works small{color:#047857;font-weight:800;text-transform:uppercase}.tx-works a{font-weight:800;color:#047857}
 .tx-plan{display:grid;grid-template-columns:1fr 1fr;gap:24px;border:2px solid #047857}.tx-kora{border-color:#8b5cf6}.tx-faq{display:grid;gap:10px}.tx-faq details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 20px}.tx-faq summary{font-weight:800;cursor:pointer}.tx-contact{background:#052e22;color:#fff}.tx-contact .ghostlink{color:#fff;border-color:#fff}
 @media(max-width:820px){.tx-hero,.tx-steps,.tx-works,.tx-plan{grid-template-columns:1fr}.tx-hero{padding:22px}}
+
+/* Clubes no topo + Reels da RA (17/12/2026): banners pequenos, sem
+   esconder o clube no fim da pagina; faixa de Reels/fotos no lugar da
+   grade vazia de servicos da Barbearia RA. */
+.club-top-section { padding-top: 22px; padding-bottom: 0; }
+.club-top-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.club-top-card {
+  position: relative; min-height: 92px; border-radius: 16px; overflow: hidden;
+  display: flex; align-items: center; gap: 12px; padding: 16px 18px;
+  color: #fff; text-decoration: none; border: 1px solid var(--border);
+  background: linear-gradient(120deg, var(--surface-2), var(--surface));
+}
+.club-top-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.club-top-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,8,18,.88), rgba(5,8,18,.45) 62%, rgba(5,8,18,.18)); }
+.club-top-copy { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.club-top-copy small { text-transform: uppercase; letter-spacing: .12em; font-size: .68rem; opacity: .85; }
+.club-top-copy strong { font-size: 1.12rem; line-height: 1.15; }
+.club-top-copy span { font-size: .86rem; opacity: .92; }
+.club-top-arrow { position: relative; margin-left: auto; font-size: 1.35rem; font-weight: 800; }
+.club-top-card:focus-visible, .reel-card:focus-visible { outline: 3px solid var(--purple-2); outline-offset: 3px; }
+.reels-strip {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(168px, 210px);
+  gap: 14px; margin-top: 22px; overflow-x: auto; padding: 2px 2px 14px;
+  scroll-snap-type: x mandatory; scrollbar-width: thin;
+}
+.reel-card {
+  position: relative; aspect-ratio: 9 / 14; border-radius: 18px; overflow: hidden;
+  color: #fff; text-decoration: none; border: 1px solid var(--border);
+  background: var(--surface); scroll-snap-align: start;
+}
+.reel-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.reel-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5,8,18,.18), transparent 42%, rgba(5,8,18,.9)); }
+.reel-tag {
+  position: absolute; top: 12px; left: 12px; padding: 5px 9px; border-radius: 999px;
+  background: rgba(5,8,18,.72); font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+}
+.reel-play {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -58%);
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255,255,255,.92); color: #111827; box-shadow: 0 10px 28px rgba(0,0,0,.35);
+}
+.reel-play svg { width: 22px; height: 22px; margin-left: 2px; }
+.reel-copy { position: absolute; left: 14px; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 3px; }
+.reel-copy strong { line-height: 1.2; }
+.reel-copy small { opacity: .88; line-height: 1.35; }
+@media (max-width: 560px) {
+  .club-top-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .club-top-card { min-height: 86px; padding: 13px 14px; }
+  .club-top-copy strong { font-size: .98rem; }
+  .club-top-copy span { font-size: .78rem; }
+  .club-top-arrow { display: none; }
+  .reels-strip { grid-auto-columns: 158px; }
+}

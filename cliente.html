@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217l">
-<script src="js/image-fallback.js?v=20261217l"></script>
+<link rel="stylesheet" href="css/style.css?v=20261217o">
+<script src="js/image-fallback.js?v=20261217o"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -98,9 +98,9 @@ import {
   relatedProducts, buildBookingExtras, closedPriceCents, formatCpf,
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
-  fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261217l';
-import { loadDb, saveDb } from './js/store.js?v=20261217l';
+  fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
+} from './js/core.js?v=20261217o';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217o';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -110,13 +110,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261217l';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217l';
-import { mountCaptcha } from './js/captcha.js?v=20261217l';
+} from './js/real.js?v=20261217o';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217o';
+import { mountCaptcha } from './js/captcha.js?v=20261217o';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261217l';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217l';
+} from './js/payment.js?v=20261217o';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217o';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -170,14 +170,22 @@ if (slug) applyCleanUrl(slug);
 let realMode = false;
 let db = null;
 let realLoadFailed = false;
-try {
-  const real = await loadRealPublicShop(slug);
-  if (real?.db) { db = real.db; realMode = true; }
-} catch { realLoadFailed = true; }
-const DEMO_SLUGS = new Set(['demo-a', 'demo-b', 'barbearia-ra']);
-if (!db && !realLoadFailed && DEMO_SLUGS.has(slug)) db = await loadDb();
+const DEMO_SLUGS = new Set(['demo-a', 'demo-b', 'barbearia-ra', ...NICHE_MODEL_SLUGS]);
+const isNicheModel = NICHE_MODEL_SLUGS.includes(slug);
+// Modelo por nicho e demonstracao publica isolada: nunca consulta o
+// banco real (onde ele nao existe) nem depende do demo salvo no
+// aparelho. Nasce fresco em memoria, etiquetado e descartavel.
+if (isNicheModel) {
+  db = await loadFreshDemoDb();
+} else {
+  try {
+    const real = await loadRealPublicShop(slug);
+    if (real?.db) { db = real.db; realMode = true; }
+  } catch { realLoadFailed = true; }
+  if (!db && !realLoadFailed && DEMO_SLUGS.has(slug)) db = await loadDb();
+}
 if (!db) db = { shops: [] };
-const saveLocal = () => { if (!realMode) saveDb(db); };
+const saveLocal = () => { if (!realMode && !isNicheModel) saveDb(db); };
 const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
@@ -687,6 +695,46 @@ const customTextSectionHtml = () => (showBlock('customText')
           .map(x => `<p>${escapeHtml(x)}</p>`).join('')}
       </div>
     </section>` : '');
+
+// TX Studio migrada para dentro da Kora (17/12/2026): conteudo/design do
+// site oficial, sem tirar o antigo do ar. So slug tx-studio; agendamento
+// e painel seguem os da Kora logo abaixo.
+const txLandingHtml = () => pub.slug !== 'tx-studio' ? '' : `
+    <section class="site-section tx-landing" id="tx-studio" aria-label="TX Studio">
+      <div class="tx-hero">
+        <div>
+          <span class="tx-badge">● Sites para pequenos negócios</span>
+          <h2>Seu negócio merece um <em>site de verdade</em></h2>
+          <p>Crio sites para pequenos negócios: vitrine, catálogo, agendamento e pedido direto no WhatsApp. Bonito, rápido no celular e por um preço que cabe no bolso de quem está começando.</p>
+          <div class="tx-ctas"><a class="btnlink" href="#agendar">Agendar reunião</a>
+          <a class="btnlink ghostlink" href="#tx-exemplos">Ver exemplos</a></div>
+          <div class="tx-stats"><span><strong>A partir de R$ 349</strong>Site Completo</span><span><strong>Até 10 dias úteis</strong>após o material</span><span><strong>Até 2x sem juros</strong>domínio incluído</span></div>
+        </div>
+        <img src="assets/brand/tx-promo-poster.jpg" alt="TX Studio" loading="lazy">
+      </div>
+      <div class="tx-steps">
+        <article><b>1</b><h3>Você conta o que precisa</h3><p>A gente conversa e você diz o que o cliente precisa fazer: ver produtos, agendar, pedir pelo WhatsApp ou entrar em contato.</p></article>
+        <article><b>2</b><h3>Eu monto com o seu material</h3><p>Você passa fotos, preços e informações. Não invento preço, foto, horário nem endereço.</p></article>
+        <article><b>3</b><h3>Você aprova e vai ao ar</h3><p>Você olha, pede ajustes e aprova. Link único para a bio do Instagram e para os clientes.</p></article>
+      </div>
+      <h2 id="tx-exemplos">Trabalhos e exemplos</h2>
+      <div class="tx-works">
+        <article><small>Loja de moda feminina</small><h3>BHRISA</h3><p>Vitrine com catálogo, carrinho e pedido pelo WhatsApp. Painel próprio para mudar produto, preço, promoção, foto e estoque.</p><a href="bhrisa">Visitar o site →</a></article>
+        <article><small>Barbearia</small><h3>Marcos Barbearia</h3><p>Agendamento em etapas: serviços, data e horário, com pedido pronto para o barbeiro confirmar.</p><a href="marcos-barbearia">Visitar o site →</a></article>
+        <article><small>Doceria</small><h3>Rainha da Fatia</h3><p>Demonstração de vitrine para doceria: catálogo com foto e preço e pedido para o WhatsApp.</p><span>Versão de demonstração, peça para ver na conversa.</span></article>
+      </div>
+      <div class="tx-plan">
+        <div><small>Um plano só, completo</small><h2>Site Completo</h2><p><strong>A partir de R$ 349</strong>, domínio próprio incluído e valor final fechado antes de começar. Pronto em até 10 dias úteis após o material, com 30 dias de correção de erros sem custo.</p></div>
+        <ul><li>Página feita primeiro para o celular</li><li>Domínio próprio registrado no seu nome</li><li>Catálogo ou galeria com suas fotos</li><li>Agendamento ou carrinho com pedido no WhatsApp</li><li>Painel do dono para mudar preço, produto e serviço</li><li>Até 2x sem juros, sem mensalidade do site</li></ul>
+      </div>
+      <div class="tx-kora"><h2>TX Studio + Kora, uma equipe só</h2><p>A Kora é o sistema afiliado: vitrine própria, agendamento e pedido online, painel do dono, códigos promocionais e perfil do cliente. <strong>R$ 124,90/mês</strong> ou <strong>R$ 1.124,90/ano</strong> por empresa, cerca de 3 meses de desconto no anual. Em validação, lista de espera aberta.</p><a class="btnlink ghostlink" href="vendas">Conhecer a Kora</a></div>
+      <h2>Perguntas frequentes</h2>
+      <div class="tx-faq">
+        ${[['Quanto tempo leva?','Até 10 dias úteis depois que você envia fotos, preços e informações completas.'],['Preciso ter fotos e preços prontos?','Sim, monto com o material do seu negócio. Preço não definido aparece como “Consultar valor”.'],['Funciona no celular?','Sim, feito primeiro para o celular e também funciona no computador.'],['Posso mudar preço depois?','Sim, sozinho pelo painel do dono, ou me chama combinando o valor antes.'],['O site é meu?','Sim, link único atualizado no mesmo endereço.'],['Preciso pagar mensalidade?','Para o site, não. Domínio incluído no primeiro ano; renovação cerca de R$ 40/ano. Kora é assinatura separada e opcional.']].map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
+      </div>
+      <div class="tx-contact"><h2>Bora tirar o seu negócio do só Instagram?</h2><p>Manda tipo do negócio e cidade, Instagram da loja e o que você quer no site.</p><div class="tx-ctas">${whatsDigits?`<a class="btnlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">Chamar no WhatsApp</a>`:''}<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/lctx_santos/">Instagram @lctx_santos</a></div><p>TX Studio · Serra, Espírito Santo</p></div>
+    </section>`;
+
 const companyLogoHtml = () => (!showBlock('logo') ? '' : pub.logoImage
   ? `<img src="${escapeHtml(pub.logoImage)}" alt="Logo de ${escapeHtml(pub.name)}" decoding="async">`
   : `<span class="avatar">${escapeHtml(initials(pub.name))}</span>`);
@@ -2280,6 +2328,7 @@ $('page').innerHTML = `
       </div>
     </section>` : ''}
 
+    ${txLandingHtml()}
     ${customTextSectionHtml()}
     ${carouselSectionHtml('meio')}
     ${bookingBlockedByVisibility ? bookingBlockedHtml() : showBlock('booking') ? `

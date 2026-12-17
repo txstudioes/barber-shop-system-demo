@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217c">
+<link rel="stylesheet" href="css/style.css?v=20261217e">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -91,7 +91,31 @@
     </header>
     <div class="sub-banner hidden" id="subscriptionBanner" role="alert"></div>
     <main class="content" id="tabBody"></main>
-    <p class="page-foot">Kora · Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
+    <footer class="page-foot">
+      <div class="payment-fees-notice">
+        <strong>Taxas de pagamento, leia antes de vender</strong>
+        <p><strong>Pix direto na sua chave:</strong> o dinheiro vai direto
+          para a sua conta, sem taxa da Kora e sem taxa do Asaas. Seu banco
+          pode cobrar conforme o tipo da sua conta, principalmente conta
+          de empresa.</p>
+        <p><strong>Pagamento pelo site via Asaas:</strong> o Asaas desconta
+          a taxa dele antes de repassar, então o valor que cai na sua conta
+          é menor que o valor da venda. Isso não é desconto da Kora nem da
+          TX Studio.</p>
+        <p>Taxas padrão publicadas pelo Asaas em dezembro de 2026: Pix e
+          boleto de <strong>R$ 0,79 a R$ 1,99 por pagamento recebido</strong>,
+          conforme promoção de conta nova e contrato; cartão de débito
+          <strong>R$ 0,35 + 1,89%</strong>; cartão de crédito
+          <strong>R$ 0,49 + 1,99% a 4,29%</strong>, conforme o número de
+          parcelas e a promoção.</p>
+        <p>Exemplo: numa venda de R$ 100,00 no Pix pelo Asaas, você recebe
+          entre <strong>R$ 98,01 e R$ 99,21</strong>.</p>
+        <p>As taxas podem mudar e variam por contrato. Confira sempre a
+          taxa da sua conta no Asaas, em Menu do usuário &gt; Taxas, antes
+          de precificar.</p>
+      </div>
+      <p>Kora · Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
+    </footer>
   </div>
   <!-- Salvar flutuante da edicao da vitrine (pedido do Lucas,
        15/12/2026): pequeno, sempre a mao no celular, acima da barra
@@ -149,24 +173,24 @@ import {
   backgroundOverlayOpacity, normalizeBackgroundIntensity, isSafeImage,
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
-  adminAccountCustomers, adminRevealCustomerCpf,
-} from './js/core.js?v=20261217c';
-import { loadDb, saveDb } from './js/store.js?v=20261217c';
+  adminAccountCustomers, adminRevealCustomerCpf, formatDeliveryAddress,
+} from './js/core.js?v=20261217e';
+import { loadDb, saveDb } from './js/store.js?v=20261217e';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
   realRevealCustomerCpf, loadMoreRealCollection, pageMeta,
   mergeLoadedIntoSnapshot, hasPendingSync, serializePendingSync,
   parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261217c';
-import { mountCaptcha } from './js/captcha.js?v=20261217c';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261217c';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261217c';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261217c';
-import { applyCleanUrl } from './js/routes.js?v=20261217c';
-import { mountGlassNav } from './js/glass-nav.js?v=20261217c';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217c';
-import { normalizePixKey } from './js/pix.js?v=20261217c';
+} from './js/real.js?v=20261217e';
+import { mountCaptcha } from './js/captcha.js?v=20261217e';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261217e';
+import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261217e';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261217e';
+import { applyCleanUrl } from './js/routes.js?v=20261217e';
+import { mountGlassNav } from './js/glass-nav.js?v=20261217e';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217e';
+import { normalizePixKey } from './js/pix.js?v=20261217e';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);
@@ -738,6 +762,12 @@ function isoLocal(d) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function clientTotal(clients) {
+  const account = adminAccountCustomers(db, token);
+  const keys = new Set(account.map(c => c.customerUserId || c.email));
+  clients.forEach(c => keys.add(c.customerUserId || `manual:${c.id}`));
+  return Math.max(db.counts?.totals?.clients || 0, keys.size);
+}
 function renderOverview(body) {
   const shop = adminShop(db, token);
   if (shop.mode === 'catalogo') return renderOverviewCatalog(body, shop);
@@ -755,7 +785,8 @@ function renderOverview(body) {
     .filter(a => `${a.date}T${a.time}` >= `${today}T00:00`)
     .sort((x, y) => `${x.date}${x.time}`.localeCompare(`${y.date}${y.time}`))
     .slice(0, 6);
-  const recentClients = [...clients].slice(-5).reverse();
+  const recentClients = [...adminAccountCustomers(db, token), ...clients]
+    .slice(0, 5);
   const activities = [
     ...appts.map(a => ({
       at: a.createdAt || `${a.date}T${a.time}`,
@@ -777,7 +808,7 @@ function renderOverview(body) {
     <div class="stat-grid">
       ${stat('Agendamentos de hoje', todayCount, 'confirmados para hoje', true, 0, 'empresa:hoje')}
       ${stat('Próximos 7 dias', weekCount, 'agendamentos confirmados', false, 1, 'empresa:semana')}
-      ${stat('Clientes', db.counts?.totals?.clients ?? clients.length, 'cadastrados na sua empresa', false, 2, 'empresa:clientes')}
+      ${stat('Clientes', clientTotal(clients), 'cadastrados na sua empresa', false, 2, 'empresa:clientes')}
       ${stat('Profissionais', barbers.length, 'ativos atendendo', false, 3, 'empresa:profissionais')}
       ${stat('Serviços', services.length, 'ativos na vitrine', false, 4, 'empresa:servicos')}
     </div>
@@ -837,7 +868,7 @@ function renderOverviewCatalog(body, shop) {
       ${stat('Produtos no catálogo', db.counts?.totals?.products ?? products.length, 'na vitrine da loja', true, 0, 'loja:produtos')}
       ${stat('Disponíveis', db.counts?.totals?.productsAvailable ?? available.length, 'prontos para pedir', false, 1, 'loja:disponiveis')}
       ${stat('Esgotados', soldOut.length, 'marcados na vitrine', false, 2, 'loja:esgotados')}
-      ${stat('Clientes', db.counts?.totals?.clients ?? clients.length, 'cadastrados na sua empresa', false, 3, 'loja:clientes')}
+      ${stat('Clientes', clientTotal(clients), 'cadastrados na sua empresa', false, 3, 'loja:clientes')}
     </div>
     <div class="overview-grid">
       <div class="overview-col">
@@ -2083,8 +2114,23 @@ function renderOrders(body) {
         </div>
         <div class="row"><span><small>Subtotal ${formatBRL(o.subtotalCents)}
           ${o.discountCents ? `· desconto de ${formatBRL(o.discountCents)}` : ''}
+          ${o.fulfillmentType === 'entrega'
+            ? `· frete ${o.deliveryFeeCents > 0
+                ? formatBRL(o.deliveryFeeCents) : 'grátis'}`
+            : o.fulfillmentType === 'retirada' ? '· retirada na loja' : ''}
           · ${escapeHtml(o.delivery.label)}</small></span>
           <strong>${formatBRL(o.totalCents)}</strong></div>
+        ${o.fulfillmentType === 'entrega' && o.deliveryAddress ? `
+        <div class="order-delivery">
+          <strong>Entregar para ${escapeHtml(o.deliveryAddress.name || o.customerName || '')}</strong>
+          ${o.deliveryAddress.phone
+            ? `<small>WhatsApp ${escapeHtml(o.deliveryAddress.phone)}</small>` : ''}
+          ${formatDeliveryAddress(o.deliveryAddress).map(line =>
+            `<small class="${line.startsWith('Ponto de referência')
+              ? 'order-reference' : ''}">${escapeHtml(line)}</small>`).join('')}
+          ${o.deliveryEstimateText
+            ? `<small>Prazo informado: ${escapeHtml(o.deliveryEstimateText)}</small>` : ''}
+        </div>` : ''}
         <label for="orderStatus-${o.id}">Status do pedido (muda e salva na hora)</label>
         <select id="orderStatus-${o.id}" data-order-status="${o.id}">
           ${ORDER_STATUSES.map(st => `<option value="${st}"
@@ -2128,6 +2174,7 @@ function renderPixSettings(shop) {
   const types = [['cpf','CPF'],['cnpj','CNPJ'],['email','E-mail'],['telefone','Telefone'],['aleatoria','Chave aleatória']];
   el.innerHTML = `<h3>Pix direto da sua loja</h3>
     <p class="sub">Cadastre sua chave Pix para o cliente pagar direto para você, sem taxa da Kora. Depois de pagar, o cliente envia o comprovante pelo WhatsApp e você confirma manualmente. A chave só aparece na vitrine se você ativar.</p>
+    ${paymentFeesNoticeHtml()}
     <label class="check-row"><input type="checkbox" id="pixEnabled" ${shop.pixEnabled ? 'checked' : ''}> Mostrar Pix direto na vitrine</label>
     <label>Tipo da chave</label><select id="pixKeyType">${types.map(([v,l]) =>
       `<option value="${v}" ${shop.pixKeyType === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -2165,6 +2212,85 @@ function renderPixSettings(shop) {
   };
 }
 
+// Entrega/frete da loja: retirada local e/ou entrega com frete fixo,
+// gratis acima de um valor, prazo e area atendida. Desligado por
+// padrao: sem configurar, a vitrine nao promete frete nenhum e o
+// pedido segue combinando pelo WhatsApp.
+function renderDeliverySettings(shop) {
+  const el = $('deliverySettings'); if (!el) return;
+  const money = cents => cents === null || cents === undefined
+    ? '' : (cents / 100).toFixed(2).replace('.', ',');
+  el.innerHTML = `<h3>Entrega e frete da sua loja</h3>
+    <p class="sub">Configure como o cliente recebe o pedido. Se deixar
+      desligado, nada muda: o pedido segue combinando pelo WhatsApp,
+      sem frete prometido na vitrine.</p>
+    <label class="check-row"><input type="checkbox" id="pickupEnabled"
+      ${shop.pickupEnabled ? 'checked' : ''}> Retirada na loja</label>
+    <label>Onde/como retirar (opcional)</label>
+    <input id="pickupInfoText" value="${escapeHtml(shop.pickupInfoText || '')}"
+      placeholder="Ex.: retirar na loja, seg a sáb das 9h às 18h">
+    <label class="check-row"><input type="checkbox" id="deliveryEnabled"
+      ${shop.deliveryEnabled ? 'checked' : ''}> Entrega no endereço do cliente</label>
+    <label>Frete fixo (R$)</label>
+    <input id="deliveryFee" inputmode="decimal" placeholder="Ex.: 12,00 (0,00 = grátis sempre)"
+      value="${money(shop.deliveryFeeCents)}">
+    <label>Frete grátis em pedidos a partir de (R$, opcional)</label>
+    <input id="freeShippingAbove" inputmode="decimal" placeholder="Ex.: 199,00"
+      value="${money(shop.freeShippingAboveCents)}">
+    <label>Prazo de entrega (texto para o cliente)</label>
+    <input id="deliveryEstimateText" value="${escapeHtml(shop.deliveryEstimateText || '')}"
+      placeholder="Ex.: 2 a 5 dias úteis">
+    <label>Área atendida (texto para o cliente)</label>
+    <input id="deliveryAreaText" value="${escapeHtml(shop.deliveryAreaText || '')}"
+      placeholder="Ex.: entregamos em Natal e região metropolitana">
+    <p class="sub">No checkout, o cliente digita o CEP e a rua, bairro,
+      cidade e UF preenchem sozinhos (editável). Ele informa número,
+      complemento e ponto de referência. O endereço aparece aqui no
+      pedido, só para você e para o próprio cliente.</p>
+    <button id="saveDelivery" type="button">Salvar entrega e frete</button>
+    <div class="msg" id="deliveryMsg" role="status"></div>`;
+  $('saveDelivery').onclick = async () => {
+    const m = $('deliveryMsg'); const btn = $('saveDelivery');
+    const feeRaw = $('deliveryFee').value.trim();
+    const freeRaw = $('freeShippingAbove').value.trim();
+    const fee = feeRaw ? parsePriceInputCents(feeRaw) : null;
+    const freeAbove = freeRaw ? parsePriceInputCents(freeRaw) : null;
+    try {
+      if (feeRaw && fee === null) {
+        throw new Error('Confira o frete fixo: use um valor como 12,00.');
+      }
+      if (freeRaw && (freeAbove === null || freeAbove === 0)) {
+        throw new Error('Confira o valor do frete grátis: use um valor como 199,00.');
+      }
+      adminUpdateShop(db, token, {
+        pickupEnabled: $('pickupEnabled').checked,
+        pickupInfoText: $('pickupInfoText').value.trim(),
+        deliveryEnabled: $('deliveryEnabled').checked,
+        deliveryFeeCents: fee,
+        freeShippingAboveCents: freeAbove,
+        deliveryEstimateText: $('deliveryEstimateText').value.trim(),
+        deliveryAreaText: $('deliveryAreaText').value.trim(),
+      });
+    } catch (err) {
+      m.textContent = err?.message === 'ENTREGA_INCOMPLETA'
+        ? 'Para ativar a entrega, informe o frete fixo (pode ser 0,00 para grátis sempre).'
+        : err?.message === 'ENTREGA_INVALIDA'
+          ? 'Confira os valores e textos da entrega.'
+          : (err?.message || 'Confira os dados da entrega.');
+      m.className = 'msg err'; return;
+    }
+    btn.disabled = true; m.textContent = 'Salvando...'; m.className = 'msg';
+    try {
+      await persistNow();
+      m.textContent = $('deliveryEnabled').checked
+        ? 'Entrega salva e ativa na vitrine.'
+        : 'Entrega salva e desligada na vitrine.';
+      m.className = 'msg ok';
+    } catch (err) { m.textContent = friendlyError(err); m.className = 'msg err'; }
+    finally { btn.disabled = false; }
+  };
+}
+
 function renderAccountSettings(body) {
   const shop = adminShop(db, token);
   const owner = (db.users || []).find(u => u.id === shop.ownerId)
@@ -2193,11 +2319,13 @@ function renderAccountSettings(body) {
     + '<div class="captcha-slot" id="pwCaptcha"></div>'
     + '<button id="savePassword">Salvar nova senha</button></div>'
     + '<div class="msg" id="accountMsg"></div>'
+    + '<hr class="settings-sep"><div id="deliverySettings"></div>'
     + '<hr class="settings-sep"><div id="pixSettings"></div>'
     + '<hr class="settings-sep"><div id="ownerPayment"></div>'
     + '<hr class="settings-sep"><div id="mfaSettings"></div></section>';
   const pwCaptcha = mountCaptcha($('pwCaptcha'), { action: 'change_password' });
   mountOwnerPayment($('ownerPayment'), { shop, realMode });
+  renderDeliverySettings(shop);
   renderPixSettings(shop);
   mountMfaSettings($('mfaSettings'), { realMode });
   const msg = (text, ok) => {

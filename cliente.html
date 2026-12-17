@@ -27,7 +27,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217c">
+<link rel="stylesheet" href="css/style.css?v=20261217e">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -95,9 +95,11 @@ import {
   cancelCustomerAppointment, logout, buildCatalogOrder, formatBRL,
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, closedPriceCents, formatCpf,
+  deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
+  formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261217c';
-import { loadDb, saveDb } from './js/store.js?v=20261217c';
+} from './js/core.js?v=20261217e';
+import { loadDb, saveDb } from './js/store.js?v=20261217e';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -107,13 +109,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261217c';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217c';
-import { mountCaptcha } from './js/captcha.js?v=20261217c';
+} from './js/real.js?v=20261217e';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217e';
+import { mountCaptcha } from './js/captcha.js?v=20261217e';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261217c';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217c';
+} from './js/payment.js?v=20261217e';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217e';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -202,13 +204,23 @@ async function refreshShopPaymentConfig(force = false) {
     const shop = fresh?.db?.shops?.[0];
     if (!shop || !pub) return false;
     const before = JSON.stringify([pub.paymentEnabled, pub.pixEnabled,
-      pub.pixKey, pub.pixReceiverName, pub.pixReceiverCity]);
+      pub.pixKey, pub.pixReceiverName, pub.pixReceiverCity,
+      pub.pickupEnabled, pub.deliveryEnabled, pub.deliveryFeeCents,
+      pub.freeShippingAboveCents, pub.deliveryEstimateText,
+      pub.deliveryAreaText, pub.pickupInfoText]);
     Object.assign(pub, {
       paymentEnabled: shop.paymentEnabled === true,
       pixEnabled: shop.pixEnabled === true,
       pixKeyType: shop.pixKeyType || '', pixKey: shop.pixKey || '',
       pixReceiverName: shop.pixReceiverName || '',
       pixReceiverCity: shop.pixReceiverCity || '',
+      pickupEnabled: shop.pickupEnabled === true,
+      pickupInfoText: shop.pickupInfoText || '',
+      deliveryEnabled: shop.deliveryEnabled === true,
+      deliveryFeeCents: shop.deliveryFeeCents ?? null,
+      freeShippingAboveCents: shop.freeShippingAboveCents ?? null,
+      deliveryEstimateText: shop.deliveryEstimateText || '',
+      deliveryAreaText: shop.deliveryAreaText || '',
     });
     const row = db.shops.find(x => x.id === pub.id);
     if (row) Object.assign(row, {
@@ -216,9 +228,18 @@ async function refreshShopPaymentConfig(force = false) {
       pixKeyType: pub.pixKeyType, pixKey: pub.pixKey,
       pixReceiverName: pub.pixReceiverName,
       pixReceiverCity: pub.pixReceiverCity,
+      pickupEnabled: pub.pickupEnabled, pickupInfoText: pub.pickupInfoText,
+      deliveryEnabled: pub.deliveryEnabled,
+      deliveryFeeCents: pub.deliveryFeeCents,
+      freeShippingAboveCents: pub.freeShippingAboveCents,
+      deliveryEstimateText: pub.deliveryEstimateText,
+      deliveryAreaText: pub.deliveryAreaText,
     });
     return before !== JSON.stringify([pub.paymentEnabled, pub.pixEnabled,
-      pub.pixKey, pub.pixReceiverName, pub.pixReceiverCity]);
+      pub.pixKey, pub.pixReceiverName, pub.pixReceiverCity,
+      pub.pickupEnabled, pub.deliveryEnabled, pub.deliveryFeeCents,
+      pub.freeShippingAboveCents, pub.deliveryEstimateText,
+      pub.deliveryAreaText, pub.pickupInfoText]);
   } catch { return false; }
 }
 function mountPixDirect(el, { amountCents, txid, title, whatsappUrl }) {
@@ -701,9 +722,14 @@ const enrichOrder = o => {
   return {
     ...o, statusLabel: labels[o.status] || o.status,
     delivery: {
-      label: o.status === 'entregue' ? 'Pedido entregue'
-        : o.status === 'enviado' ? 'Pedido enviado · prazo de 10 a 25 dias'
-        : 'Prazo de entrega: 10 a 25 dias',
+      label: o.fulfillmentType === 'retirada' ? 'Retirada na loja'
+        : o.status === 'entregue' ? 'Pedido entregue'
+        : o.status === 'enviado'
+          ? `Pedido enviado${o.deliveryEstimateText
+              ? ` · ${o.deliveryEstimateText}` : ' · prazo de 10 a 25 dias'}`
+        : o.deliveryEstimateText
+          ? `Prazo de entrega: ${o.deliveryEstimateText}`
+          : 'Prazo de entrega: 10 a 25 dias',
       from: from?.toISOString().slice(0, 10), to: to?.toISOString().slice(0, 10),
     },
   };
@@ -996,6 +1022,12 @@ function renderAccountModal(welcome = '') {
             <strong>${formatBRL(o.totalCents)}</strong></div>
           ${o.discountCents ? `<small>Subtotal ${formatBRL(o.subtotalCents)}
             · desconto de ${formatBRL(o.discountCents)}</small>` : ''}
+          ${o.fulfillmentType === 'entrega' ? `<small>Entrega · frete ${
+            o.deliveryFeeCents > 0 ? formatBRL(o.deliveryFeeCents) : 'grátis'}${
+            o.deliveryAddress ? `<br>${formatDeliveryAddress(o.deliveryAddress)
+              .map(escapeHtml).join('<br>')}` : ''}</small>`
+            : o.fulfillmentType === 'retirada'
+              ? '<small>Retirada na loja</small>' : ''}
           <div class="order-status" aria-label="Status do pedido: ${escapeHtml(o.statusLabel)}">
             ${statusSteps.map(st => `<span class="${statusSteps.indexOf(st) <= statusSteps.indexOf(o.status) ? 'done' : ''}">${statusLabels[st]}</span>`).join('')}
           </div>
@@ -1140,6 +1172,26 @@ if (pub.mode === 'catalogo') {
   let finalizedSignature = '';
   let finalizedOrder = null; // { id, totalCents } do pedido registrado
   let realPromoDiscount = null;
+  // Retirada/entrega: so existe escolha se a loja configurou. Entrega
+  // ligada nasce selecionada (loja online); endereco fica no estado
+  // para redesenhar o carrinho sem perder o que a pessoa digitou.
+  const deliveryCfg0 = deliveryConfigOf(pub);
+  let fulfillmentType = deliveryCfg0.deliveryEnabled ? 'entrega'
+    : deliveryCfg0.pickupEnabled ? 'retirada' : '';
+  let deliveryAddress = { name: '', phone: '', cep: '', street: '',
+    number: '', neighborhood: '', city: '', uf: '', complement: '',
+    reference: '' };
+  let cepMsg = '';
+  let cepLookupFor = '';
+  const currentFulfillment = () => {
+    const cfg = deliveryConfigOf(pub);
+    if (!cfg.deliveryEnabled && !cfg.pickupEnabled) return null;
+    const type = fulfillmentType === 'entrega' && cfg.deliveryEnabled
+      ? 'entrega'
+      : fulfillmentType === 'retirada' && cfg.pickupEnabled ? 'retirada'
+      : cfg.deliveryEnabled ? 'entrega' : 'retirada';
+    return { type, address: { ...deliveryAddress } };
+  };
 
   function addToCart(productId, size, qty) {
     const found = cart.find(i => i.productId === productId && (i.size || '') === (size || ''));
@@ -1407,17 +1459,60 @@ if (pub.mode === 'catalogo') {
       return;
     }
     if (!cart.length) { appliedPromo = ''; promoMsg = ''; }
+    // Nome/WhatsApp de quem recebe nascem do perfil, editaveis.
+    if (customer && !deliveryAddress.name) {
+      deliveryAddress.name = customer.name === 'Cliente' ? '' : (customer.name || '');
+    }
+    if (customer && !deliveryAddress.phone
+        && !/^0+$/.test(String(customer.phone || '').replace(/\D/g, ''))) {
+      deliveryAddress.phone = customer.phone || '';
+    }
+    const fulfillment = currentFulfillment();
+    if (fulfillment) fulfillmentType = fulfillment.type;
+    const addressCheck = fulfillment?.type === 'entrega'
+      ? validateDeliveryAddress(deliveryAddress) : null;
     const order = previewCatalogOrder(db, pub.id, cart,
-      realMode ? '' : appliedPromo, new Date(), { customerToken });
+      realMode ? '' : appliedPromo, new Date(),
+      { customerToken,
+        fulfillment: fulfillment?.type === 'retirada'
+          || (fulfillment?.type === 'entrega' && addressCheck.ok)
+          ? fulfillment : null });
     if (realMode && appliedPromo && realPromoDiscount !== null && order.items?.length) {
       const discount = Math.min(order.subtotalCents, realPromoDiscount);
       order.promo = { code: appliedPromo };
       order.discountCents = discount;
       order.discountLabel = formatBRL(discount);
       order.subtotalLabel = formatBRL(order.subtotalCents);
-      order.totalCents = order.subtotalCents - discount;
+      order.productsTotalCents = order.subtotalCents - discount;
+      // Frete recalculado sobre produtos com desconto, igual ao banco.
+      if (fulfillment?.type === 'entrega') {
+        const quote = deliveryQuote(pub, order.productsTotalCents);
+        order.deliveryFeeCents = quote.feeCents || 0;
+        order.freeShipping = quote.freeShipping;
+        order.deliveryFeeLabel = order.deliveryFeeCents > 0
+          ? formatBRL(order.deliveryFeeCents) : 'Grátis';
+      }
+      order.totalCents = order.productsTotalCents
+        + (order.deliveryFeeCents || 0);
       order.totalLabel = formatBRL(order.totalCents);
     }
+    // Endereco ainda incompleto: total ja mostra produtos + frete da
+    // loja, para a pessoa saber o valor final antes de preencher tudo.
+    if (fulfillment?.type === 'entrega' && !addressCheck.ok
+        && order.items?.length && !order.deliveryFeeCents) {
+      const quote = deliveryQuote(pub,
+        order.productsTotalCents ?? order.totalCents);
+      order.deliveryFeeCents = quote.feeCents || 0;
+      order.freeShipping = quote.freeShipping;
+      order.deliveryFeeLabel = order.deliveryFeeCents > 0
+        ? formatBRL(order.deliveryFeeCents) : 'Grátis';
+      order.totalCents += order.deliveryFeeCents;
+      order.totalLabel = formatBRL(order.totalCents);
+    }
+    const deliveryCfg = deliveryConfigOf(pub);
+    const deliveryQuoteNow = deliveryCfg.deliveryEnabled
+      ? deliveryQuote(pub, order.productsTotalCents ?? order.totalCents)
+      : null;
     const items = order.items || [];
     if (!realMode && appliedPromo && order.promoError) {
       promoMsg = order.promoError; promoMsgKind = 'err'; appliedPromo = '';
@@ -1426,7 +1521,8 @@ if (pub.mode === 'catalogo') {
     // total sempre vindo do nucleo. Real: revisar, finalizar e entao
     // pagar pelo site ou enviar no WhatsApp. Demonstracao: revisar e
     // enviar no WhatsApp, sem fingir pagamento.
-    const cartFinalized = JSON.stringify({ cart, appliedPromo }) === finalizedSignature
+    const cartFinalized = JSON.stringify({ cart, appliedPromo,
+        fulfillmentType, deliveryAddress }) === finalizedSignature
       && finalizedSignature !== '';
     if (cartFinalized && pixDirectEnabled() && /combinar o pagamento/.test(promoMsg)) {
       promoMsg = 'Pedido registrado. Pague no Pix da loja abaixo e envie o comprovante pelo WhatsApp.';
@@ -1468,6 +1564,80 @@ if (pub.mode === 'catalogo') {
           </div>`}
         ${promoMsg ? `<div class="msg ${promoMsgKind}" role="status">${escapeHtml(promoMsg)}</div>` : ''}
       </div>
+      ${deliveryCfg.deliveryEnabled || deliveryCfg.pickupEnabled ? `
+      <fieldset class="delivery-box">
+        <legend>Como você quer receber?</legend>
+        <div class="delivery-options">
+          ${deliveryCfg.pickupEnabled ? `<label class="delivery-option">
+            <input type="radio" name="fulfillment" value="retirada"
+              ${fulfillmentType === 'retirada' ? 'checked' : ''}>
+            <span><strong>Retirar na loja</strong>
+            <small>${escapeHtml(deliveryCfg.pickupInfoText
+              || 'Sem frete, você busca na loja.')}</small></span></label>` : ''}
+          ${deliveryCfg.deliveryEnabled ? `<label class="delivery-option">
+            <input type="radio" name="fulfillment" value="entrega"
+              ${fulfillmentType === 'entrega' ? 'checked' : ''}>
+            <span><strong>Entrega no meu endereço</strong>
+            <small>${deliveryQuoteNow.feeCents > 0
+              ? `Frete ${formatBRL(deliveryQuoteNow.feeCents)}`
+              : 'Frete grátis'}${deliveryCfg.deliveryEstimateText
+              ? ` · ${escapeHtml(deliveryCfg.deliveryEstimateText)}` : ''}${
+              deliveryCfg.deliveryAreaText
+              ? `<br>${escapeHtml(deliveryCfg.deliveryAreaText)}` : ''}${
+              deliveryQuoteNow.missingForFreeCents > 0
+              ? `<br>Faltam ${formatBRL(deliveryQuoteNow.missingForFreeCents)} para frete grátis`
+              : ''}</small></span></label>` : ''}
+        </div>
+        ${fulfillmentType === 'entrega' ? `
+        <div class="delivery-form">
+          <p class="sub">Digite o CEP que a gente preenche rua, bairro,
+            cidade e UF. Confira, corrija se precisar e informe o número
+            da casa e o complemento.</p>
+          <label for="delName">Nome de quem vai receber</label>
+          <input id="delName" data-del="name" autocomplete="name"
+            value="${escapeHtml(deliveryAddress.name)}">
+          <label for="delPhone">WhatsApp de quem vai receber</label>
+          <input id="delPhone" data-del="phone" autocomplete="tel"
+            inputmode="tel" placeholder="(00) 00000-0000"
+            value="${escapeHtml(deliveryAddress.phone)}">
+          <label for="delCep">CEP</label>
+          <input id="delCep" data-del="cep" autocomplete="postal-code"
+            inputmode="numeric" placeholder="00000-000" maxlength="9"
+            value="${escapeHtml(deliveryAddress.cep)}">
+          <div class="msg" id="cepMsg" role="status">${escapeHtml(cepMsg)}</div>
+          <label for="delStreet">Rua</label>
+          <input id="delStreet" data-del="street" autocomplete="street-address"
+            value="${escapeHtml(deliveryAddress.street)}">
+          <div class="delivery-grid">
+            <span><label for="delNumber">Número da casa</label>
+            <input id="delNumber" data-del="number"
+              value="${escapeHtml(deliveryAddress.number)}"
+              placeholder="Ex.: 123 ou S/N"></span>
+            <span><label for="delComplement">Complemento (opcional)</label>
+            <input id="delComplement" data-del="complement"
+              value="${escapeHtml(deliveryAddress.complement)}"
+              placeholder="Apto, bloco, fundos..."></span>
+          </div>
+          <label for="delNeighborhood">Bairro</label>
+          <input id="delNeighborhood" data-del="neighborhood"
+            value="${escapeHtml(deliveryAddress.neighborhood)}">
+          <div class="delivery-grid">
+            <span><label for="delCity">Cidade</label>
+            <input id="delCity" data-del="city" autocomplete="address-level2"
+              value="${escapeHtml(deliveryAddress.city)}"></span>
+            <span><label for="delUf">UF</label>
+            <input id="delUf" data-del="uf" maxlength="2"
+              style="text-transform:uppercase"
+              value="${escapeHtml(deliveryAddress.uf)}"></span>
+          </div>
+          <div class="delivery-reference">
+            <label for="delReference">Ponto de referência (opcional, ajuda muito)</label>
+            <input id="delReference" data-del="reference"
+              value="${escapeHtml(deliveryAddress.reference)}"
+              placeholder="Ex.: perto da padaria, portão azul, em frente à praça">
+          </div>
+        </div>` : ''}
+      </fieldset>` : ''}
       <div class="checkout-summary" aria-label="Resumo do pedido">
         <div class="checkout-summary-line"><span>Itens</span>
           <strong>${items.reduce((n, i) => n + i.qty, 0)}</strong></div>
@@ -1477,6 +1647,15 @@ if (pub.mode === 'catalogo') {
         <div class="checkout-summary-line discount">
           <span>Desconto (${escapeHtml(order.promo.code)})</span>
           <strong>−${escapeHtml(order.discountLabel)}</strong></div>` : ''}
+        ${fulfillmentType === 'entrega' && deliveryCfg.deliveryEnabled ? `
+        <div class="checkout-summary-line">
+          <span>Frete${deliveryCfg.deliveryEstimateText
+            ? ` · ${escapeHtml(deliveryCfg.deliveryEstimateText)}` : ''}</span>
+          <strong>${order.deliveryFeeCents > 0
+            ? formatBRL(order.deliveryFeeCents) : 'Grátis'}</strong></div>`
+        : fulfillmentType === 'retirada' && deliveryCfg.pickupEnabled ? `
+        <div class="checkout-summary-line"><span>Retirada na loja</span>
+          <strong>Sem frete</strong></div>` : ''}
         <div class="checkout-summary-line checkout-summary-total">
           <span>Total do pedido</span>
           <strong aria-live="polite" aria-atomic="true">${escapeHtml(order.totalLabel)}</strong>
@@ -1590,6 +1769,66 @@ if (pub.mode === 'catalogo') {
     if (removeBtn) removeBtn.onclick = () => {
       appliedPromo = ''; realPromoDiscount = null; promoMsg = ''; renderCart();
     };
+    // Retirada/entrega: trocar a opcao redesenha com o frete certo;
+    // digitar o endereco so guarda no estado, sem redesenhar e sem
+    // perder o foco. CEP completo busca no ViaCEP e preenche rua,
+    // bairro, cidade e UF editaveis; falha cai para o manual.
+    $('cartArea').querySelectorAll('[name="fulfillment"]').forEach(el => {
+      el.onchange = () => {
+        fulfillmentType = el.value;
+        finalizedSignature = ''; finalizedOrder = null;
+        renderCart();
+      };
+    });
+    $('cartArea').querySelectorAll('[data-del]').forEach(el => {
+      el.oninput = () => {
+        deliveryAddress[el.dataset.del] = el.value;
+        finalizedSignature = ''; finalizedOrder = null;
+        if (el.dataset.del !== 'cep') return;
+        const url = viaCepUrl(el.value);
+        const digits = el.value.replace(/\D/g, '');
+        if (!url || cepLookupFor === digits) return;
+        cepLookupFor = digits;
+        const msg = $('cepMsg');
+        if (msg) msg.textContent = 'Buscando seu endereço pelo CEP...';
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 6000);
+        fetch(url, { signal: controller.signal })
+          .then(r => (r.ok ? r.json() : null))
+          .then(json => {
+            clearTimeout(timer);
+            const found = parseViaCepResponse(json);
+            const box = $('cepMsg');
+            if (!found) {
+              cepMsg = 'Não achei esse CEP. Preencha rua, bairro, cidade e UF aqui embaixo, sem problema.';
+              if (box) box.textContent = cepMsg;
+              return;
+            }
+            // Preenche sem apagar correcao manual de outro campo:
+            // so os campos do ViaCEP, todos editaveis depois.
+            deliveryAddress.street = found.street || deliveryAddress.street;
+            deliveryAddress.neighborhood = found.neighborhood
+              || deliveryAddress.neighborhood;
+            deliveryAddress.city = found.city;
+            deliveryAddress.uf = found.uf;
+            for (const [field, id] of [['street', 'delStreet'],
+                ['neighborhood', 'delNeighborhood'], ['city', 'delCity'],
+                ['uf', 'delUf']]) {
+              const input = $(id);
+              if (input) input.value = deliveryAddress[field];
+            }
+            cepMsg = 'Endereço preenchido pelo CEP. Confira a rua e informe o número da casa e o complemento.';
+            if (box) box.textContent = cepMsg;
+            $('delNumber')?.focus();
+          })
+          .catch(() => {
+            clearTimeout(timer);
+            cepMsg = 'Não consegui buscar o CEP agora. Preencha rua, bairro, cidade e UF aqui embaixo, sem problema.';
+            const box = $('cepMsg');
+            if (box) box.textContent = cepMsg;
+          });
+      };
+    });
     // Finalizar registra o pedido e o uso do codigo no nucleo (uma vez
     // por carrinho igual, mesmo tocando de novo) e abre o WhatsApp com
     // codigo, desconto e total final na mensagem.
@@ -1597,12 +1836,28 @@ if (pub.mode === 'catalogo') {
     if (checkout) checkout.onclick = e => runCheckout(checkout,
       'Finalizando pedido...', async () => {
       e.preventDefault();
-      const signature = JSON.stringify({ cart, appliedPromo });
+      const signature = JSON.stringify({ cart, appliedPromo,
+        fulfillmentType, deliveryAddress });
       if (signature === finalizedSignature) {
         $('orderPaymentArea')?.scrollIntoView({ block: 'center' });
         return;
       }
       await refreshShopPaymentConfig(true);
+      const fulfillmentNow = currentFulfillment();
+      if (fulfillmentNow?.type === 'entrega') {
+        const check = validateDeliveryAddress(deliveryAddress);
+        if (!check.ok) {
+          promoMsg = check.error; promoMsgKind = 'err';
+          renderCart();
+          const fieldIds = { name: 'delName', phone: 'delPhone',
+            cep: 'delCep', street: 'delStreet', number: 'delNumber',
+            neighborhood: 'delNeighborhood', city: 'delCity', uf: 'delUf' };
+          $(fieldIds[check.field])?.focus();
+          return;
+        }
+        deliveryAddress = { ...check.address };
+        fulfillmentNow.address = { ...check.address };
+      }
       if (realMode) {
         if (!customer) {
           promoMsg = 'Entre ou crie sua conta para finalizar o pedido.';
@@ -1617,6 +1872,7 @@ if (pub.mode === 'catalogo') {
             items: cart.map(i => ({ productId: i.productId, size: i.size, qty: i.qty })),
             promoCode: appliedPromo || null,
             customerName: customer.name, customerPhone: customer.phone,
+            fulfillment: fulfillmentNow,
           });
           finalizedSignature = signature;
           finalizedOrder = { id: orderId, totalCents: order.totalCents };
@@ -1650,7 +1906,10 @@ if (pub.mode === 'catalogo') {
         }
         return;
       }
-      const done = finalizeCatalogOrder(db, pub.id, cart, appliedPromo, { customerToken });
+      const done = finalizeCatalogOrder(db, pub.id, cart, appliedPromo,
+        { customerToken, fulfillment: fulfillmentNow,
+          customerName: deliveryAddress.name,
+          customerPhone: deliveryAddress.phone });
       if (!done.ok) {
         appliedPromo = ''; promoMsg = done.error; promoMsgKind = 'err';
         renderCart();

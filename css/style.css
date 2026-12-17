@@ -2626,3 +2626,11 @@ html.theme-switching .checkout-state {
   .checkout-check { animation: none; stroke-dashoffset: 0; }
   .payment-method:hover { transform: none; }
 }
+
+/* Pix direto da empresa (17/12/2026) */
+.pix-direct { display:grid; gap:10px; margin-top:14px; padding:16px; border:1px solid var(--border, rgba(255,255,255,.14)); border-radius:16px; }
+.pix-direct h3 { margin:0; }
+.pix-qr { width:min(240px,70vw); margin:0 auto; background:#fff; border-radius:14px; padding:8px; }
+.pix-qr svg { display:block; width:100%; height:auto; }
+.pix-direct textarea { width:100%; word-break:break-all; }
+.check-row { display:flex; gap:8px; align-items:center; }

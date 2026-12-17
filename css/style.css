@@ -2860,3 +2860,16 @@ img[src=""] { visibility: hidden; }
   .club-top-arrow { display: none; }
   .reels-strip { grid-auto-columns: 158px; }
 }
+
+.photos-marquee { overflow: hidden; margin-top: 22px; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.photos-track { display: flex; width: max-content; animation: ra-photos-scroll 36s linear infinite; }
+.photos-marquee:hover .photos-track, .photos-marquee:focus-within .photos-track, .photos-marquee:active .photos-track { animation-play-state: paused; }
+.photos-group { display: flex; gap: 14px; padding-right: 14px; }
+.photo-card { position: relative; flex: 0 0 min(210px, 62vw); aspect-ratio: 9 / 12; border-radius: 18px; overflow: hidden; color: #fff; text-decoration: none; border: 1px solid var(--border); background: var(--surface); }
+.photo-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.photo-card:focus-visible { outline: 3px solid var(--purple-2); outline-offset: 3px; }
+@keyframes ra-photos-scroll { to { transform: translateX(-50%); } }
+@media screen and (prefers-reduced-motion: reduce) {
+  .photos-marquee { overflow-x: auto; mask-image: none; }
+  .photos-track { animation: none; }
+}

@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216l">
+<link rel="stylesheet" href="css/style.css?v=20261216m">
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
   .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
@@ -254,28 +254,28 @@ window.__koraBootTimer = setTimeout(function () {
     } catch (e) {}
     location.reload();
   };
-}, 7000);
+}, 15000);
 </script>
 <script type="module">
 import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261216l';
-import { loadDb, saveDb } from './js/store.js?v=20261216l';
+} from './js/core.js?v=20261216m';
+import { loadDb, saveDb } from './js/store.js?v=20261216m';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError, realVerifyMfa,
   loadMoreRealAudit, loadMoreRealShops, pageMeta, mergeLoadedIntoSnapshot, hasPendingSync,
   serializePendingSync, parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261216l';
-import { mountCaptcha } from './js/captcha.js?v=20261216l';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261216l';
+} from './js/real.js?v=20261216m';
+import { mountCaptcha } from './js/captcha.js?v=20261216m';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261216m';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261216l';
-import { applyCleanUrl } from './js/routes.js?v=20261216l';
+} from './js/supabase.js?v=20261216m';
+import { applyCleanUrl } from './js/routes.js?v=20261216m';
 // Link de recuperacao que cair no Master vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth.
 if (parseRecoveryReturn(location.search, location.hash)) {
@@ -474,6 +474,10 @@ const TABS = {
 function selectTab(tab) {
   document.querySelectorAll('#sideNav button').forEach(b =>
     b.classList.toggle('sel', b.dataset.tab === tab));
+  if (matchMedia('(max-width: 860px)').matches) {
+    document.querySelector('#sideNav button.sel')
+      ?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
   for (const key of Object.keys(TABS)) {
     $(`tab-${key}`).classList.toggle('hidden', key !== tab);
   }

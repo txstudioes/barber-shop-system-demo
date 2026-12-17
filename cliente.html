@@ -27,7 +27,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216l">
+<link rel="stylesheet" href="css/style.css?v=20261216m">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi.
@@ -82,7 +82,7 @@ window.__koraBootTimer = setTimeout(function () {
     } catch (e) {}
     location.reload();
   };
-}, 7000);
+}, 15000);
 </script>
 <script type="module">
 import {
@@ -93,8 +93,8 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, closedPriceCents, formatCpf,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261216l';
-import { loadDb, saveDb } from './js/store.js?v=20261216l';
+} from './js/core.js?v=20261216m';
+import { loadDb, saveDb } from './js/store.js?v=20261216m';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -104,10 +104,10 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261216l';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261216l';
-import { mountCaptcha } from './js/captcha.js?v=20261216l';
-import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216l';
+} from './js/real.js?v=20261216m';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261216m';
+import { mountCaptcha } from './js/captcha.js?v=20261216m';
+import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216m';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -169,7 +169,6 @@ try {
     + `<p class="sub">${unavailable
       ? 'Esta empresa está com os agendamentos online pausados no momento. Tente de novo mais tarde ou fale direto com a empresa.'
       : 'Confira o link que a empresa te passou.'}</p></section></div>`;
-  if (realMode && customer && customerProfileIncomplete(customer)) openAccount();
 window.__koraBooted = true; clearTimeout(window.__koraBootTimer);
   throw new Error('loja invalida');
 }

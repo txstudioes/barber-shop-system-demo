@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216l">
+<link rel="stylesheet" href="css/style.css?v=20261216m">
 </head>
 <body>
 <div id="loginView" class="login-page">
@@ -136,7 +136,7 @@ window.__koraBootTimer = setTimeout(function () {
     } catch (e) {}
     location.reload();
   };
-}, 7000);
+}, 15000);
 </script>
 <script type="module">
 import {
@@ -150,20 +150,20 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf,
-} from './js/core.js?v=20261216l';
-import { loadDb, saveDb } from './js/store.js?v=20261216l';
+} from './js/core.js?v=20261216m';
+import { loadDb, saveDb } from './js/store.js?v=20261216m';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
   realRevealCustomerCpf, loadMoreRealCollection, pageMeta,
   mergeLoadedIntoSnapshot, hasPendingSync, serializePendingSync,
   parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261216l';
-import { mountCaptcha } from './js/captcha.js?v=20261216l';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261216l';
-import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216l';
-import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216l';
-import { applyCleanUrl } from './js/routes.js?v=20261216l';
+} from './js/real.js?v=20261216m';
+import { mountCaptcha } from './js/captcha.js?v=20261216m';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261216m';
+import { mountOwnerPayment, paymentStatusLabel } from './js/payment.js?v=20261216m';
+import { isDemoEmail, signOut, COMPANY_SESSION_KEY } from './js/supabase.js?v=20261216m';
+import { applyCleanUrl } from './js/routes.js?v=20261216m';
 applyCleanUrl('empresa');
 
 const $ = id => document.getElementById(id);
@@ -510,6 +510,10 @@ function goTab(tab) {
   editingId = null;
   document.querySelectorAll('#sideNav button').forEach(x =>
     x.classList.toggle('sel', x.dataset.tab === tab));
+  if (matchMedia('(max-width: 860px)').matches) {
+    document.querySelector('#sideNav button.sel')
+      ?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
   render();
 }
 

@@ -27,13 +27,16 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216m">
+<link rel="stylesheet" href="css/style.css?v=20261216o">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
-// guardado no aparelho. Padrao: escuro, como sempre foi.
+// guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
+// corpo da pagina pintar (item 3 do design): quem escolheu claro nao ve
+// flash escuro, nem na barra do navegador (theme-color acompanha).
 try {
   if (localStorage.getItem('kora-vitrine-theme') === 'light') {
     document.documentElement.dataset.theme = 'light';
+    document.querySelector('meta[name="theme-color"]').content = '#ffffff';
   }
 } catch {}
 </script>
@@ -93,8 +96,8 @@ import {
   previewCatalogOrder, finalizeCatalogOrder, previewBookingPromo,
   relatedProducts, buildBookingExtras, closedPriceCents, formatCpf,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261216m';
-import { loadDb, saveDb } from './js/store.js?v=20261216m';
+} from './js/core.js?v=20261216o';
+import { loadDb, saveDb } from './js/store.js?v=20261216o';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -104,10 +107,12 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261216m';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261216m';
-import { mountCaptcha } from './js/captcha.js?v=20261216m';
-import { mountPaymentPanel, paymentStatusLabel } from './js/payment.js?v=20261216m';
+} from './js/real.js?v=20261216o';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261216o';
+import { mountCaptcha } from './js/captcha.js?v=20261216o';
+import {
+  checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
+} from './js/payment.js?v=20261216o';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -116,6 +121,23 @@ async function runOnce(btn, fn) {
   busyButtons.add(btn); btn.disabled = true;
   try { return await fn(); }
   finally { busyButtons.delete(btn); if (btn.isConnected) btn.disabled = false; }
+}
+// Checkout (item 4 do design): estado processando discreto no botao
+// principal, com a trava de duplo clique do runOnce de sempre. O
+// rotulo original volta ao terminar; sucesso/erro continuam vindo da
+// mensagem real do fluxo, nunca de animacao fingida.
+const CHECKOUT_SPINNER = '<span class="checkout-spinner" aria-hidden="true"></span>';
+function runCheckout(btn, busyLabel, fn, restore) {
+  if (!btn || btn.disabled) return;
+  const label = btn.textContent;
+  btn.setAttribute('aria-busy', 'true');
+  btn.innerHTML = `${CHECKOUT_SPINNER} ${busyLabel}`;
+  return runOnce(btn, fn).finally(() => {
+    if (!btn.isConnected) return;
+    btn.removeAttribute('aria-busy');
+    btn.textContent = label;
+    restore?.();
+  });
 }
 const modalStack = [];
 function pushModal(name, close) {
@@ -231,23 +253,58 @@ function brandOnColor(hex) {
   document.head.appendChild(themeMeta);
 }
 const isLight = () => document.documentElement.dataset.theme === 'light';
-const SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
-const MOON_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+// Interruptor claro/escuro animado (item 3 do design, 16/12/2026):
+// codigo proprio, inspirado na referencia do Lucas sem copiar nada
+// dela. Sol e lua moram os dois no polegar e cruzam girando enquanto
+// ele desliza no trilho (css/style.css); nada de trocar o innerHTML,
+// que matava a animacao. O rotulo mostra o tema ATUAL (Escuro/Claro),
+// aria-pressed=true significa tema claro ativo e o aria-label diz o
+// estado e para onde o toque leva. Vale para a vitrine inteira,
+// incluindo o login do cliente (modal da conta e passo final do
+// agendamento), que ja herdava o tema. Painel/login da empresa e do
+// Master NAO ganham o interruptor por enquanto: la o tema claro nao
+// esta completo (logo e painel de entrada com fundo escuro fixo,
+// avisos com cor fixa e nenhuma persistencia aplicada), entao ligar
+// metade quebraria a identidade; fica documentado para uma etapa
+// propria de tema claro do painel.
+const SUN_ICON = '<svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+const MOON_ICON = '<svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const themeToggleLabel = () => isLight()
+  ? 'Tema claro ativado. Alternar para o tema escuro'
+  : 'Tema escuro ativado. Alternar para o tema claro';
 const themeToggleHtml = () => `
   <button type="button" class="theme-toggle" id="themeToggle"
-    aria-label="Alternar entre tema claro e escuro" aria-pressed="${isLight()}">
-    ${isLight() ? MOON_ICON : SUN_ICON}<span class="theme-label">${isLight() ? 'Escuro' : 'Claro'}</span>
+    aria-label="${themeToggleLabel()}" title="${themeToggleLabel()}"
+    aria-pressed="${isLight()}">
+    <span class="theme-switch" aria-hidden="true"><span class="theme-thumb">${MOON_ICON}${SUN_ICON}</span></span><span class="theme-label" aria-hidden="true">${isLight() ? 'Claro' : 'Escuro'}</span>
   </button>`;
+let themeSwitchTimer = null;
 function bindThemeToggle() {
   const btn = $('themeToggle');
   if (!btn) return;
   btn.onclick = () => {
     const next = isLight() ? 'dark' : 'light';
-    if (next === 'light') document.documentElement.dataset.theme = 'light';
-    else delete document.documentElement.dataset.theme;
+    const root = document.documentElement;
+    // Transicao suave das superficies so durante a troca: na abertura
+    // da pagina nao ha classe nenhuma, entao o tema guardado entra
+    // direto, sem flash nem animacao de entrada. Quem pede menos
+    // movimento troca na hora, sem transicao.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      root.classList.add('theme-switching');
+      clearTimeout(themeSwitchTimer);
+      themeSwitchTimer = setTimeout(
+        () => root.classList.remove('theme-switching'), 480);
+    }
+    if (next === 'light') root.dataset.theme = 'light';
+    else delete root.dataset.theme;
     try { localStorage.setItem(THEME_KEY, next); } catch {}
-    btn.innerHTML = `${next === 'light' ? MOON_ICON : SUN_ICON}<span class="theme-label">${next === 'light' ? 'Escuro' : 'Claro'}</span>`;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = next === 'light' ? '#ffffff' : '#0b0b0f';
     btn.setAttribute('aria-pressed', String(next === 'light'));
+    btn.setAttribute('aria-label', themeToggleLabel());
+    btn.title = themeToggleLabel();
+    const label = btn.querySelector('.theme-label');
+    if (label) label.textContent = next === 'light' ? 'Claro' : 'Escuro';
   };
 }
 
@@ -670,6 +727,20 @@ function updateAccountButton() {
   btn.setAttribute('aria-label',
     customer ? `Perfil de ${customer.name}` : 'Entrar ou criar conta');
 }
+// Login de vidro que vira (item 1 do design): virada transitoria ao
+// trocar entre entrar e criar conta. A classe sai no fim da animacao
+// para nenhum transform ficar sobre captcha/Google. Quem pede menos
+// movimento no aparelho nao ve virada nenhuma.
+const flipGlass = (el, mode) => {
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  el.classList.remove('glass-flip', 'glass-flip-reverse');
+  void el.offsetWidth;
+  el.classList.add('glass-flip');
+  if (mode === 'register') el.classList.add('glass-flip-reverse');
+  el.addEventListener('animationend', () => {
+    el.classList.remove('glass-flip', 'glass-flip-reverse');
+  }, { once: true });
+};
 function accountModalHtml() {
   return `
   <div class="product-modal hidden" id="accountModal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
@@ -685,6 +756,9 @@ async function openAccount() {
   renderAccountModal();
   $('accountModal').classList.remove('hidden');
   document.body.classList.add('modal-open');
+  if (!customer) {
+    flipGlass(document.querySelector('.account-sheet'), accountAuthMode);
+  }
   pushModal('account', closeAccount);
   $('accountClose').focus();
 }
@@ -748,8 +822,19 @@ function renderAccountModal(welcome = '') {
       <div class="msg" id="accMsg" role="status"></div>
       <p class="secure-note">${ICONS.lock} Seus dados ficam só com a empresa.</p>`;
     body.querySelectorAll('[data-acc-mode]').forEach(el => el.onclick = () => {
+      if (el.dataset.accMode === accountAuthMode) return;
+      // Virar o cartao nao apaga o que a pessoa ja digitou.
+      const keep = {};
+      for (const id of ['accName', 'accPhone', 'accCpf', 'accEmail', 'accPassword']) {
+        if ($(id)) keep[id] = $(id).value;
+      }
       accountAuthMode = el.dataset.accMode;
       renderAccountModal();
+      for (const [id, value] of Object.entries(keep)) {
+        if ($(id)) $(id).value = value;
+      }
+      flipGlass(document.querySelector('.account-sheet'), accountAuthMode);
+      body.querySelector(`[data-acc-mode="${accountAuthMode}"]`)?.focus();
     });
     bindCpfMask($('accCpf'));
     if ($('accGoogle')) $('accGoogle').onclick = startGoogle;
@@ -1262,18 +1347,33 @@ if (pub.mode === 'catalogo') {
     if (!realMode && appliedPromo && order.promoError) {
       promoMsg = order.promoError; promoMsgKind = 'err'; appliedPromo = '';
     }
+    // Checkout do catalogo (item 4 do design): etapas e resumo claros,
+    // total sempre vindo do nucleo. Real: revisar, finalizar e entao
+    // pagar pelo site ou enviar no WhatsApp. Demonstracao: revisar e
+    // enviar no WhatsApp, sem fingir pagamento.
+    const cartFinalized = JSON.stringify({ cart, appliedPromo }) === finalizedSignature
+      && finalizedSignature !== '';
+    const cartSteps = realMode
+      ? checkoutStepsHtml(['Revisar pedido', 'Finalizar', 'Pagar ou enviar'],
+          cartFinalized ? 2 : 0)
+      : checkoutStepsHtml(['Revisar pedido', 'Enviar no WhatsApp'],
+          cartFinalized ? 1 : 0);
     $('cartArea').innerHTML = items.length ? `
+      ${cartSteps}
       ${items.map((i, idx) => `
         <div class="cart-row">
-          <span><strong>${escapeHtml(i.name)}</strong>
+          <span class="cart-row-main"><strong>${escapeHtml(i.name)}</strong>
             <small>${i.size ? `Tamanho ${escapeHtml(i.size)} · ` : ''}${formatBRL(i.priceCents)} cada</small></span>
           <span class="qty-ctrl">
-            <button type="button" data-qty="${idx}|-1" aria-label="Diminuir">−</button>
-            <strong>${i.qty}</strong>
-            <button type="button" data-qty="${idx}|1" aria-label="Aumentar">+</button>
+            <button type="button" data-qty="${idx}|-1"
+              aria-label="Diminuir quantidade de ${escapeHtml(i.name)}">−</button>
+            <strong aria-label="Quantidade: ${i.qty}">${i.qty}</strong>
+            <button type="button" data-qty="${idx}|1"
+              aria-label="Aumentar quantidade de ${escapeHtml(i.name)}">+</button>
           </span>
-          <strong>${formatBRL(i.subtotalCents)}</strong>
-          <button type="button" class="ghost danger" data-remove="${idx}">Remover</button>
+          <strong class="cart-row-total">${formatBRL(i.subtotalCents)}</strong>
+          <button type="button" class="ghost danger" data-remove="${idx}"
+            aria-label="Remover ${escapeHtml(i.name)} do carrinho">Remover</button>
         </div>`).join('')}
       <div class="promo-box">
         <label for="promoInput">Tem um código promocional?</label>
@@ -1289,12 +1389,24 @@ if (pub.mode === 'catalogo') {
           </div>`}
         ${promoMsg ? `<div class="msg ${promoMsgKind}" role="status">${escapeHtml(promoMsg)}</div>` : ''}
       </div>
-      ${order.promo && order.discountCents > 0 ? `
-      <div class="cart-line"><span>Subtotal</span><strong>${escapeHtml(order.subtotalLabel)}</strong></div>
-      <div class="cart-line discount"><span>Desconto (${escapeHtml(order.promo.code)})</span>
-        <strong>−${escapeHtml(order.discountLabel)}</strong></div>` : ''}
-      <div class="cart-total"><span>Total do pedido</span><strong>${escapeHtml(order.totalLabel)}</strong></div>
-      <button type="button" class="cart-checkout" id="checkoutWhats">Finalizar pedido</button>
+      <div class="checkout-summary" aria-label="Resumo do pedido">
+        <div class="checkout-summary-line"><span>Itens</span>
+          <strong>${items.reduce((n, i) => n + i.qty, 0)}</strong></div>
+        <div class="checkout-summary-line"><span>Subtotal</span>
+          <strong>${formatBRL(order.subtotalCents)}</strong></div>
+        ${order.promo && order.discountCents > 0 ? `
+        <div class="checkout-summary-line discount">
+          <span>Desconto (${escapeHtml(order.promo.code)})</span>
+          <strong>−${escapeHtml(order.discountLabel)}</strong></div>` : ''}
+        <div class="checkout-summary-line checkout-summary-total">
+          <span>Total do pedido</span>
+          <strong aria-live="polite" aria-atomic="true">${escapeHtml(order.totalLabel)}</strong>
+        </div>
+      </div>
+      <p class="sub checkout-note">${realMode
+        ? 'Ao finalizar, o pedido fica registrado e você escolhe pagar pelo site ou enviar pelo WhatsApp.'
+        : 'Ao finalizar, abrimos o WhatsApp da loja com o pedido pronto para enviar.'}</p>
+      <button type="button" class="cart-checkout checkout-submit" id="checkoutWhats">Finalizar pedido · ${escapeHtml(order.totalLabel)}</button>
       <div id="orderPaymentArea"></div>
       ${order.whatsappUrl
         ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(order.whatsappUrl)}">Também enviar pelo WhatsApp</a>`
@@ -1378,7 +1490,8 @@ if (pub.mode === 'catalogo') {
     // por carrinho igual, mesmo tocando de novo) e abre o WhatsApp com
     // codigo, desconto e total final na mensagem.
     const checkout = $('checkoutWhats');
-    if (checkout) checkout.onclick = e => runOnce(checkout, async () => {
+    if (checkout) checkout.onclick = e => runCheckout(checkout,
+      'Finalizando pedido...', async () => {
       e.preventDefault();
       const signature = JSON.stringify({ cart, appliedPromo });
       if (signature === finalizedSignature) {
@@ -1409,7 +1522,11 @@ if (pub.mode === 'catalogo') {
             kind: 'order', orderId, amountCents: order.totalCents,
             title: 'Pagar pedido pelo site',
           });
-          $('orderPaymentArea')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          $('orderPaymentArea')?.scrollIntoView({
+            behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+              ? 'auto' : 'smooth',
+            block: 'center',
+          });
         } catch (err) {
           promoMsg = friendlyError(err); promoMsgKind = 'err';
           renderCart();
@@ -1425,6 +1542,9 @@ if (pub.mode === 'catalogo') {
       }
       finalizedSignature = signature;
       saveDb(db);
+      promoMsg = 'Pedido pronto. Abrimos o WhatsApp da loja para você enviar.';
+      promoMsgKind = 'ok';
+      renderCart();
       window.open(done.whatsappUrl, '_blank', 'noopener');
     });
     // Carrinho flutuante no canto: selo soma as unidades; tocar leva ao
@@ -1644,7 +1764,8 @@ $('page').innerHTML = `
           <div class="booking-col" id="resumoAgendamento">
             <h3>${ICONS.check} Resumo do agendamento</h3>
             ${companySummaryHtml()}
-            <div class="summary-lines" id="summaryLines"></div>
+            <div class="summary-lines checkout-summary" id="summaryLines"
+              role="group" aria-label="Resumo do agendamento"></div>
             <div id="bookingProducts"></div>
             <div id="bookingPromo"></div>
 
@@ -1685,7 +1806,7 @@ $('page').innerHTML = `
                 <input id="clientPhone" inputmode="tel" autocomplete="tel" disabled>
               </div>
 
-              <button id="book">Escolha um horário</button>
+              <button id="book" class="checkout-submit">Escolha um horário</button>
               <div class="msg" id="msg" role="status"></div>
               <div id="whatsArea"></div>
               <button type="button" class="linklike" id="showAuth">
@@ -1991,14 +2112,17 @@ function renderMyAppointments() {
 }
 
 document.querySelectorAll('[data-auth-mode]').forEach(el => el.onclick = () => {
+  if (el.dataset.authMode === authMode) return;
   authMode = el.dataset.authMode;
   renderAccount();
+  flipGlass($('authArea'), authMode);
 });
 $('showAuth').onclick = () => {
   authIntent = 'view';
   authMode = 'login';
   authRevealed = true;
   renderAccount();
+  flipGlass($('authArea'), authMode);
   $('authEmail').focus();
 };
 $('customerLogout').onclick = () => {
@@ -2026,11 +2150,13 @@ function renderSteps() {
     ['Confirmar', 'Revise e confirme', false],
   ];
   const current = steps.findIndex(s => !s[2]);
-  $('stepsBar').innerHTML = steps.map(([title, sub, done], i) => `
-    <div class="step-dot${done ? ' done' : ''}${i === current ? ' current' : ''}">
-      <span class="num">${done ? '✓' : i + 1}</span>
-      <span><strong>${title}</strong><small>${sub}</small></span>
-    </div>`).join('');
+  // Mesmas etapas de vidro do checkout (item 4), com lista de verdade
+  // e etapa atual anunciada; a escolha em si nao muda.
+  $('stepsBar').innerHTML = checkoutStepsHtml(
+    steps.map(([title, sub]) => [title, sub]),
+    current === -1 ? steps.length - 1 : current,
+    false,
+    steps.map(s => s[2]));
 }
 
 function renderPicks() {
@@ -2324,7 +2450,8 @@ function renderBookingProductDetail() {
 function renderSummary() {
   const s = service(), b = barber();
   const line = (label, value, cls = '') =>
-    `<div class="summary-line ${cls}"><span>${label}</span><strong>${value}</strong></div>`;
+    `<div class="summary-line ${cls}"><span>${label}</span><strong${
+      cls === 'total' ? ' aria-live="polite" aria-atomic="true"' : ''}>${value}</strong></div>`;
   const extras = buildBookingExtras(pub, bookingProductItems());
   const serviceCents = s ? closedPriceCents(s) : null;
   // Codigo aplicado: desconto recalculado no nucleo a cada mudanca de
@@ -2501,7 +2628,7 @@ document.querySelectorAll('[data-pick-barber]').forEach(el => el.addEventListene
   resetGate(); renderBooking(); updateBookingFab(isNew);
 }));
 
-$('book').onclick = () => runOnce($('book'), async () => {
+$('book').onclick = () => runCheckout($('book'), 'Confirmando...', async () => {
   // Entrar so para ver os proprios agendamentos (sem agendar agora).
   if (!customer && authRevealed && authIntent === 'view') {
     const captchaToken = await bookingCaptchaToken();
@@ -2530,6 +2657,7 @@ $('book').onclick = () => runOnce($('book'), async () => {
     authIntent = 'booking';
     authRevealed = true;
     renderAccount();
+    flipGlass($('authArea'), authMode);
     show('Horário escolhido! Entre ou crie sua conta para confirmar o agendamento.', 'ok');
     $(authMode === 'register' ? 'regName' : 'authEmail').focus();
     return;
@@ -2634,7 +2762,7 @@ $('book').onclick = () => runOnce($('book'), async () => {
   bookingChoices.delete('time');
   renderBooking();
   renderMyAppointments();
-});
+}, () => updateBookButton());
 
 bindThemeToggle();
 bindAccount();

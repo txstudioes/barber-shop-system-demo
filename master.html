@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kora Master · Painel do CEO</title>
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://cfnozjnnuuastjevghlf.supabase.co" crossorigin>
@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261216m">
+<link rel="stylesheet" href="css/style.css?v=20261216o">
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
   .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
@@ -79,7 +79,7 @@
     </div>
     <div class="nav-label">MENU</div>
     <nav class="side-nav" id="sideNav" aria-label="Áreas do painel do CEO">
-      <button data-tab="ceo" class="sel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>Visão do CEO</button>
+      <button data-tab="ceo" class="sel" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>Visão do CEO</button>
       <button data-tab="shops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.7-5h14.6L21 9"/><path d="M4 9v11a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9"/><path d="M9 21v-6h6v6"/></svg>Empresas</button>
       <button data-tab="create"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Nova empresa</button>
       <button data-tab="security"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Segurança</button>
@@ -101,7 +101,7 @@
     </header>
     <div class="sub-banner hidden" id="syncBanner" role="alert"></div>
     <main class="content">
-      <section id="tab-ceo">
+      <section id="tab-ceo" class="dashboard">
         <div class="stat-grid ceo-stat-grid" id="ceoStats"></div>
         <div class="overview-grid">
           <div class="overview-col">
@@ -261,21 +261,23 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261216m';
-import { loadDb, saveDb } from './js/store.js?v=20261216m';
+} from './js/core.js?v=20261216o';
+import { loadDb, saveDb } from './js/store.js?v=20261216o';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError, realVerifyMfa,
   loadMoreRealAudit, loadMoreRealShops, pageMeta, mergeLoadedIntoSnapshot, hasPendingSync,
   serializePendingSync, parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261216m';
-import { mountCaptcha } from './js/captcha.js?v=20261216m';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261216m';
+} from './js/real.js?v=20261216o';
+import { mountCaptcha } from './js/captcha.js?v=20261216o';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261216o';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261216m';
-import { applyCleanUrl } from './js/routes.js?v=20261216m';
+} from './js/supabase.js?v=20261216o';
+import { applyCleanUrl } from './js/routes.js?v=20261216o';
+import { mountGlassNav } from './js/glass-nav.js?v=20261216o';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261216o';
 // Link de recuperacao que cair no Master vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth.
 if (parseRecoveryReturn(location.search, location.hash)) {
@@ -476,7 +478,9 @@ function selectTab(tab) {
     b.classList.toggle('sel', b.dataset.tab === tab));
   if (matchMedia('(max-width: 860px)').matches) {
     document.querySelector('#sideNav button.sel')
-      ?.scrollIntoView({ block: 'nearest', inline: 'center' });
+      ?.scrollIntoView({ block: 'nearest', inline: 'center',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'auto' : 'smooth' });
   }
   for (const key of Object.keys(TABS)) {
     $(`tab-${key}`).classList.toggle('hidden', key !== tab);
@@ -486,13 +490,15 @@ function selectTab(tab) {
 }
 document.querySelectorAll('#sideNav button').forEach(b =>
   b.onclick = () => selectTab(b.dataset.tab));
+// Pilula de vidro deslizante + aria-current no menu (item 2 do design).
+mountGlassNav($('sideNav'));
 
 function barChart(rows, format) {
   const max = Math.max(1, ...rows.map(r => r.value));
-  return rows.map(r => `
-    <div class="ceo-bar-row">
+  return rows.map((r, i) => `
+    <div class="ceo-bar-row" style="--dash-i:${Math.min(i, 10)}">
       <span class="ceo-bar-label">${escapeHtml(r.label)}</span>
-      <span class="ceo-bar-track"><span class="ceo-bar-fill${r.muted ? ' muted' : ''}"
+      <span class="ceo-bar-track" aria-hidden="true"><span class="ceo-bar-fill${r.muted ? ' muted' : ''}"
         style="width:${Math.round((r.value / max) * 100)}%"></span></span>
       <span class="ceo-bar-value">${escapeHtml(format(r.value))}</span>
     </div>`).join('');
@@ -500,25 +506,27 @@ function barChart(rows, format) {
 
 function renderCeo() {
   const o = masterCeoOverview(db, token);
-  const stat = (label, value, note, highlight = false) => `<article class="stat-card${highlight ? ' highlight' : ''}">
-    <span class="stat-label">${label}</span><span class="stat-value">${value}</span>
-    <span class="stat-note">${note}</span></article>`;
+  // Cartoes do dashboard animado (item 5): mesmos numeros reais do
+  // masterCeoOverview, contando uma vez na entrada; faturamento e
+  // previsao contam em centavos e ja nascem com o valor final no HTML.
+  const stat = (label, value, note, highlight, index, key, kind) =>
+    statCardHtml({ label, value, note, highlight, index, key, kind });
   $('ceoStats').innerHTML =
-    stat('Faturamento mensal', formatBRL(o.mrrCents),
-      `${o.activeShops} empresa(s) ativa(s) pagando`, true)
-    + stat('Previsão 30 dias', formatBRL(o.forecast30Cents),
-      `ativas + ${formatBRL(o.trialForecastCents)} de testes que vencem no período`)
+    stat('Faturamento mensal', o.mrrCents,
+      `${o.activeShops} empresa(s) ativa(s) pagando`, true, 0, 'ceo:mrr', 'brl')
+    + stat('Previsão 30 dias', o.forecast30Cents,
+      `ativas + ${formatBRL(o.trialForecastCents)} de testes que vencem no período`, false, 1, 'ceo:previsao', 'brl')
     + stat('Empresas', o.totalShops,
-      `${o.activeShops} ativas · ${o.trialShops} em teste · ${o.permanentShops} permanente(s) R$ 0`)
+      `${o.activeShops} ativas · ${o.trialShops} em teste · ${o.permanentShops} permanente(s) R$ 0`, false, 2, 'ceo:empresas')
     + stat('Em teste', o.trialShops,
-      o.trialExpiring7 ? `${o.trialExpiring7} vencendo em até 7 dias` : 'nenhum vencendo em 7 dias')
+      o.trialExpiring7 ? `${o.trialExpiring7} vencendo em até 7 dias` : 'nenhum vencendo em 7 dias', false, 3, 'ceo:teste')
     + stat('Atrasadas', o.overdueShops,
-      o.overdueShops ? `${formatBRL(o.overdueCents)}/mês em atraso` : 'nenhuma em atraso')
-    + stat('Bloqueadas/canceladas', o.blockedShops, 'sem acesso e vitrine fora do ar')
+      o.overdueShops ? `${formatBRL(o.overdueCents)}/mês em atraso` : 'nenhuma em atraso', false, 4, 'ceo:atrasadas')
+    + stat('Bloqueadas/canceladas', o.blockedShops, 'sem acesso e vitrine fora do ar', false, 5, 'ceo:bloqueadas')
     + stat('Clientes finais', o.finalClients,
-      `${o.clients} cadastrados pelas empresas · ${o.customerAccounts} contas de cliente`)
-    + stat('Pedidos', o.orders, 'em todas as empresas')
-    + stat('Agendamentos', o.appointments, 'em todas as empresas');
+      `${o.clients} cadastrados pelas empresas · ${o.customerAccounts} contas de cliente`, false, 6, 'ceo:clientes')
+    + stat('Pedidos', o.orders, 'em todas as empresas', false, 7, 'ceo:pedidos')
+    + stat('Agendamentos', o.appointments, 'em todas as empresas', false, 8, 'ceo:agendamentos');
 
   $('growthChart').innerHTML = barChart(
     o.growth.map(g => ({ label: g.label, value: g.shops })), v => String(v))
@@ -555,6 +563,7 @@ function renderCeo() {
     ['Assinaturas do clube', t.subscriptions],
     ['Empresas com acesso', t.activeShops],
   ].map(([label, value]) => `<div class="row"><span>${label}</span><strong>${value}</strong></div>`).join('');
+  animateDashboard($('tab-ceo'));
 }
 
 function renderShops() {

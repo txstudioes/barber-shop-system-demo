@@ -15,7 +15,7 @@ import {
   VISIBILITY_KEYS, defaultVisibility, visibilityOf,
   DEFAULT_BACKGROUND_INTENSITY, normalizeBackgroundIntensity, isSafeImage, normalizePriceFields, formatBRL,
   NICHE_MODELS, nicheModelShop, nicheModelItems,
-} from './core.js?v=20261217n';
+} from './core.js?v=20261217o';
 
 const KEY = 'kora-demo-v2';
 
@@ -506,6 +506,15 @@ export async function migrateDb(db) {
     db.modelosNichosV1 = true;
   }
   return db;
+}
+
+// Modelos publicos /modelo-*: demonstracao isolada e descartavel.
+// Nao le nem grava localStorage, nao consulta banco real e nao mistura
+// sessao real: cada abertura nasce do seed ficticio etiquetado. Assim
+// funciona em aparelho novo, storage bloqueado/corrompido e mesmo com
+// dono real logado, sem criar conta/loja real nem expor dado verdadeiro.
+export async function loadFreshDemoDb() {
+  return seedDemo();
 }
 
 export async function loadDb() {

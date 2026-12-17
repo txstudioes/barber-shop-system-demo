@@ -764,8 +764,8 @@ export async function seedDemo() {
     clubPlans: [
       { id: 'plan_a1', shopId: shopA.id, name: 'Clube Demonstração', description: 'Plano fictício de demonstração.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
       { id: 'plan_b1', shopId: shopB.id, name: 'Clube Demonstração B', description: 'Plano fictício de demonstração.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
-      { id: 'plan_ra1', shopId: shopRA.id, name: 'RA Club', description: 'Clube de assinatura da Barbearia RA: corte ilimitado no mês, desconto em outros serviços, preferência no agendamento e sorteios mensais, como divulgado no Instagram da loja. Valor a confirmar com a equipe.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
-      { id: 'plan_ra_kid', shopId: shopRA.id, name: 'RA Club Kid', description: 'Clube infantil da Barbearia RA. Benefícios, idade e valor a confirmar com a equipe.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
+      { id: 'plan_ra1', shopId: shopRA.id, name: 'RA Club', imageUrl: 'https://koraagenda.com.br/assets/brand/ra-banner-clube.webp', description: 'Clube de assinatura da Barbearia RA: corte ilimitado no mês, desconto em outros serviços, preferência no agendamento e sorteios mensais, como divulgado no Instagram da loja. Valor a confirmar com a equipe.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
+      { id: 'plan_ra_kid', shopId: shopRA.id, name: 'RA Club Kid', imageUrl: 'https://koraagenda.com.br/assets/brand/ra-banner-kid.webp', description: 'Clube infantil da Barbearia RA. Benefícios, idade e valor a confirmar com a equipe.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true },
     ],
     subscriptions: [
       { id: 'sub_a1', shopId: shopA.id, planId: 'plan_a1', clientId: 'cli_a1', status: 'ativa', notes: 'Assinante fictício de demonstração.' },
@@ -2867,6 +2867,11 @@ function validateAdminItem(db, shopId, collection, clean) {
     clean.name = cleanText(clean.name, 100);
     if (clean.name.length < 2) throw new Error('NOME_INVALIDO');
     clean.description = cleanText(clean.description, 900);
+    clean.imageUrl = String(clean.imageUrl || '').trim();
+    if (!isSafeImage(clean.imageUrl)) throw new Error('IMAGEM_INVALIDA');
+    // Clube sem cobranca automatica e sem Pix vinculado: plano e
+    // vitrine/cadastro manual; interesse vai para o WhatsApp da loja.
+    delete clean.pixKey; delete clean.pix_enabled; delete clean.paymentEnabled;
     Object.assign(clean, normalizePriceFields(clean));
   }
   if (collection === 'subscriptions') {
@@ -3350,7 +3355,7 @@ export function publicShop(db, shopId) {
       })),
     clubPlans: vis.club
       ? (db.clubPlans || []).filter(p => p.shopId === shopId && p.active)
-        .map(p => ({ id: p.id, name: p.name, description: p.description || '', ...normalizePriceFields(p) }))
+        .map(p => ({ id: p.id, name: p.name, description: p.description || '', imageUrl: isSafeImage(p.imageUrl) ? (p.imageUrl || '') : '', ...normalizePriceFields(p) }))
       : [],
     // Horarios seguem para o calculo de disponibilidade; a APRESENTACAO
     // e de segunda a sabado (domingo fechado por padrao, pedido do

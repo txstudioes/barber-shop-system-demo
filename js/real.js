@@ -14,8 +14,8 @@ import {
   deleteRows, rpc, rest, uploadMedia, isUuid, friendlyError, updatePassword, selectPage,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
   googleOAuthUrl, captureOAuthCustomerSession,
-} from './supabase.js?v=20261217u';
-import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217u';
+} from './supabase.js?v=20261217z';
+import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217z';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -189,7 +189,7 @@ export function appointmentFromRow(r, products = []) {
 
 export const clubPlanFromRow = r => ({
   id: r.id, shopId: r.shop_id, name: r.name,
-  description: str(r.description),
+  description: str(r.description), imageUrl: str(r.image_url),
   ...normalizePriceFields({ priceCents: r.price_cents ?? null,
     priceFrom: r.price_from === true,
     priceLabel: r.price_cents == null ? r.price_label : undefined }),
@@ -357,6 +357,7 @@ const COLLECTIONS = {
     table: 'club_plans', fromRow: clubPlanFromRow,
     toRow: x => ({
       shop_id: x.shopId, name: x.name, description: x.description || '',
+      image_url: x.imageUrl || '',
       price_label: normalizePriceFields(x).priceLabel,
       price_cents: normalizePriceFields(x).priceCents,
       price_from: normalizePriceFields(x).priceFrom,
@@ -1147,7 +1148,7 @@ async function resolveMedia(deps, session, shopId, value) {
 
 async function resolveItemMedia(deps, session, item) {
   const shopId = item.shopId;
-  for (const field of ['coverImage', 'logoImage', 'backgroundImage']) {
+  for (const field of ['coverImage', 'logoImage', 'backgroundImage', 'imageUrl']) {
     if (item[field] !== undefined) {
       item[field] = await resolveMedia(deps, session, shopId || item.id, item[field]);
     }
@@ -1215,7 +1216,7 @@ async function syncCollection(ctx, key) {
     const live = arr(liveDb[key]).find(x => x.id === item.id);
     if (live) {
       for (const field of ['coverImage', 'logoImage', 'backgroundImage',
-        'photoUrl', 'videoUrl']) {
+        'photoUrl', 'videoUrl', 'imageUrl']) {
         if (live[field] === originalMedia[field]) live[field] = item[field];
       }
       if (same(live.photos, originalMedia.photos)) live.photos = clone(item.photos);

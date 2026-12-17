@@ -15,7 +15,7 @@ import {
   VISIBILITY_KEYS, defaultVisibility, visibilityOf,
   DEFAULT_BACKGROUND_INTENSITY, normalizeBackgroundIntensity, isSafeImage, normalizePriceFields, formatBRL,
   NICHE_MODELS, nicheModelShop, nicheModelItems,
-} from './core.js?v=20261217y';
+} from './core.js?v=20261217z';
 
 const KEY = 'kora-demo-v2';
 
@@ -362,8 +362,8 @@ export async function migrateDb(db) {
   addIfMissing(db.services, { id: 'serv_ra1', shopId: shopRA.id, name: 'Corte (demonstração)', durationMin: 40, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
   addIfMissing(db.services, { id: 'serv_ra2', shopId: shopRA.id, name: 'Barba (demonstração)', durationMin: 30, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
   addIfMissing(db.services, { id: 'serv_ra3', shopId: shopRA.id, name: 'Corte + Barba (demonstração)', durationMin: 70, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
-  addIfMissing(db.clubPlans, { id: 'plan_ra1', shopId: shopRA.id, name: 'RA Club', description: 'Clube de assinatura da Barbearia RA: corte ilimitado no mês, desconto em outros serviços, preferência no agendamento e sorteios mensais, como divulgado no Instagram da loja. Valor a confirmar com a equipe.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
-  addIfMissing(db.clubPlans, { id: 'plan_ra_kid', shopId: shopRA.id, name: 'RA Club Kid', description: 'Clube infantil da Barbearia RA. Benefícios, idade e valor a confirmar com a equipe.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
+  addIfMissing(db.clubPlans, { id: 'plan_ra1', shopId: shopRA.id, name: 'RA Club', imageUrl: 'https://koraagenda.com.br/assets/brand/ra-banner-clube.webp', description: 'Clube de assinatura da Barbearia RA: corte ilimitado no mês, desconto em outros serviços, preferência no agendamento e sorteios mensais, como divulgado no Instagram da loja. Valor a confirmar com a equipe.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
+  addIfMissing(db.clubPlans, { id: 'plan_ra_kid', shopId: shopRA.id, name: 'RA Club Kid', imageUrl: 'https://koraagenda.com.br/assets/brand/ra-banner-kid.webp', description: 'Clube infantil da Barbearia RA. Benefícios, idade e valor a confirmar com a equipe.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
   for (let d = 0; d <= 6; d++) {
     if (!db.hours.some(h => h.shopId === shopRA.id && h.weekday === d)) {
       db.hours.push({ shopId: shopRA.id, weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00' });

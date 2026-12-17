@@ -9,6 +9,8 @@ alter table public.shops
     check (carousel_motion in ('automatico', 'clique'));
 
 -- View publica igual a de 20261217130000, com carousel_motion.
+-- carousel_motion vai no fim: create or replace view so acrescenta
+-- coluna nova no fim (erro 42P16 se inserir no meio).
 create or replace view public.public_shops as
   select id, name, slug, mode, timezone,
          case when public.shop_visibility(id, 'contact')
@@ -45,7 +47,7 @@ create or replace view public.public_shops as
                 'booking', false, 'services', false,
                 'professionals', false, 'club', false)
               else visibility end as visibility,
-         carousel_enabled, carousel_position, carousel_motion,
+         carousel_enabled, carousel_position,
          -- Carrossel desligado nao expoe banner nenhum ao publico.
          case when carousel_enabled then banners else '[]'::jsonb end as banners,
          case when background_enabled then background_url else '' end as background_url,
@@ -68,7 +70,7 @@ create or replace view public.public_shops as
            as delivery_estimate_text,
          case when delivery_enabled then delivery_area_text end
            as delivery_area_text,
-         site_payment_owner_enabled
+         site_payment_owner_enabled, carousel_motion
     from public.shops
    where public.subscription_allows(subscription_status, trial_ends_at, active);
 

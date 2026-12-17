@@ -2922,3 +2922,5 @@ html.has-vitrine-background .vitrine-page::before{background-size:min(1100px,160
  .account-body{max-height:100dvh;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
  .detail-close{z-index:5}
 }
+
+.club-card-img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; margin-bottom: 12px; }

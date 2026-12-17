@@ -27,7 +27,7 @@
 // proposito: import relativo quebraria em caminho aninhado. A mesma
 // regra vive testada em js/routes.js; mudou aqui, muda la.
 var ROUTE_KEY = 'kora-clean-route';
-var RESERVED = ['painel','empresa','entrar','master','admin','cliente','index','api','kora','loja','vitrine','vendas'];
+var RESERVED = ['painel','empresa','entrar','master','admin','cliente','index','api','kora','loja','vitrine','vendas','privacidade'];
 function resolveRoute(pathname, hostname) {
   var base = '/';
   if (/\.github\.io$/i.test(hostname)) {
@@ -41,6 +41,7 @@ function resolveRoute(pathname, hostname) {
   if (rest === 'painel' || rest === 'master.html') return {screen:'master.html', clean:'painel', base:base};
   if (rest === 'empresa' || rest === 'admin.html') return {screen:'admin.html', clean:'empresa', base:base};
   if (rest === 'vendas' || rest === 'vendas.html') return {screen:'vendas.html', clean:'vendas', base:base};
+  if (rest === 'privacidade' || rest === 'privacidade.html') return {screen:'privacidade.html', clean:'privacidade', base:base};
   if (rest === 'cliente.html') return {screen:'cliente.html', clean:null, base:base};
   if (/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(rest) && RESERVED.indexOf(rest) === -1) {
     return {screen:'cliente.html', clean:rest, slug:rest, base:base};

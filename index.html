@@ -29,9 +29,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217e">
+<link rel="stylesheet" href="css/style.css?v=20261217g">
 </head>
 <body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 <main class="split">
   <section class="split-brand" aria-label="Kora">
     <div class="split-brand-inner">
@@ -47,7 +48,7 @@
     </div>
   </section>
 
-  <section class="split-form-wrap" aria-label="Entrar na Kora">
+  <section class="split-form-wrap" id="conteudo" tabindex="-1" aria-label="Entrar na Kora">
     <div class="split-form">
       <span class="demo-pill">KORA REAL · banco ligado</span>
       <h2>Entrar na Kora</h2>
@@ -115,6 +116,7 @@
 
       <p class="split-master"><a href="vendas">Conhecer a Kora e ver o preço</a></p>
       <p class="split-master"><a href="painel">Acesso Kora Master</a></p>
+      <p class="split-master"><a href="privacidade">Privacidade</a></p>
       <p class="split-master page-support">Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
     </div>
   </section>
@@ -155,17 +157,17 @@ window.__koraBootTimer = setTimeout(function () {
 }, 15000);
 </script>
 <script type="module">
-import { login } from './js/core.js?v=20261217e';
-import { loadDb, saveDb } from './js/store.js?v=20261217e';
+import { login } from './js/core.js?v=20261217g';
+import { loadDb, saveDb } from './js/store.js?v=20261217g';
 import {
   realCompanyLogin, loadRealOwner, friendlyError, realVerifyMfa,
-} from './js/real.js?v=20261217e';
+} from './js/real.js?v=20261217g';
 import {
   isDemoEmail, requestPasswordReset, parseRecoveryReturn,
   resolveRecoverySession, completePasswordRecovery,
-} from './js/supabase.js?v=20261217e';
-import { mountCaptcha } from './js/captcha.js?v=20261217e';
-import { applyCleanUrl } from './js/routes.js?v=20261217e';
+} from './js/supabase.js?v=20261217g';
+import { mountCaptcha } from './js/captcha.js?v=20261217g';
+import { applyCleanUrl } from './js/routes.js?v=20261217g';
 applyCleanUrl('');
 
 const $ = id => document.getElementById(id);

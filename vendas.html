@@ -25,7 +25,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#07050d">
-<link rel="stylesheet" href="css/style.css?v=20261217e">
+<link rel="stylesheet" href="css/style.css?v=20261217g">
 <style>
   body{background:#07050d}
   .sales{max-width:1240px;margin:0 auto;padding:0 24px 56px;overflow:hidden}
@@ -120,6 +120,7 @@
 </script>
 </head>
 <body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 <div class="sales">
   <header class="sales-top">
     <a class="sales-brand" href="./" aria-label="Kora Agenda, ir para a entrada"><img class="kora-logo kora-logo-sales" src="assets/brand/logo-kora.webp" width="708" height="264" alt="Kora Agenda"></a>
@@ -131,7 +132,7 @@
     </nav>
   </header>
 
-  <main>
+  <main id="conteudo" tabindex="-1">
     <section class="sales-hero">
       <div class="sales-copy">
         <span class="sales-pill">Para pequenos negócios</span>
@@ -144,17 +145,17 @@
       </div>
 
       <div class="sales-visual" aria-label="Logo da Kora Agenda">
-        <div class="sales-orbit"></div>
-        <div class="sales-pedestal"></div>
+        <div class="sales-orbit" aria-hidden="true"></div>
+        <div class="sales-pedestal" aria-hidden="true"></div>
         <img class="kora-logo kora-logo-hero" src="assets/brand/logo-kora.webp" width="708" height="264" alt="Kora Agenda" fetchpriority="high" decoding="async">
       </div>
     </section>
 
     <section class="sales-benefits" id="recursos" aria-label="Recursos da Kora">
-      <article class="benefit"><i class="float-icon">▦</i><h2>Agenda online</h2><p>Serviço, profissional, dia e horário.</p></article>
-      <article class="benefit"><i class="float-icon">◫</i><h2>Catálogo</h2><p>Produtos e pedidos pelo seu link.</p></article>
-      <article class="benefit"><i class="float-icon">◎</i><h2>Vitrine</h2><p>Sua empresa bonita e fácil de divulgar.</p></article>
-      <article class="benefit"><i class="float-icon">↗</i><h2>Painel do dono</h2><p>Clientes, pedidos e horários em um lugar.</p></article>
+      <article class="benefit"><i class="float-icon" aria-hidden="true">▦</i><h2>Agenda online</h2><p>Serviço, profissional, dia e horário.</p></article>
+      <article class="benefit"><i class="float-icon" aria-hidden="true">◫</i><h2>Catálogo</h2><p>Produtos e pedidos pelo seu link.</p></article>
+      <article class="benefit"><i class="float-icon" aria-hidden="true">◎</i><h2>Vitrine</h2><p>Sua empresa bonita e fácil de divulgar.</p></article>
+      <article class="benefit"><i class="float-icon" aria-hidden="true">↗</i><h2>Painel do dono</h2><p>Clientes, pedidos e horários em um lugar.</p></article>
     </section>
 
     <section class="sales-section" id="como-funciona">
@@ -201,7 +202,7 @@
   </footer>
 </div>
 <script type="module">
-import { applyCleanUrl } from './js/routes.js?v=20261217e';
+import { applyCleanUrl } from './js/routes.js?v=20261217g';
 applyCleanUrl('vendas');
 </script>
 </body>

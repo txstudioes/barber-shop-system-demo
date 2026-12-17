@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacidade | Kora</title>
-<meta name="description" content="Como a Kora coleta, usa e protege seus dados pessoais, incluindo CPF opcional e login com Google.">
+<meta name="description" content="Como a Kora coleta, usa e protege seus dados pessoais, incluindo CPF opcional, endereço de entrega e login com Google.">
 <link rel="canonical" href="https://koraagenda.com.br/privacidade">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kora">
@@ -30,14 +30,17 @@
   a{color:#c4b5fd}
   .box{border:1px solid rgba(167,139,250,.3);border-radius:16px;background:rgba(124,58,237,.1);padding:18px 20px;margin:22px 0}
   .box p{margin:0}
+  .skip-link{position:absolute;left:16px;top:-60px;z-index:100;background:#6d28d9;color:#fff;font-weight:700;padding:11px 18px;border-radius:0 0 12px 12px;text-decoration:none;transition:top .15s ease}
+  .skip-link:focus{top:0}
   footer{margin-top:48px;padding-top:24px;border-top:1px solid rgba(167,139,250,.22);color:#8f87a3;font-size:.92rem;display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between}
 </style>
 </head>
 <body>
-<main class="wrap">
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+<main class="wrap" id="conteudo" tabindex="-1">
   <a class="brand" href="./"><span class="brand-mark" aria-hidden="true">K</span> KORA</a>
   <h1>Política de privacidade</h1>
-  <p class="updated">Última atualização: 16 de dezembro de 2026.</p>
+  <p class="updated">Última atualização: 17 de dezembro de 2026.</p>
 
   <p>A Kora é o sistema de agenda, catálogo e vitrine que pequenas empresas usam para receber agendamentos e pedidos pelo link. Esta página explica, em linguagem simples, quais dados pessoais a gente coleta, para que usa e como você pode pedir acesso, correção ou exclusão dos seus dados.</p>
 
@@ -46,6 +49,7 @@
     <li><strong>Conta do cliente:</strong> nome, e-mail e telefone/WhatsApp.</li>
     <li><strong>CPF (opcional):</strong> só se você quiser informar no cadastro. Ele serve para a empresa confirmar que quem retira o produto é quem comprou. Você pode usar a Kora sem informar CPF.</li>
     <li><strong>Pedidos e agendamentos:</strong> produtos ou serviços escolhidos, data e horário, observações que você escrever e o histórico das suas compras e reservas em cada empresa.</li>
+    <li><strong>Entrega (só quando você escolhe receber em casa):</strong> nome e WhatsApp de quem vai receber, CEP, rua, número, complemento, bairro, cidade, UF e ponto de referência, se você informar. Esses dados ficam registrados no pedido para a empresa conseguir entregar. Se você escolher retirar na loja, nenhum endereço é pedido.</li>
     <li><strong>Conta da empresa:</strong> nome da empresa, e-mail de acesso, telefone, endereço comercial que a própria empresa publicar na vitrine e os dados que ela cadastra no painel.</li>
     <li><strong>Dados técnicos:</strong> registros de segurança, como tentativas de acesso e de uso de código promocional, guardados de forma reduzida para proteger o sistema contra abuso.</li>
   </ul>
@@ -57,6 +61,7 @@
   <ul>
     <li>Criar e proteger a sua conta.</li>
     <li>Registrar pedidos e agendamentos e mostrar esse histórico para você e para a empresa escolhida.</li>
+    <li>Entregar o seu pedido no endereço informado, quando você escolhe entrega. O endereço aparece só para a empresa daquele pedido.</li>
     <li>Permitir que a empresa confirme sua identidade na retirada, quando você informar o CPF.</li>
     <li>Enviar e-mails necessários do serviço, como confirmação de conta e recuperação de senha.</li>
     <li>Cobrar a assinatura das empresas que usam a Kora.</li>
@@ -74,11 +79,15 @@
   <p>Para operar, a Kora usa prestadores de serviço que tratam dados apenas para essa finalidade:</p>
   <ul>
     <li><strong>Supabase:</strong> banco de dados e login das contas.</li>
-    <li><strong>Cloudflare:</strong> hospedagem do site e proteção contra robôs.</li>
+    <li><strong>Cloudflare:</strong> hospedagem do site e proteção contra robôs. Nas telas de entrar, criar conta e recuperar senha, a verificação anti-robô é o Cloudflare Turnstile: ele confere sinais técnicos do navegador para barrar robôs e devolve para a Kora só o resultado dessa conferência.</li>
+    <li><strong>ViaCEP:</strong> quando você digita o CEP completo na entrega, a Kora consulta o ViaCEP enviando só os números do CEP, para preencher rua, bairro, cidade e UF. Número da casa, complemento, ponto de referência, nome e telefone não vão nessa consulta, e os campos preenchidos continuam editáveis por você.</li>
     <li><strong>Resend:</strong> envio dos e-mails do sistema.</li>
     <li><strong>Asaas:</strong> cobrança da assinatura das empresas. Dados de pagamento são tratados pelo Asaas; a Kora não guarda número de cartão.</li>
     <li><strong>Google:</strong> apenas quando você escolhe entrar com a conta Google, como explicado acima.</li>
   </ul>
+
+  <h2>Armazenamento no seu aparelho</h2>
+  <p>A Kora guarda algumas informações no próprio navegador do seu aparelho (armazenamento local), só para o site funcionar: o carrinho de cada loja, a sua escolha de tema claro ou escuro na vitrine e a sessão da sua conta, para você não precisar entrar de novo a cada visita. A demonstração separada, com dados fictícios, também fica guardada só no aparelho. Nada disso é usado para publicidade nem para acompanhar você em outros sites. Você pode apagar esses dados limpando os dados do site nas configurações do navegador; ao fazer isso, o carrinho some e você precisa entrar de novo na conta.</p>
 
   <h2>Por quanto tempo</h2>
   <p>A gente guarda os dados enquanto a conta existir e pelo tempo necessário para cumprir obrigações legais, resolver disputas e manter registros de segurança e auditoria. Quando você pede a exclusão, a gente apaga ou anonimiza o que não precisar ser mantido por lei.</p>

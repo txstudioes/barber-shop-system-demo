@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217e">
+<link rel="stylesheet" href="css/style.css?v=20261217g">
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
   .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
@@ -127,9 +127,9 @@
             </div>
           </div>
         </div>
-        <p class="sub">Mensalidade padrão da Kora: R$ 119,90 por
-          empresa, editável em cada empresa (o preço final ainda não foi
-          decidido). Empresa permanente (presente) conta R$ 0 e aparece
+        <p class="sub">Mensalidade da Kora, preço decidido: R$ 119,90
+          por mês por empresa (o CEO pode ajustar em cada empresa).
+          Empresa permanente (presente) conta R$ 0 e aparece
           separada. Números calculados dos dados cadastrados, nenhum inventado.</p>
       </section>
 
@@ -161,8 +161,18 @@
       <section id="tab-create" class="hidden">
         <div class="card">
           <h2>Criar nova empresa</h2>
-          <p class="sub">Empresa não se cadastra sozinha: a conta nasce aqui,
-            ao fechar a assinatura.</p>
+          <p class="sub">Empresa não se cadastra sozinha. Na demonstração,
+            a conta fictícia nasce neste formulário; empresa real entra
+            pelo processo de implantação da Kora.</p>
+          <div id="createRealNotice" class="hidden">
+            <p class="sub"><strong>Empresa real não é criada por esta
+              tela.</strong> Ela nasce pelo processo de implantação da
+              Kora (conta do dono criada no Auth e promoção no banco),
+              ao fechar a assinatura. Por segurança, não digite senha
+              de dono aqui: este formulário é só da demonstração e fica
+              escondido no modo real.</p>
+          </div>
+          <div id="createFormWrap">
           <div class="form-grid">
             <div><label>Nome da empresa</label>
               <input id="newName" placeholder="Empresa Exemplo"></div>
@@ -180,9 +190,10 @@
               <input id="newCity" placeholder="Cidade da empresa"></div>
             <div><label>Plano da assinatura</label>
               <input id="newPlan" placeholder="Mensal"></div>
-            <div><label>Mensalidade (R$/mês, editável)</label>
+            <div><label>Mensalidade (R$/mês)</label>
               <input id="newMonthly" inputmode="decimal" value="119,90">
-              <small>Valor sugerido de demonstração. Permanente (presente) fica R$ 0.</small></div>
+              <small>Preço decidido da Kora: R$ 119,90/mês por empresa.
+                Permanente (presente) fica R$ 0.</small></div>
             <div><label>Status da assinatura</label>
               <select id="newStatus">
                 <option value="ativa">Ativa</option>
@@ -203,6 +214,7 @@
               </select></div>
           </div>
           <button id="createBtn">Criar empresa</button>
+          </div>
           <div class="msg" id="createMsg"></div>
         </div>
       </section>
@@ -261,23 +273,23 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261217e';
-import { loadDb, saveDb } from './js/store.js?v=20261217e';
+} from './js/core.js?v=20261217g';
+import { loadDb, saveDb } from './js/store.js?v=20261217g';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError, realVerifyMfa,
   loadMoreRealAudit, loadMoreRealShops, pageMeta, mergeLoadedIntoSnapshot, hasPendingSync,
   serializePendingSync, parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261217e';
-import { mountCaptcha } from './js/captcha.js?v=20261217e';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261217e';
+} from './js/real.js?v=20261217g';
+import { mountCaptcha } from './js/captcha.js?v=20261217g';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261217g';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261217e';
-import { applyCleanUrl } from './js/routes.js?v=20261217e';
-import { mountGlassNav } from './js/glass-nav.js?v=20261217e';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217e';
+} from './js/supabase.js?v=20261217g';
+import { applyCleanUrl } from './js/routes.js?v=20261217g';
+import { mountGlassNav } from './js/glass-nav.js?v=20261217g';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261217g';
 // Link de recuperacao que cair no Master vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth.
 if (parseRecoveryReturn(location.search, location.hash)) {
@@ -469,7 +481,7 @@ const centsToInput = cents => (cents / 100).toFixed(2).replace('.', ',');
 const TABS = {
   ceo: ['Visão do CEO', 'Faturamento, empresas e alertas da Kora'],
   shops: ['Empresas', 'Todas as empresas, status e mensalidade'],
-  create: ['Nova empresa', 'A conta nasce aqui, ao fechar a assinatura'],
+  create: ['Nova empresa', 'Empresa real entra pela implantação; formulário só na demonstração'],
   security: ['Segurança', 'Verificação em duas etapas da sua conta'],
   audit: ['Auditoria', 'Toda ação master registrada'],
 };
@@ -560,7 +572,8 @@ function renderCeo() {
   $('ceoOps').innerHTML = [
     ['Profissionais', t.professionals],
     ['Produtos cadastrados', t.products],
-    ['Assinaturas do clube', t.subscriptions],
+    // Clube so na demonstracao: no real nao entra como metrica.
+    ...(realMode ? [] : [['Assinaturas do clube', t.subscriptions]]),
     ['Empresas com acesso', t.activeShops],
   ].map(([label, value]) => `<div class="row"><span>${label}</span><strong>${value}</strong></div>`).join('');
   animateDashboard($('tab-ceo'));
@@ -591,7 +604,7 @@ function renderShops() {
       · mensalidade: <strong>${sub.permanent ? 'R$ 0 (presente)' : `${formatBRL(sub.monthlyCents)}/mês`}</strong>
       ${sub.trialEndsAt ? ` · fim do teste: ${fmtDate(sub.trialEndsAt)}` : ''}
       ${sub.dueAt ? ` · vencimento: ${fmtDate(sub.dueAt)}` : ''}<br>
-      ${s.mode === 'catalogo' ? `loja/catálogo · ${s.products || 0} produtos` : `${s.professionals} profissionais`} · ${s.clients} clientes · ${s.orders} pedidos · ${s.appointments} agendamentos · ${s.subscriptions} assinaturas no clube</small>
+      ${s.mode === 'catalogo' ? `loja/catálogo · ${s.products || 0} produtos` : `${s.professionals} profissionais`} · ${s.clients} clientes · ${s.orders} pedidos · ${s.appointments} agendamentos${realMode ? '' : ` · ${s.subscriptions} assinaturas no clube`}</small>
       <div class="form-grid">
         <div><label>Status da assinatura</label>
           <select id="sub-status-${s.id}">
@@ -609,8 +622,10 @@ function renderShops() {
         <div><label>Vencimento</label>
           <input id="sub-due-${s.id}" type="date" value="${sub.dueAt || ''}"></div>
       </div>
-      <label>Nova senha do dono</label>
-      <input type="password" id="reset-${s.id}" placeholder="mínimo 8 caracteres">
+      ${realMode
+        ? '<small>Senha do dono real só muda pelo “Esqueci a senha” do próprio dono, na entrada da empresa.</small>'
+        : `<label>Nova senha do dono</label>
+      <input type="password" id="reset-${s.id}" placeholder="mínimo 8 caracteres">`}
       ${mine
         ? `<button class="open-panel-btn" data-openpanel="${escapeHtml(s.slug)}">Abrir painel da ${escapeHtml(s.name)}</button>
            <small>Você também é dono desta empresa: abre já logado, sem pedir senha de novo.</small>`
@@ -620,7 +635,7 @@ function renderShops() {
     <span class="actions">
       <button class="ghost" data-subsave="${s.id}">Salvar assinatura</button>
       <button class="ghost" data-toggle="${s.id}" data-active="${s.active ? '0' : '1'}">${s.active ? 'Bloquear' : 'Reativar'}</button>
-      <button class="ghost" data-reset="${s.id}">Redefinir senha</button>
+      ${realMode ? '' : `<button class="ghost" data-reset="${s.id}">Redefinir senha</button>`}
     </span></div>`;
   }).join('')
     : '<p class="sub">Nenhuma empresa encontrada com essa busca/filtro.</p>';
@@ -681,13 +696,21 @@ function renderShops() {
     const id = el.dataset.subsave;
     // Senha digitada aqui NAO vai junto com a assinatura: avisar em vez
     // de fingir que salvou tudo.
-    if ($(`reset-${id}`).value) {
+    if ($(`reset-${id}`)?.value) {
       return show('shopsMsg', 'A nova senha do dono não salva junto com a assinatura. '
         + (realMode
           ? 'Senha de dono real só muda pelo “Esqueci a senha” do próprio dono. Apague o campo de senha e salve a assinatura.'
           : 'Use o botão Redefinir senha para a senha, e Salvar alterações para a assinatura.'), 'err');
     }
     const status = $(`sub-status-${id}`).value;
+    // Bloquear/cancelar pela assinatura tambem confirma nomeando a
+    // empresa, igual ao botao Bloquear.
+    const shopRow = shops.find(s => s.id === id);
+    if (['bloqueada', 'cancelada'].includes(status)
+        && shopRow && shopRow.subscription.status !== status
+        && !window.confirm(
+          `Mudar a assinatura de “${shopRow.name}” para ${STATUS_LABEL[status]}? `
+          + 'O dono perde o acesso ao painel e a vitrine sai do ar.')) return;
     const monthlyCents = status === 'permanente'
       ? 0 : parseMonthlyToCents($(`sub-monthly-${id}`).value);
     if (monthlyCents === null) {
@@ -716,6 +739,15 @@ function renderShops() {
     }
   }));
   document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => runOnce(el, async () => {
+    const shopRow = shops.find(s => s.id === el.dataset.toggle);
+    const name = shopRow?.name || 'esta empresa';
+    if (el.dataset.active === '0' && !window.confirm(
+      shopRow?.subscription.permanent
+        ? `Bloquear “${name}”? Ela é permanente (presente): o bloqueio `
+          + 'genérico não suspende o acesso dela; para suspender, troque '
+          + 'o status da assinatura.'
+        : `Bloquear a empresa “${name}”? O dono perde o acesso ao `
+          + 'painel e a vitrine sai do ar até você reativar.')) return;
     el.disabled = true;
     try {
       masterSetShopActive(db, token, el.dataset.toggle, el.dataset.active === '1');
@@ -805,6 +837,10 @@ function enterPanel() {
   if (pendingRestored && realMode && hasPendingSync(db, realSnap)) {
     persist().then(() => render()).catch(() => {});
   }
+  // Nova empresa: no real so o aviso, sem formulario nem campo de
+  // senha para preencher a toa; o formulario e so da demonstracao.
+  $('createRealNotice').classList.toggle('hidden', !realMode);
+  $('createFormWrap').classList.toggle('hidden', realMode);
   const label = realMode ? 'KORA REAL' : 'DEMONSTRAÇÃO';
   $('modePillSide').textContent = label;
   $('modePillTop').textContent = label;
@@ -913,9 +949,11 @@ $('createBtn').onclick = () => runOnce($('createBtn'), async () => {
   if (realMode) {
     // Empresa real nasce com conta do dono criada no Auth e promocao no
     // banco (guia de implantacao); o site nao tem chave secreta para
-    // criar login de outra pessoa, e nao vai ter.
+    // criar login de outra pessoa, e nao vai ter. O formulario fica
+    // escondido no real; se algo foi digitado, a senha e apagada aqui.
+    $('newPassword').value = '';
     return show('createMsg',
-      'Empresa real é criada pelo processo de implantação da Kora (conta do dono + banco), não por esta tela. Nesta etapa as reais são TX Studio e BHRISA.',
+      'Empresa real é criada pelo processo de implantação da Kora (conta do dono + banco), não por esta tela.',
       'err');
   }
   const status = $('newStatus').value;

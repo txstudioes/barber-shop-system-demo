@@ -27,7 +27,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217e">
+<link rel="stylesheet" href="css/style.css?v=20261217g">
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -98,8 +98,8 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261217e';
-import { loadDb, saveDb } from './js/store.js?v=20261217e';
+} from './js/core.js?v=20261217g';
+import { loadDb, saveDb } from './js/store.js?v=20261217g';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -109,13 +109,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261217e';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217e';
-import { mountCaptcha } from './js/captcha.js?v=20261217e';
+} from './js/real.js?v=20261217g';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217g';
+import { mountCaptcha } from './js/captcha.js?v=20261217g';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261217e';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217e';
+} from './js/payment.js?v=20261217g';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217g';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -186,6 +186,19 @@ let pub = null;
 // (payment_enabled true vindo do banco). Falso ou desconhecido =
 // sem painel de pagamento; pedido/agendamento segue pelo WhatsApp.
 const paymentEnabled = () => realMode && pub?.paymentEnabled === true;
+// So status que ainda aceita pagamento mostra "Pagar pelo site" no
+// perfil: cancelado/estornado/pago/em analise nao se paga de novo.
+// Sem status gravado vale o padrao do banco: pendente.
+const canPayPaymentStatus = status =>
+  ['pendente', 'vencido', 'recusado'].includes(status || 'pendente');
+// Status do agendamento com rotulo certo (concluido nao e confirmado).
+const appointmentStatusLabel = status => ({
+  confirmado: 'Confirmado', cancelado: 'Cancelado', concluido: 'Concluído',
+}[status] || status || 'Confirmado');
+// Momento do agendamento para ordem e para saber se ainda e futuro
+// (hoje em horario que ja passou nao e futuro).
+const appointmentMoment = a => new Date(`${a.date}T${a.time || '00:00'}`).getTime();
+const appointmentIsFuture = a => appointmentMoment(a) >= Date.now();
 // Pix direto da empresa: chave propria cadastrada pelo dono. Sem
 // Asaas: cliente paga na chave da loja e manda comprovante; dono
 // confirma manual. So aparece com pixEnabled true vindo do banco.
@@ -245,16 +258,30 @@ async function refreshShopPaymentConfig(force = false) {
 function mountPixDirect(el, { amountCents, txid, title, whatsappUrl }) {
   if (!el || !pixDirectEnabled() || !(amountCents > 0)) return false;
   let payload;
+  let qr;
   try {
     payload = buildPixPayload({ key: pub.pixKey, keyType: pub.pixKeyType,
       receiverName: pub.pixReceiverName, city: pub.pixReceiverCity,
       amountCents, txid });
-  } catch { return false; }
+    qr = qrSvg(payload, { title: 'QR Code Pix da loja' });
+  } catch {
+    // Chave/dado do Pix invalido: nunca sumir em silencio deixando a
+    // pessoa esperando um QR que nao vem. Avisa e manda combinar o
+    // pagamento pelo WhatsApp da loja.
+    el.innerHTML = `<section class="pix-direct" aria-label="${escapeHtml(title)}">
+      <h3>${escapeHtml(title)}</h3>
+      <p class="sub">Não foi possível gerar o Pix da loja agora. Combine o
+      pagamento de <strong>${escapeHtml(formatBRL(amountCents))}</strong>
+      pelo WhatsApp da loja.</p>
+      ${whatsappUrl ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(whatsappUrl)}">Combinar pagamento pelo WhatsApp</a>` : ''}
+      </section>`;
+    return false;
+  }
   el.innerHTML = `<section class="pix-direct" aria-label="${escapeHtml(title)}">
     <h3>${escapeHtml(title)}</h3>
     <p class="sub">Pague <strong>${escapeHtml(formatBRL(amountCents))}</strong> no Pix direto para
     <strong>${escapeHtml(pub.pixReceiverName)}</strong>. Confira o nome de quem recebe no seu banco antes de confirmar.</p>
-    <div class="pix-qr">${qrSvg(payload, { title: 'QR Code Pix da loja' })}</div>
+    <div class="pix-qr">${qr}</div>
     <label>Pix copia e cola</label>
     <textarea readonly rows="3" data-pix-direct-payload>${escapeHtml(payload)}</textarea>
     <button type="button" class="ghost" data-copy-pix-direct>Copiar código Pix</button>
@@ -279,7 +306,7 @@ try {
     + `<div class="brand">Kora</div><h1 style="margin-top:14px">${unavailable ? 'Página temporariamente indisponível' : 'Empresa não encontrada'}</h1>`
     + `<p class="sub">${unavailable
       ? 'Esta empresa está com os agendamentos online pausados no momento. Tente de novo mais tarde ou fale direto com a empresa.'
-      : 'Confira o link que a empresa te passou.'}</p></section></div>`;
+      : 'Confira o link que a empresa passou para você.'}</p></section></div>`;
 window.__koraBooted = true; clearTimeout(window.__koraBootTimer);
   throw new Error('loja invalida');
 }
@@ -715,7 +742,7 @@ if (realMode) {
 // Cache do perfil real (pedidos/agendamentos/codigos vindos do banco).
 let realProfile = { orders: [], appts: [], uses: [] };
 const enrichOrder = o => {
-  const labels = { recebido: 'Recebido', preparando: 'Preparando', enviado: 'Enviado', entregue: 'Entregue' };
+  const labels = { recebido: 'Recebido', preparando: 'Preparando', enviado: 'Enviado', entregue: 'Entregue', cancelado: 'Cancelado' };
   const base = o.shippedAt || o.createdAt;
   const from = base ? new Date(new Date(base).getTime() + 10 * 86400000) : null;
   const to = base ? new Date(new Date(base).getTime() + 25 * 86400000) : null;
@@ -1034,22 +1061,24 @@ function renderAccountModal(welcome = '') {
           <small>${escapeHtml(o.delivery.label)}${o.delivery.from && o.delivery.to
             ? ` · previsão entre ${fmtDate(o.delivery.from)} e ${fmtDate(o.delivery.to)}` : ''}</small>
           ${paymentEnabled() ? `<p><span class="payment-status">${escapeHtml(paymentStatusLabel(o.paymentStatus || 'pendente'))}</span></p>
-          ${o.paymentStatus !== 'pago' && o.totalCents > 0 ? `<button type="button" data-pay-order="${o.id}" data-pay-amount="${o.totalCents}">Pagar pelo site</button><div data-pay-area="${o.id}"></div>` : ''}` : ''}
+          ${o.status !== 'cancelado' && canPayPaymentStatus(o.paymentStatus) && o.totalCents > 0 ? `<button type="button" data-pay-order="${o.id}" data-pay-amount="${o.totalCents}">Pagar pelo site</button><div data-pay-area="${o.id}"></div>` : ''}` : ''}
         </article>`).join('')
         : '<p class="sub">Você ainda não fez pedido nesta loja. Suas compras aparecem aqui.</p>'}
     </section>` : ''}
     ${appts.length || pub.mode !== 'catalogo' ? `
     <section class="profile-section" aria-label="Meus agendamentos">
       <h3>Meus agendamentos</h3>
-      ${appts.length ? appts.slice().reverse().slice(0, 5).map(a => `
+      ${appts.length ? appts.slice()
+        .sort((x, y) => appointmentMoment(y) - appointmentMoment(x))
+        .slice(0, 5).map(a => `
         <div class="my-appt"><span><strong>${clean(a.serviceName)}</strong>
           <small>${escapeHtml(a.date.split('-').reverse().join('/'))} às ${escapeHtml(a.time)}
-            · ${escapeHtml(a.barberName)} · ${a.status === 'cancelado' ? 'Cancelado' : 'Confirmado'}</small>
+            · ${escapeHtml(a.barberName)} · ${escapeHtml(appointmentStatusLabel(a.status))}</small>
           ${a.promoCode ? `<small>Código ${escapeHtml(a.promoCode)}</small>` : ''}
           ${paymentEnabled() && a.finalTotalCents > 0 ? `<br><span class="payment-status">${escapeHtml(paymentStatusLabel(a.paymentStatus || 'pendente'))}</span>` : ''}</span>
-          ${a.status === 'confirmado'
+          ${a.status === 'confirmado' && appointmentIsFuture(a)
             ? `<button type="button" class="ghost danger" data-acc-cancel="${a.id}">Cancelar</button>` : ''}
-          ${paymentEnabled() && a.status === 'confirmado' && a.paymentStatus !== 'pago' && a.finalTotalCents > 0
+          ${paymentEnabled() && a.status === 'confirmado' && canPayPaymentStatus(a.paymentStatus) && a.finalTotalCents > 0
             ? `<button type="button" data-pay-appointment="${a.id}" data-pay-amount="${a.finalTotalCents}">Pagar pelo site</button><div data-pay-area="${a.id}"></div>` : ''}
         </div>`).join('')
         : '<p class="sub">Você ainda não tem agendamento nesta empresa.</p>'}
@@ -1416,11 +1445,13 @@ if (pub.mode === 'catalogo') {
     const moreArea = $('catalogMore');
     if (moreArea && realMode) {
       const meta = pageMeta(db, pub.id, 'products');
+      const loadedLabel = meta.loaded === 1
+        ? '1 produto carregado' : `${meta.loaded} produtos carregados`;
       moreArea.innerHTML = meta.hasMore
-        ? `<div class="row"><span><small>${meta.loaded} produto(s) carregado(s). Há mais no catálogo.</small></span>`
+        ? `<div class="row"><span><small>${loadedLabel}. Há mais no catálogo.</small></span>`
           + '<button type="button" class="ghost" id="catalogLoadMore">Carregar mais produtos</button></div>'
           + '<div class="msg" id="catalogMoreMsg" role="status"></div>'
-        : (meta.loaded ? `<p class="sub">${meta.loaded} produto(s) carregado(s).</p>` : '');
+        : (meta.loaded ? `<p class="sub">${loadedLabel}.</p>` : '');
       const moreBtn = $('catalogLoadMore');
       if (moreBtn) moreBtn.onclick = () => runOnce(moreBtn, async () => {
         moreBtn.textContent = 'Carregando...';
@@ -2057,7 +2088,23 @@ if (pub.mode === 'catalogo') {
   });
   bindThemeToggle();
   bindAccount();
-  onCustomerChanged = () => renderCart();
+  onCustomerChanged = () => {
+    if (!customer) {
+      // Sair limpa o que era daquela conta neste aparelho: carrinho,
+      // endereco de entrega e codigo promocional aguardando uso nao
+      // ficam para a proxima pessoa que abrir a loja aqui.
+      cart = [];
+      try { localStorage.removeItem(CART_KEY); } catch {}
+      promoInput = ''; appliedPromo = ''; realPromoDiscount = null;
+      promoMsg = ''; promoMsgKind = '';
+      finalizedSignature = ''; finalizedOrder = null;
+      deliveryAddress = { name: '', phone: '', cep: '', street: '',
+        number: '', neighborhood: '', city: '', uf: '', complement: '',
+        reference: '' };
+      cepMsg = ''; cepLookupFor = '';
+    }
+    renderCart();
+  };
   onRecommendAdd = (productId, el) => {
     const prod = pub.products.find(x => x.id === productId);
     if (!prod || !prod.available) return;
@@ -2211,7 +2258,7 @@ $('page').innerHTML = `
     <section class="site-section" id="servicos" aria-label="Serviços">
       <h2>Serviços</h2>
       <p class="sub">${showBlock('booking')
-        ? 'Escolha o serviço e já caia no agendamento com ele selecionado.'
+        ? 'Escolha o serviço e já vá direto para o agendamento com ele selecionado.'
         : 'Conheça os serviços da empresa.'}</p>
       ${pub.services.length ? `<div class="service-grid">${pub.services.map(s => `
         <article class="service-card${s.active === false ? ' sold-out' : ''}">
@@ -2447,16 +2494,21 @@ function updateBookButton() {
 function renderMyAppointments() {
   const area = $('myAppointments');
   if (!customer) { area.innerHTML = ''; return; }
+  // Futuros de verdade: confirmado, ainda nao passou (hoje em horario
+  // passado nao entra) e do mais perto para o mais longe, venha a
+  // lista do banco ou da demonstracao em qualquer ordem. Cancelado e
+  // concluido ficam no historico do perfil, nao aqui.
   const mine = (realMode ? realProfile.appts
     : customerAppointments(db, customerToken, pub.id))
-    .filter(a => a.date >= isoLocal(today));
+    .filter(a => a.status === 'confirmado' && appointmentIsFuture(a))
+    .sort((x, y) => appointmentMoment(x) - appointmentMoment(y));
   area.innerHTML = `<div class="my-appointments">
     <h4>Meus agendamentos</h4>
     ${mine.length ? mine.map(a => `
       <div class="my-appt">
         <span><strong>${clean(a.serviceName)}</strong>
           <small>${escapeHtml(dateLabel(a.date))} às ${escapeHtml(a.time)} · ${escapeHtml(a.barberName)}</small>
-          <small>${a.status === 'cancelado' ? 'Cancelado' : 'Confirmado'}</small>
+          <small>${escapeHtml(appointmentStatusLabel(a.status))}</small>
           ${(a.products || []).length ? `<small>Produtos: ${a.products.map(i =>
             `${i.qty}x ${escapeHtml(i.name)}${i.size ? ` (${escapeHtml(i.size)})` : ''}`).join(', ')}
             · ${formatBRL(a.productsTotalCents || 0)}</small>` : ''}
@@ -2603,6 +2655,8 @@ function renderCalendar() {
 }
 
 const slotsCache = new Map();
+const slotsLoading = new Set();
+let slotsErrorKey = '';
 function renderSlots() {
   if (!selectedServiceId || !selectedBarberId) {
     $('slots').innerHTML = '<small>Escolha o serviço e o profissional.</small>';
@@ -2612,10 +2666,33 @@ function renderSlots() {
   if (realMode) {
     const key = `${selectedBarberId}|${selectedServiceId}|${selectedDate}`;
     if (!slotsCache.has(key)) {
+      if (slotsErrorKey === key) {
+        // Erro de rede/banco nao e "sem horario": nao cacheia lista
+        // vazia e oferece tentar de novo na mesma escolha.
+        $('slots').innerHTML = '<small>Não foi possível buscar os horários agora.</small>'
+          + '<button type="button" class="ghost" data-retry-slots>Tentar de novo</button>';
+        $('slots').querySelector('[data-retry-slots]').onclick = () => {
+          slotsErrorKey = '';
+          renderSlots();
+        };
+        return;
+      }
       $('slots').innerHTML = '<small>Buscando horários livres...</small>';
-      realAvailability(pub.id, selectedBarberId, selectedServiceId, selectedDate)
-        .then(list => { slotsCache.set(key, list); renderSlots(); })
-        .catch(() => { slotsCache.set(key, []); renderSlots(); });
+      if (!slotsLoading.has(key)) {
+        slotsLoading.add(key);
+        realAvailability(pub.id, selectedBarberId, selectedServiceId, selectedDate)
+          .then(list => {
+            slotsLoading.delete(key);
+            if (slotsErrorKey === key) slotsErrorKey = '';
+            slotsCache.set(key, list);
+            renderSlots();
+          })
+          .catch(() => {
+            slotsLoading.delete(key);
+            slotsErrorKey = key;
+            renderSlots();
+          });
+      }
       return;
     }
     slots = slotsCache.get(key);
@@ -3114,7 +3191,7 @@ $('book').onclick = () => runCheckout($('book'), 'Confirmando...', async () => {
       ? ` Código ${s.promo.code}: desconto de ${s.discountLabel}`
         + (s.totalCents !== null ? `, total final ${formatBRL(s.totalCents)}.` : '.')
       : '')
-    + ' Te esperamos!', 'ok');
+    + ' Esperamos você!', 'ok');
   bookingProductQty.clear();
   appliedBookingPromo = ''; realBookingPromoDiscount = null; bookingPromoMsg = '';
   // Se a loja tiver WhatsApp cadastrado, oferece enviar o resumo para ela.
@@ -3156,6 +3233,19 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && bpDetailState) closeBookingProductDetail();
 });
 onCustomerChanged = () => {
+  if (!customer) {
+    // Sair limpa o que aguardava uso daquela conta: codigo
+    // promocional, produtos junto do agendamento e nome/WhatsApp
+    // preenchidos nao ficam para a proxima pessoa neste aparelho.
+    bookingPromoInput = ''; appliedBookingPromo = '';
+    realBookingPromoDiscount = null;
+    bookingPromoMsg = ''; bookingPromoMsgKind = '';
+    bookingProductQty.clear();
+    renderBookingProducts();
+    $('clientName').value = '';
+    $('clientPhone').value = '';
+    $('whatsArea').innerHTML = '';
+  }
   renderAccount();
   renderMyAppointments();
   renderSummary();

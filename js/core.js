@@ -952,6 +952,10 @@ function publicOrder(o) {
     customerPhone: o.customerPhone || '',
     customerCpfMasked: o.customerCpfMasked || '',
     customerAccountId: o.customerAccountId || null,
+    fulfillmentType: o.fulfillmentType || '',
+    deliveryFeeCents: o.deliveryFeeCents || 0,
+    deliveryAddress: o.deliveryAddress || null,
+    deliveryEstimateText: o.deliveryEstimateText || '',
   };
 }
 
@@ -1314,7 +1318,7 @@ export function buildBookingExtras(pub, rawItems) {
 // Resumo do pedido do catalogo: valida cada item contra os produtos
 // publicos daquela empresa (esgotado nao entra, preco vem do cadastro,
 // nunca da tela) e monta o texto/link do WhatsApp da loja.
-export function buildCatalogOrder(pub, cartItems, promo = null) {
+export function buildCatalogOrder(pub, cartItems, promo = null, fulfillment = null) {
   if (Array.isArray(cartItems) && cartItems.length > 50) {
     return {
       ok: false, reason: 'carrinho_grande',
@@ -1348,7 +1352,44 @@ export function buildCatalogOrder(pub, cartItems, promo = null) {
   // aqui so entra o valor final, nunca desconto vindo da tela.
   const discountCents = promo
     ? Math.max(0, Math.min(subtotalCents, Math.round(promo.discountCents) || 0)) : 0;
-  const totalCents = subtotalCents - discountCents;
+  const productsTotalCents = subtotalCents - discountCents;
+  // Retirada/entrega (17/12/2026): so existe escolha se a loja
+  // configurou. Sem configuracao, fulfillment vazio e total de sempre
+  // (combinar pelo WhatsApp). Entrega soma o frete fixo da loja, ou
+  // gratis acima do minimo; endereco invalido barra aqui no nucleo.
+  const deliveryCfg = deliveryConfigOf(pub);
+  const fulfillmentType = ['retirada', 'entrega'].includes(fulfillment?.type)
+    ? fulfillment.type : '';
+  let deliveryFeeCents = 0;
+  let deliveryAddress = null;
+  let freeShipping = false;
+  if (fulfillmentType === 'entrega') {
+    if (!deliveryCfg.deliveryEnabled) {
+      return { ok: false, reason: 'entrega_indisponivel',
+        error: 'Esta loja ainda não configurou entrega. Combine pelo WhatsApp.',
+        items, subtotalCents, discountCents, totalCents: productsTotalCents,
+        deliveryFeeCents: 0, fulfillmentType, promo: null };
+    }
+    const check = validateDeliveryAddress(fulfillment.address || {});
+    if (!check.ok) {
+      return { ok: false, reason: 'endereco_invalido', field: check.field,
+        error: check.error, items, subtotalCents, discountCents,
+        totalCents: productsTotalCents, deliveryFeeCents: 0,
+        fulfillmentType, promo: null };
+    }
+    deliveryAddress = check.address;
+    const quote = deliveryQuote(pub, productsTotalCents);
+    deliveryFeeCents = quote.feeCents || 0;
+    freeShipping = quote.freeShipping || deliveryFeeCents === 0;
+  }
+  if (fulfillmentType === 'retirada' && deliveryCfg.deliveryEnabled
+      && !deliveryCfg.pickupEnabled) {
+    return { ok: false, reason: 'retirada_indisponivel',
+      error: 'Esta loja só entrega. Informe o endereço para continuar.',
+      items, subtotalCents, discountCents, totalCents: productsTotalCents,
+      deliveryFeeCents: 0, fulfillmentType, promo: null };
+  }
+  const totalCents = productsTotalCents + deliveryFeeCents;
   const lines = items.map(i =>
     `- ${i.qty}x ${oneLine(i.name)}${i.size ? ` (tamanho ${oneLine(i.size)})` : ''} · ${formatBRL(i.subtotalCents)}`);
   if (promo && discountCents > 0) {
@@ -1356,6 +1397,22 @@ export function buildCatalogOrder(pub, cartItems, promo = null) {
     lines.push(`Código promocional ${oneLine(promo.code)}: -${formatBRL(discountCents)}`);
   } else if (promo) {
     lines.push(`Código promocional ${oneLine(promo.code)} aplicado.`);
+  }
+  if (fulfillmentType === 'entrega') {
+    lines.push(`Entrega para: ${oneLine(deliveryAddress.name)}`
+      + ` · WhatsApp ${oneLine(deliveryAddress.phone)}`);
+    for (const line of formatDeliveryAddress(deliveryAddress)) {
+      lines.push(oneLine(line));
+    }
+    if (deliveryCfg.deliveryEstimateText) {
+      lines.push(`Prazo: ${oneLine(deliveryCfg.deliveryEstimateText)}`);
+    }
+    lines.push(deliveryFeeCents > 0
+      ? `Frete: ${formatBRL(deliveryFeeCents)}` : 'Frete: grátis');
+  } else if (fulfillmentType === 'retirada') {
+    lines.push('Retirada na loja'
+      + (deliveryCfg.pickupInfoText
+        ? `: ${oneLine(deliveryCfg.pickupInfoText)}` : ''));
   }
   const text = [`Olá, ${oneLine(pub.name)}! Quero fazer um pedido pelo catálogo:`, ...lines,
     `Total: ${formatBRL(totalCents)}`].join('\n');
@@ -1365,8 +1422,14 @@ export function buildCatalogOrder(pub, cartItems, promo = null) {
     ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : null;
   return {
     ok: true, items, subtotalCents, discountCents, totalCents,
+    productsTotalCents, deliveryFeeCents, freeShipping,
+    fulfillmentType, deliveryAddress,
+    deliveryEstimateText: fulfillmentType === 'entrega'
+      ? deliveryCfg.deliveryEstimateText : '',
     subtotalLabel: formatBRL(subtotalCents),
     discountLabel: formatBRL(discountCents),
+    deliveryFeeLabel: deliveryFeeCents > 0
+      ? formatBRL(deliveryFeeCents) : 'Grátis',
     totalLabel: formatBRL(totalCents), text, whatsappUrl,
     promo: promo ? { ...promo, discountCents } : null,
   };
@@ -1614,18 +1677,18 @@ function linkClientToAccount(db, shopId, account) {
 // Previa do pedido do catalogo com codigo: valida e calcula o desconto
 // dos precos cadastrados, SEM registrar uso (so aplicar nao consome).
 // Codigo restrito exige a sessao do cliente (customerToken) ja na previa.
-export function previewCatalogOrder(db, shopId, cartItems, promoCode = '', now = new Date(), { customerToken = null, attemptKey = null } = {}) {
+export function previewCatalogOrder(db, shopId, cartItems, promoCode = '', now = new Date(), { customerToken = null, attemptKey = null, fulfillment = null } = {}) {
   let pub;
   try { pub = publicShop(db, shopId); }
   catch { return { ok: false, error: 'Empresa não encontrada ou indisponível.', items: [], totalCents: 0 }; }
-  const plain = buildCatalogOrder(pub, cartItems);
+  const plain = buildCatalogOrder(pub, cartItems, null, fulfillment);
   if (!plain.ok || !String(promoCode ?? '').trim()) return { ...plain, promoError: '' };
   const applied = applyPromo(db, shopId, promoCode, plain.subtotalCents, now,
     { customerToken, attemptKey, preview: true });
   if (!applied.ok) {
     return { ...plain, promo: null, promoError: applied.error, promoReason: applied.reason };
   }
-  return { ...buildCatalogOrder(pub, cartItems, applied.promo), promoError: '' };
+  return { ...buildCatalogOrder(pub, cartItems, applied.promo, fulfillment), promoError: '' };
 }
 
 // Chave de idempotencia da finalizacao: mesma empresa + mesma
@@ -1663,6 +1726,7 @@ function orderIdempotencyKey(shopId, cartItems, promoCode, identity) {
 // esgotado com o primeiro uso. Passada a janela, e compra nova.
 export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
   customerName = '', customerPhone = '', customerToken = null,
+  fulfillment = null,
 } = {}, now = new Date()) {
   const qtyError = productQtyError(cartItems);
   if (qtyError) {
@@ -1676,7 +1740,12 @@ export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
   const identity = account
     ? `conta:${account.id}`
     : `anon:${String(customerName || '').trim().toLowerCase()}|${String(customerPhone || '').replace(/\D/g, '')}`;
-  const idempotencyKey = orderIdempotencyKey(shopId, cartItems, promoCode, identity);
+  const fulfillmentPart = fulfillment?.type === 'entrega'
+    ? `entrega:${String(fulfillment.address?.cep || '').replace(/\D/g, '')}`
+      + `:${String(fulfillment.address?.number || '').trim().toLowerCase()}`
+    : (fulfillment?.type || '');
+  const idempotencyKey = orderIdempotencyKey(
+    shopId, cartItems, promoCode, `${identity}|${fulfillmentPart}`);
   const duplicateWindow = account
     ? ORDER_IDEMPOTENCY_WINDOW_MS : 15 * 60 * 1000;
   const existing = db.orders.find(o => o.shopId === shopId
@@ -1689,7 +1758,9 @@ export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
     try {
       const pub = publicShop(db, shopId);
       rebuilt = buildCatalogOrder(pub, cartItems, existing.promoCode
-        ? { code: existing.promoCode, discountCents: existing.discountCents } : null);
+        ? { code: existing.promoCode, discountCents: existing.discountCents } : null,
+        { type: existing.fulfillmentType || '',
+          address: existing.deliveryAddress || null });
     } catch { rebuilt = null; }
     if (rebuilt?.ok) return { ...rebuilt, orderId: existing.id, duplicate: true };
     return {
@@ -1700,8 +1771,12 @@ export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
   }
   // Anonimo se identifica e tem freio mais curto; logado usa a conta.
   // A tela real ja exige conta, isto fecha a chamada direta/demo.
-  const anonName = String(customerName || '').trim();
-  const anonPhoneDigits = String(customerPhone || '').replace(/\D/g, '');
+  const anonName = String(customerName
+    || (fulfillment?.type === 'entrega' ? fulfillment.address?.name : '')
+    || '').trim();
+  const anonPhoneDigits = String(customerPhone
+    || (fulfillment?.type === 'entrega' ? fulfillment.address?.phone : '')
+    || '').replace(/\D/g, '');
   if (!account && (anonName.length < 2
       || !/^[0-9]{10,13}$/.test(anonPhoneDigits))) {
     // Codigo restrito continua recusando generico antes da identidade,
@@ -1731,7 +1806,7 @@ export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
       items: [],
     };
   }
-  const order = previewCatalogOrder(db, shopId, cartItems, promoCode, now, { customerToken });
+  const order = previewCatalogOrder(db, shopId, cartItems, promoCode, now, { customerToken, fulfillment });
   if (!order.ok) return order;
   if (order.promoError) {
     return { ok: false, error: order.promoError, reason: order.promoReason, items: order.items };
@@ -1741,9 +1816,18 @@ export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
     id: uid('ord'), shopId, items: order.items, idempotencyKey,
     subtotalCents: order.subtotalCents, discountCents: order.discountCents,
     totalCents: order.totalCents, promoCode: order.promo?.code || '',
+    // Snapshot da entrega: tipo, frete cobrado e endereco de quem
+    // recebe. Endereco so sai para dono da empresa e o proprio cliente
+    // (publicOrder/customerOrders/adminOrders, RLS no banco real).
+    fulfillmentType: order.fulfillmentType || '',
+    deliveryFeeCents: order.deliveryFeeCents || 0,
+    deliveryAddress: order.deliveryAddress || null,
+    deliveryEstimateText: order.deliveryEstimateText || '',
     customerAccountId: account?.id || null,
-    customerName: String(account?.name ?? customerName ?? '').slice(0, 80),
-    customerPhone: String(account?.phone ?? customerPhone ?? '').slice(0, 30),
+    customerName: String(order.deliveryAddress?.name
+      ?? account?.name ?? customerName ?? '').slice(0, 80),
+    customerPhone: String(order.deliveryAddress?.phone
+      ?? account?.phone ?? customerPhone ?? '').slice(0, 30),
     // Snapshot mascarado para conferir identidade na retirada; o CPF
     // completo nunca entra no pedido nem no painel comum.
     customerCpfMasked: maskCpf(account?.cpf),
@@ -1758,7 +1842,7 @@ export function finalizeCatalogOrder(db, shopId, cartItems, promoCode = '', {
         customerName: record.customerName, customerPhone: record.customerPhone,
         customerAccountId: record.customerAccountId,
         subtotalCents: order.subtotalCents, discountCents: order.discountCents,
-        finalCents: order.totalCents, now,
+        finalCents: order.productsTotalCents ?? order.totalCents, now,
       });
     }
   }
@@ -2184,6 +2268,157 @@ function sanitizePixConfig(cfg) {
   return { pixEnabled, pixKeyType, pixKey, pixReceiverName, pixReceiverCity };
 }
 
+
+// Entrega/frete do catalogo (17/12/2026): a loja configura retirada
+// local e/ou entrega com frete fixo, frete gratis acima de um valor,
+// prazo e area atendida em texto. Padrao TUDO desligado: loja que nao
+// configurou (ex.: BHRISA ate a Layla configurar) nao inventa frete;
+// checkout segue como antes, combinando pelo WhatsApp.
+export const BRAZIL_UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO',
+  'MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR',
+  'SC','SP','SE','TO'];
+
+function sanitizeDeliveryConfig(cfg) {
+  const pickupEnabled = cfg.pickupEnabled === true;
+  const deliveryEnabled = cfg.deliveryEnabled === true;
+  const pickupInfoText = String(cfg.pickupInfoText ?? '').trim();
+  const deliveryEstimateText = String(cfg.deliveryEstimateText ?? '').trim();
+  const deliveryAreaText = String(cfg.deliveryAreaText ?? '').trim();
+  if (pickupInfoText.length > 200 || deliveryEstimateText.length > 120
+      || deliveryAreaText.length > 200) {
+    throw new Error('ENTREGA_INVALIDA');
+  }
+  const centsOrNull = (v, { allowZero }) => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < (allowZero ? 0 : 1)
+        || n > MAX_PRICE_CENTS) throw new Error('ENTREGA_INVALIDA');
+    return n;
+  };
+  const deliveryFeeCents = centsOrNull(cfg.deliveryFeeCents, { allowZero: true });
+  const freeShippingAboveCents = centsOrNull(
+    cfg.freeShippingAboveCents, { allowZero: false });
+  // Entrega ligada exige frete definido (pode ser 0 = gratis sempre);
+  // sem valor, a vitrine nao tem o que cobrar nem prometer.
+  if (deliveryEnabled && deliveryFeeCents === null) {
+    throw new Error('ENTREGA_INCOMPLETA');
+  }
+  return {
+    pickupEnabled, pickupInfoText, deliveryEnabled, deliveryFeeCents,
+    freeShippingAboveCents, deliveryEstimateText, deliveryAreaText,
+  };
+}
+
+// Configuracao de entrega como a vitrine/painel leem: campo ausente ou
+// estranho vira desligado, nunca frete inventado.
+export function deliveryConfigOf(shop) {
+  const fee = Number(shop?.deliveryFeeCents);
+  const freeAbove = Number(shop?.freeShippingAboveCents);
+  return {
+    pickupEnabled: shop?.pickupEnabled === true,
+    pickupInfoText: String(shop?.pickupInfoText || ''),
+    deliveryEnabled: shop?.deliveryEnabled === true
+      && Number.isInteger(fee) && fee >= 0,
+    deliveryFeeCents: Number.isInteger(fee) && fee >= 0 ? fee : null,
+    freeShippingAboveCents: Number.isInteger(freeAbove) && freeAbove > 0
+      ? freeAbove : null,
+    deliveryEstimateText: String(shop?.deliveryEstimateText || ''),
+    deliveryAreaText: String(shop?.deliveryAreaText || ''),
+  };
+}
+
+// Frete da entrega para um valor de produtos (ja com desconto do
+// codigo): fixo, ou gratis ao atingir o minimo configurado.
+export function deliveryQuote(shop, productsTotalCents) {
+  const cfg = deliveryConfigOf(shop);
+  const base = Math.max(0, Math.round(Number(productsTotalCents) || 0));
+  const freeShipping = cfg.deliveryEnabled
+    && cfg.freeShippingAboveCents !== null
+    && base >= cfg.freeShippingAboveCents;
+  return {
+    ...cfg,
+    feeCents: !cfg.deliveryEnabled ? null
+      : freeShipping ? 0 : cfg.deliveryFeeCents,
+    freeShipping,
+    missingForFreeCents: cfg.deliveryEnabled
+      && cfg.freeShippingAboveCents !== null && !freeShipping
+      ? cfg.freeShippingAboveCents - base : 0,
+  };
+}
+
+// Endereco de entrega informado pelo cliente: nome e WhatsApp de quem
+// recebe, CEP, rua, numero, bairro, cidade e UF obrigatorios;
+// complemento e ponto de referencia opcionais (referencia em destaque
+// na tela, ajuda o entregador). Devolve endereco limpo ou o primeiro
+// erro em portugues, com o campo para a tela focar.
+export function validateDeliveryAddress(input = {}) {
+  const clean = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+  const name = clean(input.name, 80);
+  const phoneDigits = String(input.phone ?? '').replace(/\D/g, '');
+  const cepDigits = String(input.cep ?? '').replace(/\D/g, '');
+  const street = clean(input.street, 120);
+  const number = clean(input.number, 20);
+  const neighborhood = clean(input.neighborhood, 80);
+  const city = clean(input.city, 80);
+  const uf = clean(input.uf, 2).toUpperCase();
+  const complement = clean(input.complement, 80);
+  const reference = clean(input.reference, 160);
+  const fail = (field, error) => ({ ok: false, field, error, address: null });
+  if (name.length < 2) return fail('name', 'Informe o nome de quem vai receber.');
+  if (!/^[0-9]{10,13}$/.test(phoneDigits)) {
+    return fail('phone', 'Informe um WhatsApp válido de quem vai receber.');
+  }
+  if (!/^[0-9]{8}$/.test(cepDigits) || /^([0-9])\1{7}$/.test(cepDigits)) {
+    return fail('cep', 'Informe um CEP válido com 8 dígitos.');
+  }
+  if (street.length < 3) return fail('street', 'Informe a rua da entrega.');
+  if (!number) return fail('number', 'Informe o número da casa (ou S/N).');
+  if (neighborhood.length < 2) return fail('neighborhood', 'Informe o bairro da entrega.');
+  if (city.length < 2) return fail('city', 'Informe a cidade da entrega.');
+  if (!BRAZIL_UFS.includes(uf)) return fail('uf', 'Informe a UF da entrega (ex.: ES).');
+  return {
+    ok: true, field: '', error: '',
+    address: {
+      name, phone: phoneDigits,
+      cep: `${cepDigits.slice(0, 5)}-${cepDigits.slice(5)}`,
+      street, number, neighborhood, city, uf, complement, reference,
+    },
+  };
+}
+
+// Endereco em linhas para painel e mensagem do WhatsApp. Ponto de
+// referencia sai em linha propria, em destaque.
+export function formatDeliveryAddress(address) {
+  if (!address || typeof address !== 'object') return [];
+  const line1 = [address.street, address.number].filter(Boolean).join(', ')
+    + (address.complement ? ` - ${address.complement}` : '');
+  const line2 = [address.neighborhood,
+    [address.city, address.uf].filter(Boolean).join('/'),
+    address.cep ? `CEP ${address.cep}` : ''].filter(Boolean).join(' · ');
+  return [line1, line2,
+    address.reference ? `Ponto de referência: ${address.reference}` : '',
+  ].filter(Boolean);
+}
+
+// ViaCEP (17/12/2026, pedido do Lucas): digitar o CEP preenche rua,
+// bairro, cidade e UF, tudo editavel para a pessoa confirmar/corrigir
+// e informar numero e complemento. Falha ou CEP nao encontrado nunca
+// trava o pedido: a tela cai para o preenchimento manual.
+export function viaCepUrl(cep) {
+  const digits = String(cep ?? '').replace(/\D/g, '');
+  return /^[0-9]{8}$/.test(digits)
+    ? `https://viacep.com.br/ws/${digits}/json/` : null;
+}
+export function parseViaCepResponse(json) {
+  if (!json || typeof json !== 'object' || json.erro) return null;
+  const street = String(json.logradouro || '').trim();
+  const neighborhood = String(json.bairro || '').trim();
+  const city = String(json.localidade || '').trim();
+  const uf = String(json.uf || '').trim().toUpperCase();
+  if (!city || !BRAZIL_UFS.includes(uf)) return null;
+  return { street, neighborhood, city, uf };
+}
+
 // Beneficios da vitrine: ate 4 itens titulo+texto, texto do dono.
 // Na leitura publica (lenient) dado estranho vira lista vazia, sem quebrar
 // a pagina; na escrita do dono, formato invalido e recusado.
@@ -2289,6 +2524,8 @@ export function adminShop(db, token) {
     pixKey: shop.pixKey || '',
     pixReceiverName: shop.pixReceiverName || '',
     pixReceiverCity: shop.pixReceiverCity || '',
+    // Entrega/frete: dono le a configuracao inteira, inclusive rascunho.
+    ...deliveryConfigOf(shop),
     clientPath: encodeURIComponent(shop.slug),
   };
 }
@@ -2307,7 +2544,10 @@ export function adminUpdateShop(db, token, fields = {}) {
     carouselEnabled, carouselPosition, banners,
     backgroundImage, backgroundEnabled, backgroundIntensity,
     visibility, customTextTitle, customText,
-    pixEnabled, pixKeyType, pixKey, pixReceiverName, pixReceiverCity } = fields;
+    pixEnabled, pixKeyType, pixKey, pixReceiverName, pixReceiverCity,
+    pickupEnabled, pickupInfoText, deliveryEnabled, deliveryFeeCents,
+    freeShippingAboveCents, deliveryEstimateText,
+    deliveryAreaText } = fields;
   // Auditoria 15/12/2026 (M5): valida TUDO antes de aplicar qualquer
   // campo. Erro em qualquer campo recusa a escrita inteira, sem gravar
   // metade da vitrine (antes, nome/modo/link gravavam antes de o
@@ -2421,6 +2661,33 @@ export function adminUpdateShop(db, token, fields = {}) {
         ? pixReceiverName : shop.pixReceiverName,
       pixReceiverCity: pixReceiverCity !== undefined
         ? pixReceiverCity : shop.pixReceiverCity,
+    }));
+  }
+  // Entrega/frete: valida a configuracao resultante inteira, igual ao
+  // Pix. Entrega ligada sem frete definido recusa sem gravar metade.
+  if ([pickupEnabled, deliveryEnabled].some(
+      v => v !== undefined && typeof v !== 'boolean')) {
+    throw new Error('ENTREGA_INVALIDA');
+  }
+  if ([pickupEnabled, pickupInfoText, deliveryEnabled, deliveryFeeCents,
+       freeShippingAboveCents, deliveryEstimateText, deliveryAreaText]
+      .some(v => v !== undefined)) {
+    const current = deliveryConfigOf(shop);
+    Object.assign(clean, sanitizeDeliveryConfig({
+      pickupEnabled: pickupEnabled !== undefined
+        ? pickupEnabled : current.pickupEnabled,
+      pickupInfoText: pickupInfoText !== undefined
+        ? pickupInfoText : current.pickupInfoText,
+      deliveryEnabled: deliveryEnabled !== undefined
+        ? deliveryEnabled : current.deliveryEnabled,
+      deliveryFeeCents: deliveryFeeCents !== undefined
+        ? deliveryFeeCents : current.deliveryFeeCents,
+      freeShippingAboveCents: freeShippingAboveCents !== undefined
+        ? freeShippingAboveCents : current.freeShippingAboveCents,
+      deliveryEstimateText: deliveryEstimateText !== undefined
+        ? deliveryEstimateText : current.deliveryEstimateText,
+      deliveryAreaText: deliveryAreaText !== undefined
+        ? deliveryAreaText : current.deliveryAreaText,
     }));
   }
   // Tudo valido: agora aplica de uma vez.
@@ -2930,6 +3197,10 @@ export function publicShop(db, shopId) {
       ? (shop.pixReceiverName || '') : '',
     pixReceiverCity: shop.pixEnabled === true
       ? (shop.pixReceiverCity || '') : '',
+    // Entrega/frete configurado pela loja sai na vitrine (e a oferta:
+    // retirada, frete fixo, gratis acima de, prazo e area). Desligado,
+    // deliveryEnabled falso e nenhum frete e prometido.
+    ...deliveryConfigOf(shop),
     segment: vis.identity ? vitrine.segment : '',
     city: vis.identity ? vitrine.city : '',
     description: vis.identity ? vitrine.description : '',

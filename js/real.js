@@ -13,8 +13,8 @@ import {
   deleteRows, rpc, rest, uploadMedia, isUuid, friendlyError, updatePassword, selectPage,
   mfaStatus, enrollMfa, verifyMfa, unenrollMfa,
   googleOAuthUrl, captureOAuthCustomerSession,
-} from './supabase.js?v=20261217c';
-import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217c';
+} from './supabase.js?v=20261217e';
+import { validateOptionalCpf, normalizePriceFields, formatBRL } from './core.js?v=20261217e';
 
 export const REAL_COMPANY_TOKEN = 'kora-real-company';
 export const REAL_MASTER_TOKEN = 'kora-real-master';
@@ -77,6 +77,22 @@ export function shopFromRow(row, { publicView = false } = {}) {
       ? str(row.pix_receiver_name) : '',
     pixReceiverCity: (!publicView || row.pix_enabled === true)
       ? str(row.pix_receiver_city) : '',
+    // Entrega/frete da loja (17/12/2026): configuracao publica da
+    // oferta. Ausente/desligado = sem entrega configurada, checkout
+    // combina pelo WhatsApp como antes. Frete so vale com entrega
+    // ligada e valor inteiro; resto vira null (nunca inventado).
+    pickupEnabled: row.pickup_enabled === true,
+    pickupInfoText: str(row.pickup_info_text),
+    deliveryEnabled: row.delivery_enabled === true
+      && Number.isInteger(row.delivery_fee_cents)
+      && row.delivery_fee_cents >= 0,
+    deliveryFeeCents: Number.isInteger(row.delivery_fee_cents)
+      && row.delivery_fee_cents >= 0 ? row.delivery_fee_cents : null,
+    freeShippingAboveCents: Number.isInteger(row.free_shipping_above_cents)
+      && row.free_shipping_above_cents > 0
+      ? row.free_shipping_above_cents : null,
+    deliveryEstimateText: str(row.delivery_estimate_text),
+    deliveryAreaText: str(row.delivery_area_text),
     active: publicView ? true : row.active !== false,
     ownerId: row.owner_id || '',
     createdAt: row.created_at || null,
@@ -212,6 +228,13 @@ export const orderFromRow = r => ({
   discountCents: r.discount_cents || 0,
   totalCents: r.total_cents || 0,
   promoCode: str(r.promo_code),
+  // Snapshot da entrega: endereco so vem para dono da empresa e o
+  // proprio cliente (RLS de orders); publico nunca le esta tabela.
+  fulfillmentType: str(r.fulfillment_type),
+  deliveryFeeCents: r.delivery_fee_cents || 0,
+  deliveryAddress: r.delivery_address && typeof r.delivery_address === 'object'
+    ? r.delivery_address : null,
+  deliveryEstimateText: str(r.delivery_estimate_text),
   status: r.status,
   paymentStatus: r.payment_status || 'pendente',
   shippedAt: r.shipped_at || null,
@@ -254,6 +277,16 @@ export function shopToRow(shop, { master = false } = {}) {
     pix_key: shop.pixKey || null,
     pix_receiver_name: shop.pixReceiverName || null,
     pix_receiver_city: shop.pixReceiverCity || null,
+    // Entrega/frete e do dono: grava na linha base. Vazio vira null.
+    pickup_enabled: shop.pickupEnabled === true,
+    pickup_info_text: shop.pickupInfoText || null,
+    delivery_enabled: shop.deliveryEnabled === true,
+    delivery_fee_cents: Number.isInteger(shop.deliveryFeeCents)
+      ? shop.deliveryFeeCents : null,
+    free_shipping_above_cents: Number.isInteger(shop.freeShippingAboveCents)
+      ? shop.freeShippingAboveCents : null,
+    delivery_estimate_text: shop.deliveryEstimateText || null,
+    delivery_area_text: shop.deliveryAreaText || null,
   };
   if (master) {
     const sub = shop.subscription || {};
@@ -1582,7 +1615,7 @@ export async function realBook({ shopId, barberId, serviceId, date, time, produc
   return id;
 }
 
-export async function realCreateOrder({ shopId, items, promoCode, customerName, customerPhone }) {
+export async function realCreateOrder({ shopId, items, promoCode, customerName, customerPhone, fulfillment = null }) {
   const validatedItems = validatedProductItems(items);
   const me = await realCustomer();
   if (!me) throw new Error('Entre ou crie sua conta para finalizar.');
@@ -1594,6 +1627,11 @@ export async function realCreateOrder({ shopId, items, promoCode, customerName, 
     p_customer_name: customerName || me.profile.name || '',
     p_customer_phone: customerPhone || me.profile.phone || '',
     p_idempotency_key: key,
+    // Retirada/entrega: o banco recalcula o frete da configuracao da
+    // loja e valida o endereco; valor de frete da tela nunca entra.
+    p_fulfillment_type: fulfillment?.type || '',
+    p_delivery_address: fulfillment?.type === 'entrega'
+      ? (fulfillment.address || null) : null,
   }, me.session);
   return id;
 }

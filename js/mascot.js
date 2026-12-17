@@ -13,7 +13,7 @@ const VARIANTS = {
   happy: ['assets/brand/mascot-happy.webp', 408, 344],
   sleep: ['assets/brand/mascot-sleep.webp', 598, 216],
   laptop: ['assets/brand/mascot-laptop-work.webp', 555, 435],
-  lying: ['assets/brand/mascot-lying.webp?v=20261217c', 760, 422],
+  lying: ['assets/brand/mascot-lying.webp?v=20261217e', 760, 422],
 };
 
 const cleanSlug = slug => String(slug || '').trim().toLowerCase()

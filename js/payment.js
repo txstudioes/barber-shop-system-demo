@@ -14,8 +14,8 @@
 import {
   COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL, ensureSession, friendlyError,
-} from './supabase.js?v=20261217c';
-import { escapeHtml, formatBRL } from './core.js?v=20261217c';
+} from './supabase.js?v=20261217e';
+import { escapeHtml, formatBRL } from './core.js?v=20261217e';
 
 export const PAYMENT_METHODS = [
   { value: 'PIX', label: 'Pix', hint: 'QR Code e copia e cola' },
@@ -38,6 +38,40 @@ export function paymentStatusLabel(status) {
     contestacao: 'Em contestação',
     estornado: 'Estornado',
   }[status] || 'Aguardando pagamento';
+}
+
+// Aviso de taxas para a empresa (pedido do Lucas, 17/12/2026): fica
+// no rodape do painel e perto de onde a empresa ativa pagamento,
+// bem especifico, para ninguem receber menos e achar que faltou
+// dinheiro ou que a Kora/TX Studio descontou. Valores sao as taxas
+// padrao publicadas pelo Asaas em dezembro de 2026 (paginas oficiais
+// de precos e do Pix, conferidas em 17/12/2026); como as proprias
+// paginas mostram valores diferentes por promocao/contrato, o texto
+// fala em faixa e manda conferir a taxa da conta. Nao prometer valor
+// fechado aqui.
+export function paymentFeesNoticeHtml() {
+  return `<div class="payment-fees-notice">
+    <strong>Taxas de pagamento, leia antes de vender</strong>
+    <p><strong>Pix direto na sua chave:</strong> o dinheiro vai direto
+      para a sua conta, sem taxa da Kora e sem taxa do Asaas. Seu banco
+      pode cobrar conforme o tipo da sua conta, principalmente conta
+      de empresa.</p>
+    <p><strong>Pagamento pelo site via Asaas:</strong> o Asaas desconta
+      a taxa dele antes de repassar, então o valor que cai na sua conta
+      é menor que o valor da venda. Isso não é desconto da Kora nem da
+      TX Studio.</p>
+    <p>Taxas padrão publicadas pelo Asaas em dezembro de 2026: Pix e
+      boleto de <strong>R$ 0,79 a R$ 1,99 por pagamento recebido</strong>,
+      conforme promoção de conta nova e contrato; cartão de débito
+      <strong>R$ 0,35 + 1,89%</strong>; cartão de crédito
+      <strong>R$ 0,49 + 1,99% a 4,29%</strong>, conforme o número de
+      parcelas e a promoção.</p>
+    <p>Exemplo: numa venda de R$ 100,00 no Pix pelo Asaas, você recebe
+      entre <strong>R$ 98,01 e R$ 99,21</strong>.</p>
+    <p>As taxas podem mudar e variam por contrato. Confira sempre a
+      taxa da sua conta no Asaas, em Menu do usuário &gt; Taxas, antes
+      de precificar.</p>
+  </div>`;
 }
 
 // Estado visual da cobranca: sucesso so com pago confirmado pelo
@@ -203,6 +237,9 @@ export function mountPaymentPanel(el, {
   recurring = false,
   testOnly = false,
   enabled = true,
+  // Aviso de taxas so na tela da empresa (perto de ativar/pagar);
+  // no checkout do cliente nao entra, para nao confundir quem paga.
+  feesNotice = false,
 } = {}) {
   if (!el) return null;
   // Empresa sem pagamento liberado: painel nao existe na tela. Sem
@@ -223,6 +260,7 @@ export function mountPaymentPanel(el, {
     </div>
     <div data-checkout-steps>${checkoutStepsHtml(stepLabels, 0)}</div>
     ${testOnly ? '<p class="payment-test">TESTE NA TX STUDIO: cobrança sandbox, sem dinheiro real e sem mudar a assinatura permanente.</p>' : ''}
+    ${feesNotice ? paymentFeesNoticeHtml() : ''}
     <div class="checkout-summary" aria-label="Resumo do pagamento">
       <div class="checkout-summary-line">
         <span>Forma escolhida</span>
@@ -382,6 +420,7 @@ export function mountOwnerPayment(el, { shop, realMode }) {
     el.innerHTML = `<section class="payment-panel checkout-panel">
       <h3>Pagamento pelo site</h3>
       <p class="sub">DEMONSTRAÇÃO: pagamento real só aparece na conta verdadeira, começando pela TX Studio em teste sandbox.</p>
+      ${paymentFeesNoticeHtml()}
     </section>`;
     return null;
   }
@@ -391,6 +430,7 @@ export function mountOwnerPayment(el, { shop, realMode }) {
     el.innerHTML = `<section class="payment-panel checkout-panel">
       <h3>Pagamento pelo site</h3>
       <p class="sub">Sua empresa é permanente na Kora, sem mensalidade para pagar. Pagamento direto dos seus clientes abre depois, com conta própria ou subconta, sem misturar seu dinheiro na conta pessoal da Kora.</p>
+      ${paymentFeesNoticeHtml()}
     </section>`;
     return null;
   }
@@ -406,6 +446,7 @@ export function mountOwnerPayment(el, { shop, realMode }) {
           <span class="checkout-secure">${LOCK_ICON} Pagamento seguro</span>
         </div>
         ${checkoutStepsHtml(['Forma de pagamento', 'Seus dados', 'Pagar e confirmar'], 2)}
+        ${paymentFeesNoticeHtml()}
         <div data-open-charge>${chargeHtml(data.charge)}</div>
       </section>`;
       const box = el.querySelector('[data-open-charge]');
@@ -431,5 +472,6 @@ export function mountOwnerPayment(el, { shop, realMode }) {
     title: permanent ? 'Testar pagamento na TX Studio' : 'Pagar assinatura da Kora',
     recurring: !permanent,
     testOnly: permanent && isTx,
+    feesNotice: true,
   });
 }

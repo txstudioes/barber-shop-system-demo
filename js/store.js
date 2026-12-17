@@ -15,7 +15,7 @@ import {
   VISIBILITY_KEYS, defaultVisibility, visibilityOf,
   DEFAULT_BACKGROUND_INTENSITY, normalizeBackgroundIntensity, isSafeImage, normalizePriceFields, formatBRL,
   NICHE_MODELS, nicheModelShop, nicheModelItems,
-} from './core.js?v=20261217q';
+} from './core.js?v=20261217r';
 
 const KEY = 'kora-demo-v2';
 
@@ -338,7 +338,7 @@ export async function migrateDb(db) {
     shopRA = {
       id: 'shop_demo_ra', name: 'Barbearia RA (demonstração)',
       slug: 'barbearia-ra', whatsapp: '', active: true, createdAt: new Date().toISOString(), subscription: demoSubscription(), ownerId: ownerRA.id,
-      segment: 'Barbearia', city: 'Recife/PE', instagram: 'barbeariara', coverImage: 'https://koraagenda.com.br/assets/brand/ra-capa.webp', carouselEnabled: false, carouselPosition: 'topo', banners: [], logoImage: 'https://koraagenda.com.br/assets/brand/ra-logo.webp', backgroundImage: 'https://koraagenda.com.br/assets/brand/ra-fundo.webp', backgroundEnabled: true, backgroundIntensity: 45, brandColor: '#123B6D', headingFont: 'fraunces', bodyFont: 'dm-sans', sameFont: false,
+      segment: 'Barbearia', city: 'Recife/PE', instagram: 'barbeariara', coverImage: 'https://koraagenda.com.br/assets/brand/ra-capa.webp', carouselEnabled: true, carouselPosition: 'topo', banners: [{ image: 'https://koraagenda.com.br/assets/brand/ra-banner-capa.webp', title: 'Barbearia RA · Recife' }, { image: 'https://koraagenda.com.br/assets/brand/ra-banner-clube.webp', title: 'RA Club · clube de assinatura' }, { image: 'https://koraagenda.com.br/assets/brand/ra-banner-kid.webp', title: 'RA Club Kid · clube infantil' }], logoImage: 'https://koraagenda.com.br/assets/brand/ra-logo.webp', backgroundImage: 'https://koraagenda.com.br/assets/brand/ra-fundo-calmo.webp', backgroundEnabled: true, backgroundIntensity: 25, brandColor: '#123B6D', headingFont: 'fraunces', bodyFont: 'dm-sans', sameFont: false,
       description: 'Demonstração de como a vitrine da Barbearia RA fica na Kora. O dono edita tudo na janela da empresa.',
       promoTitle: '', promoText: '', heroTitle: 'Seu horário, do seu jeito',
       customTextTitle: '', customText: '', visibility: defaultVisibility(false),
@@ -359,7 +359,8 @@ export async function migrateDb(db) {
   addIfMissing(db.services, { id: 'serv_ra1', shopId: shopRA.id, name: 'Corte (demonstração)', durationMin: 40, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
   addIfMissing(db.services, { id: 'serv_ra2', shopId: shopRA.id, name: 'Barba (demonstração)', durationMin: 30, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
   addIfMissing(db.services, { id: 'serv_ra3', shopId: shopRA.id, name: 'Corte + Barba (demonstração)', durationMin: 70, priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
-  addIfMissing(db.clubPlans, { id: 'plan_ra1', shopId: shopRA.id, name: 'Clube Demonstração', description: 'Plano de exemplo, fictício de demonstração.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
+  addIfMissing(db.clubPlans, { id: 'plan_ra1', shopId: shopRA.id, name: 'RA Club', description: 'Clube de assinatura da Barbearia RA: corte ilimitado no mês, desconto em outros serviços, preferência no agendamento e sorteios mensais, como divulgado no Instagram da loja. Valor a confirmar com a equipe.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
+  addIfMissing(db.clubPlans, { id: 'plan_ra_kid', shopId: shopRA.id, name: 'RA Club Kid', description: 'Clube infantil da Barbearia RA. Benefícios, idade e valor a confirmar com a equipe.', priceCents: null, priceFrom: false, priceLabel: 'Consultar valor', active: true });
   for (let d = 0; d <= 6; d++) {
     if (!db.hours.some(h => h.shopId === shopRA.id && h.weekday === d)) {
       db.hours.push({ shopId: shopRA.id, weekday: d, open: d === 0 ? null : '09:00', close: d === 0 ? null : '19:00' });

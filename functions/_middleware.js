@@ -12,6 +12,10 @@ const RESERVED = new Set([
   'index', 'api', 'kora', 'loja', 'vitrine', 'vendas', 'privacidade', 'modelos',
 ]);
 const DEMO_SLUGS = new Set(['demo-a','demo-b','barbearia-ra','modelo-loja','modelo-barbearia','modelo-salao','modelo-lava-jato','modelo-mecanico','modelo-academia','modelo-estetica','modelo-pet','modelo-restaurante','modelo-clinica']);
+// Captura discreta (18/12/2026): empresa real em apresentacao a casa.
+// Previa de link bonita (OG com foto e slogan), mas noindex para nao
+// entrar no Google antes de fechar. Fora do sitemap tambem.
+const CAPTURE_SLUGS = new Set(['avuado']);
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -28,6 +32,18 @@ const escapeHtml = value => String(value || '')
   .replace(/"/g, '&quot;');
 
 export function shopSeo(shop, origin) {
+  if (shop.slug === 'avuado') {
+    return {
+      title: 'Avuado Restaurante | Peixe na brasa em Belém/PA',
+      description: 'Peixe Nobre com Sabor Selvagem no Umarizal, em Belém. '
+        + 'Cardápio com os 12 clássicos, encomendas, confraternizações '
+        + 'e Avuado na sua casa.',
+      image: /^https:\/\//.test(shop.cover_url || '')
+        ? shop.cover_url
+        : `${origin}/assets/brand/avuado-capa.webp`,
+      canonical: `${origin}/avuado`,
+    };
+  }
   const catalog = shop.mode === 'catalogo';
   const place = shop.city ? ` em ${shop.city}` : '';
   let title = `${shop.name} | ${catalog ? 'Catálogo' : 'Agendamento online'}${place}`;
@@ -135,7 +151,8 @@ export async function onRequest(context) {
         + '</p></main></body></html>', 404,
         { 'x-robots-tag': 'noindex, nofollow' });
     }
-    return respond(injectSeo(html, shopSeo(rows[0], url.origin)), 200);
+    return respond(injectSeo(html, shopSeo(rows[0], url.origin)), 200,
+      CAPTURE_SLUGS.has(slug) ? { 'x-robots-tag': 'noindex, nofollow' } : {});
   } catch {
     // Banco fora do ar nao derruba a vitrine: entrega a tela generica
     // e o navegador resolve a empresa como hoje (fail open).

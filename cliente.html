@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261217z">
-<script src="js/image-fallback.js?v=20261217z"></script>
+<link rel="stylesheet" href="css/style.css?v=20261218a">
+<script src="js/image-fallback.js?v=20261218a"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -38,6 +38,27 @@ try {
   if (localStorage.getItem('kora-vitrine-theme') === 'light') {
     document.documentElement.dataset.theme = 'light';
     document.querySelector('meta[name="theme-color"]').content = '#ffffff';
+  }
+} catch {}
+// Avuado premium (18/12/2026): kit visual gateado pelo slug avuado.
+// So esta vitrine carrega o CSS extra e as bibliotecas vendor; as
+// outras lojas reais nao mudam. Identidade escura da casa fixa:
+// tema claro guardado no aparelho nao clareia esta pagina.
+try {
+  var avuadoSlug = new URLSearchParams(location.search).get('loja')
+    || location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (avuadoSlug === 'avuado') {
+    document.documentElement.classList.add('avuado-premium');
+    delete document.documentElement.dataset.theme;
+    document.querySelector('meta[name="theme-color"]').content = '#0e2721';
+    ['css/vendor/atropos.min.css', 'css/vendor/splide.min.css',
+     'css/vendor/aos.css', 'css/vendor/photoswipe.css',
+     'css/avuado.css'].forEach(function (href) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href + '?v=20261218a';
+      document.head.appendChild(link);
+    });
   }
 } catch {}
 </script>
@@ -99,8 +120,8 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261217z';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261217z';
+} from './js/core.js?v=20261218a';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261218a';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -110,13 +131,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261217z';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261217z';
-import { mountCaptcha } from './js/captcha.js?v=20261217z';
+} from './js/real.js?v=20261218a';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261218a';
+import { mountCaptcha } from './js/captcha.js?v=20261218a';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261217z';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261217z';
+} from './js/payment.js?v=20261218a';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261218a';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -457,7 +478,10 @@ const carouselBanners = pub.carouselEnabled && Array.isArray(pub.banners) ? pub.
 // rodape). Fora do topo, o hero volta a capa unica de sempre.
 const carouselPosition = ['topo', 'meio', 'baixo'].includes(pub.carouselPosition)
   ? pub.carouselPosition : 'topo';
-const heroBanners = carouselPosition === 'topo' ? carouselBanners : [];
+// Avuado: o hero e a foto grande da capa e os banners viram o
+// carrossel arrastavel logo abaixo (Splide), sem repetir imagem.
+const isAvuado = pub.slug === 'avuado';
+const heroBanners = !isAvuado && carouselPosition === 'topo' ? carouselBanners : [];
 // Movimento escolhido pelo dono: 'automatico' (faixa sozinha) ou
 // 'clique' (parado, cliente passa nas setas/pontinhos).
 const carouselMotion = pub.carouselMotion === 'clique' ? 'clique' : 'automatico';
@@ -578,6 +602,20 @@ function setFloatFab({ icon, badge, label, href, visible, pulse = false }) {
 
 // ---- SEO da empresa (titulo, descricao, Open Graph, schema) ----
 const seo = buildSeo(pub, location.href.split('#')[0]);
+// Avuado em captura (18/12/2026): previa de link bonita com a cara
+// da casa, mas fora do Google ate a casa fechar (noindex). O
+// middleware faz o mesmo no HTML que o robo le sem JS.
+if (pub.slug === 'avuado') {
+  seo.title = 'Avuado Restaurante | Peixe na brasa em Belém/PA';
+  seo.description = 'Peixe Nobre com Sabor Selvagem no Umarizal, em Belém. '
+    + 'Cardápio com os 12 clássicos, encomendas, confraternizações '
+    + 'e Avuado na sua casa.';
+  seo.robots = 'noindex, nofollow';
+  seo.og['og:title'] = seo.title;
+  seo.og['og:description'] = seo.description;
+  seo.twitter['twitter:title'] = seo.title;
+  seo.twitter['twitter:description'] = seo.description;
+}
 document.title = seo.title;
 const setMeta = (selector, attr, value) => {
   let el = document.head.querySelector(selector);
@@ -751,6 +789,151 @@ const raReelsHtml = () => !isBarbeariaRa ? '' : `
         </div>
       </div>
     </section>`;
+// Avuado premium (18/12/2026): secoes da casa no padrao aplicativo
+// que o Lucas pediu. So slug avuado. Textos do dossie da casa, sem
+// preco, horario cravado, telefone ou Pix inventado. Icones Lucide
+// (ISC) em SVG inline. WhatsApp vazio: nenhum botao quebrado; o
+// flutuante so nasce quando a casa confirmar o numero no painel.
+const LUCIDE = {
+  flame: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+  utensils: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
+  gift: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>',
+  users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+  mapPin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>',
+  instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>',
+  message: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>',
+  chefHat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/></svg>',
+  bookOpen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>',
+  sparkles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>',
+};
+const avuadoInstagramUrl = 'https://www.instagram.com/avuadorestaurante/';
+const avuadoTopHtml = () => !isAvuado ? '' : `
+    <section class="site-section" aria-label="Atalhos do Avuado">
+      <div class="avuado-shortcuts">
+        <a class="avuado-shortcut" href="#servicos">
+          <span class="avuado-icon">${LUCIDE.utensils}</span>
+          <strong>Cardápio</strong><small>Os 12 clássicos da casa</small></a>
+        <a class="avuado-shortcut" href="#encomendas">
+          <span class="avuado-icon">${LUCIDE.gift}</span>
+          <strong>Encomendas</strong><small>Para celebrar em casa</small></a>
+        <a class="avuado-shortcut" href="#eventos">
+          <span class="avuado-icon">${LUCIDE.users}</span>
+          <strong>Confraternizações</strong><small>Na casa, na empresa ou fora</small></a>
+        <a class="avuado-shortcut" href="#contato">
+          <span class="avuado-icon">${LUCIDE.mapPin}</span>
+          <strong>Como chegar</strong><small>Umarizal, Belém/PA</small></a>
+      </div>
+    </section>
+    <section class="site-section" aria-label="Assinatura da casa">
+      <div class="avuado-signature">
+        <div class="atropos avuado-atropos">
+          <div class="atropos-scale"><div class="atropos-rotate">
+            <div class="atropos-inner">
+              <div class="avuado-atropos-card">
+                <img src="assets/brand/avuado-supermoqueca.webp"
+                  alt="Supermoqueca do Avuado com lagosta, camarões e patolas de caranguejo"
+                  loading="lazy" decoding="async">
+                <div class="avuado-atropos-shade"></div>
+                <span class="avuado-atropos-badge" data-atropos-offset="6">${LUCIDE.flame} Da brasa para a mesa</span>
+                <div class="avuado-atropos-copy" data-atropos-offset="4">
+                  <strong>Supermoqueca</strong>
+                  <small>Lagosta, camarões e patolas de caranguejo-uçá</small>
+                </div>
+              </div>
+            </div>
+          </div></div>
+        </div>
+        <div class="avuado-signature-copy">
+          <h2>Aqui a Floresta Encontra o Mar</h2>
+          <p>Peixe nobre na brasa, camarões gigantes, tucupi, jambu, banana-da-terra e macaxeira. É a cozinha paraense do Avuado, no Umarizal, com almoço todos os dias e encomendas para celebrar.</p>
+          <div class="avuado-slogans">
+            <span>Peixe Nobre com Sabor Selvagem</span>
+            <span>Se for na brasa é Avuado</span>
+            <span>Da Amazônia Atlântica</span>
+          </div>
+          <a class="btnlink" href="#servicos">Ver o cardápio</a>
+        </div>
+      </div>
+    </section>
+    ${carouselBanners.length ? `
+    <section class="site-section" aria-label="Fotos do Avuado">
+      <h2>Da brasa para a mesa</h2>
+      <p class="sub">Arraste para ver as fotos da casa. Toque numa foto para abrir em tela cheia.</p>
+      <div class="splide avuado-splide" role="region" aria-roledescription="carrossel" aria-label="Fotos do Avuado">
+        <div class="splide__track"><ul class="splide__list avuado-gallery">
+          ${carouselBanners.map(b => `
+          <li class="splide__slide"><figure class="avuado-slide">
+            <a class="avuado-photo-link" href="${escapeHtml(b.image)}"
+              data-pswp-width="960" data-pswp-height="540"
+              aria-label="Abrir foto: ${escapeHtml(b.title || 'Foto do Avuado')}">
+              <img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title || 'Foto do Avuado')}"
+                loading="lazy" decoding="async"></a>
+            ${b.title ? `<figcaption>${escapeHtml(b.title)}</figcaption>` : ''}
+          </figure></li>`).join('')}
+        </ul></div>
+      </div>
+      <p class="avuado-gallery-note">Fotos da própria casa, do Instagram @avuadorestaurante.</p>
+    </section>` : ''}`;
+const avuadoFeaturesHtml = () => !isAvuado ? '' : `
+    <section class="site-section" id="encomendas" aria-label="Encomendas do Avuado">
+      <div class="avuado-feature">
+        <div class="avuado-feature-media">
+          <img src="assets/brand/avuado-encomendas.webp"
+            alt="Travessa de encomenda do Avuado com peixe, tomate, azeitonas e pimentões"
+            loading="lazy" decoding="async">
+        </div>
+        <div class="avuado-feature-copy">
+          <span class="avuado-kicker">${LUCIDE.gift} Encomendas</span>
+          <h2>Avuado na sua celebração</h2>
+          <p>Encomendas com antecedência para Natal, Réveillon e o ano todo: saladas ao forno, bacalhau, lagosta, camarões, moquecas e peixes nobres, em porções para a família toda.</p>
+          <div class="avuado-chips">
+            <span>Para 2 pessoas</span><span>Para 4 pessoas</span>
+            <span>Para 6 pessoas</span><span>Para 12 pessoas</span>
+          </div>
+          <p>Valores e prazos a confirmar com a casa.</p>
+          <a class="btnlink" target="_blank" rel="noopener" href="${avuadoInstagramUrl}">Pedir pelo Instagram</a>
+        </div>
+      </div>
+    </section>
+    <section class="site-section" id="eventos" aria-label="Confraternizações e Avuado na sua casa">
+      <div class="avuado-feature reverse">
+        <div class="avuado-feature-media">
+          <img src="assets/brand/avuado-confraternizacoes.webp"
+            alt="Pratos de confraternização do Avuado em travessas"
+            loading="lazy" decoding="async">
+        </div>
+        <div class="avuado-feature-copy">
+          <span class="avuado-kicker">${LUCIDE.users} Confraternizações</span>
+          <h2>Grandes sabores para grandes encontros</h2>
+          <p>Cardápio especial com 12 opções gastronômicas e proposta pelo número de convidados. No Avuado, na sua empresa ou em espaço de eventos. E tem o Avuado na sua casa, para jantares e celebrações em família.</p>
+          <div class="avuado-chips">
+            <span>Pix, dinheiro ou cartão</span><span>Proposta por convidados</span>
+          </div>
+          <a class="btnlink" target="_blank" rel="noopener" href="${avuadoInstagramUrl}">Falar com a casa</a>
+        </div>
+      </div>
+    </section>
+    <section class="site-section" aria-label="Ciência e Sabedoria Cabocla">
+      <div class="avuado-feature">
+        <div class="avuado-feature-media">
+          <img src="assets/brand/avuado-ciencia.webp"
+            alt="Peixe na brasa da série Ciência e Sabedoria Cabocla do Avuado"
+            loading="lazy" decoding="async">
+        </div>
+        <div class="avuado-feature-copy">
+          <span class="avuado-kicker">${LUCIDE.bookOpen} Série da casa</span>
+          <h2>Ciência e Sabedoria Cabocla</h2>
+          <p>A casa conta o segredo da brasa em episódios no Instagram. Já saíram os episódios 01, 02 e 03, com técnica, história e sabor paraense.</p>
+          <div class="avuado-chips">
+            <span>Episódio 01</span><span>Episódio 02</span><span>Episódio 03</span>
+          </div>
+          <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${avuadoInstagramUrl}">Assistir no Instagram</a>
+        </div>
+      </div>
+    </section>
+    ${whatsDigits ? `<a class="avuado-whats-float" target="_blank" rel="noopener"
+      href="https://wa.me/${whatsDigits}" aria-label="Falar com o Avuado no WhatsApp">${LUCIDE.message}</a>` : ''}`;
+
 // Clubes visiveis logo no topo (17/12/2026): bannerzinho pequeno por
 // plano, sem esconder no fim da pagina e sem ocupar a tela toda. A
 // secao completa do clube continua abaixo com os detalhes.
@@ -2324,7 +2507,11 @@ if (pub.mode === 'catalogo') {
   renderCart();
 } else {
 
-const navLinks = [
+const navLinks = isAvuado ? [
+  ['#inicio', 'Início'], ['#servicos', 'Cardápio'],
+  ['#encomendas', 'Encomendas'], ['#eventos', 'Eventos'],
+  ['#contato', 'Contato'],
+] : [
   ['#inicio', 'Início'],
   ...(isBarbeariaRa ? [['#reels', 'Fotos']] : showBlock('services') ? [['#servicos', 'Serviços']] : []),
   ...(showBlock('professionals') ? [['#profissionais', 'Profissionais']] : []),
@@ -2345,11 +2532,16 @@ $('page').innerHTML = `
   </header>
 
   <main class="site-main" id="conteudo" tabindex="-1">
-    ${heroSectionHtml(`
+    ${heroSectionHtml(isAvuado ? `
+          <a class="btnlink" href="#servicos">Ver o cardápio</a>
+          <a class="btnlink ghostlink" href="#encomendas">Encomendas</a>
+          ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da casa</a>` : ''}
+          ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}` : `
           ${showBlock('booking') ? '<a class="btnlink" href="#agendar">Agendar agora</a>' : ''}
           ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
           ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}`)}
 
+    ${avuadoTopHtml()}
     ${clubTopHtml()}
 
     ${pub.promoTitle || pub.promoText ? `
@@ -2466,9 +2658,11 @@ $('page').innerHTML = `
 
     ${raReelsHtml()}
     ${!isBarbeariaRa && showBlock('services') ? `
-    <section class="site-section" id="servicos" aria-label="Serviços">
-      <h2>Serviços</h2>
-      <p class="sub">${showBlock('booking') && !bookingBlockedByVisibility
+    <section class="site-section" id="servicos" aria-label="${isAvuado ? 'Cardápio' : 'Serviços'}">
+      <h2>${isAvuado ? 'Os 12 clássicos' : 'Serviços'}</h2>
+      <p class="sub">${isAvuado
+        ? 'Os pratos-assinatura citados pela própria casa. Valores a confirmar com o Avuado.'
+        : showBlock('booking') && !bookingBlockedByVisibility
         ? 'Escolha o serviço e já vá direto para o agendamento com ele selecionado.'
         : bookingBlockedByVisibility
           ? 'O agendamento online está indisponível no momento. Veja o motivo e o canal de contato na seção de agendamento.'
@@ -2479,7 +2673,7 @@ $('page').innerHTML = `
             alt="${escapeHtml(clean(s.name))}" loading="lazy" decoding="async">` : ''}
           ${s.active === false ? '<span class="sold-out-badge">Indisponível</span>' : ''}
           <h3>${clean(s.name)}</h3>
-          <small>Duração de ${s.durationMin} min</small>
+          ${isAvuado ? '' : `<small>Duração de ${s.durationMin} min</small>`}
           ${s.description ? `<p class="sub" style="margin:0">${escapeHtml(s.description)}</p>` : ''}
           <span class="price">${escapeHtml(s.priceLabel)}</span>
           ${s.videoUrl ? `<a class="btnlink ghostlink pick-compact" target="_blank" rel="noopener"
@@ -2491,6 +2685,7 @@ $('page').innerHTML = `
         </article>`).join('')}</div>`
       : '<div class="empty" style="margin-top:22px"><strong>Serviços em breve</strong>A empresa ainda não cadastrou os serviços.</div>'}
     </section>` : ''}
+    ${avuadoFeaturesHtml()}
 
     ${showBlock('professionals') ? `
     <section class="site-section" id="profissionais" aria-label="Profissionais">
@@ -2526,8 +2721,8 @@ $('page').innerHTML = `
         </article>`).join('')}</div>
     </section>` : ''}
 
-    <section class="site-section" id="contato" aria-label="Contato e unidades">
-      <h2>Contato e unidades</h2>
+    <section class="site-section" id="contato" aria-label="${isAvuado ? 'Onde estamos' : 'Contato e unidades'}">
+      <h2>${isAvuado ? 'Onde estamos' : 'Contato e unidades'}</h2>
       <div class="contact-grid">
         ${pub.units.length ? pub.units.map(u => `
           <article class="contact-card">
@@ -2536,14 +2731,15 @@ $('page').innerHTML = `
               : '<p class="sub" style="margin:0">Endereço a confirmar com a empresa.</p>'}
           </article>`).join('') : ''}
         ${showBlock('contact') ? `<article class="contact-card">
-          <h3>Fale com a empresa</h3>
-          ${whatsDigits ? `<a class="btnlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
+          <h3>${isAvuado ? 'Fale com a casa' : 'Fale com a empresa'}</h3>
+          ${isAvuado ? '<p class="sub">Almoço todos os dias no Umarizal. Horário exato, reservas e encomendas a confirmar com a casa pelo Instagram.</p>' : ''}
+          ${whatsDigits ? `<a class="btnlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">${isAvuado ? 'WhatsApp da casa' : 'WhatsApp da loja'}</a>` : ''}
           ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram @${escapeHtml(pub.instagram)}</a>` : ''}
           ${!whatsDigits && !pub.instagram ? `<p class="sub" style="margin:0">${showBlock('booking') && !bookingBlockedByVisibility
             ? 'Agende pelo formulário acima, é rapidinho.'
             : 'A empresa ainda não cadastrou WhatsApp ou Instagram nesta página.'}</p>` : ''}
         </article>` : contactHiddenCardHtml()}
-        ${hoursRows ? `<article class="contact-card">
+        ${!isAvuado && hoursRows ? `<article class="contact-card">
           <h3>Horário de funcionamento</h3>
           ${hoursRows}
         </article>` : ''}
@@ -2568,7 +2764,7 @@ $('page').innerHTML = `
           ${showBlock('booking') ? '<li><a href="#agendar">Agendar horário</a></li>' : ''}</ul>
       </div>
       ${!isBarbeariaRa && showBlock('services') ? `<div>
-        <h3>Serviços</h3>
+        <h3>${isAvuado ? 'Cardápio' : 'Serviços'}</h3>
         <ul>${pub.services.length
           ? pub.services.map(s => s.active === false
             ? `<li>${clean(s.name)} (indisponível)</li>`
@@ -2586,7 +2782,7 @@ $('page').innerHTML = `
           ${pub.city ? `<li>${escapeHtml(pub.city)}</li>` : ''}
         </ul>
       </div>
-      ${hoursSorted.length ? `<div>
+      ${!isAvuado && hoursSorted.length ? `<div>
         <h3>Horário de funcionamento</h3>
         <ul>${hoursSorted.map(h => `<li>${WEEKDAYS[h.weekday]}: ${h.open && h.close ? `${h.open} às ${h.close}` : 'Fechado'}</li>`).join('')}</ul>
       </div>` : ''}
@@ -2612,6 +2808,12 @@ if (!showBlock('booking') || bookingBlockedByVisibility) {
   bindThemeToggle();
   bindAccount();
   initHeroCarousel();
+  // Kit premium so da Avuado: import dinamico, outras lojas nem
+  // baixam o arquivo. Falha de efeito nunca derruba a vitrine.
+  if (isAvuado) {
+    import('./js/avuado.js?v=20261218a')
+      .then(m => m.initAvuadoPremium()).catch(() => {});
+  }
 } else {
 // ---- Agendamento em passos ----
 const isoLocal = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

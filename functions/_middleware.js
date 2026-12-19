@@ -15,7 +15,7 @@ const DEMO_SLUGS = new Set(['demo-a','demo-b','barbearia-ra','modelo-loja','mode
 // Captura discreta (18/12/2026): empresa real em apresentacao a casa.
 // Previa de link bonita (OG com foto e slogan), mas noindex para nao
 // entrar no Google antes de fechar. Fora do sitemap tambem.
-const CAPTURE_SLUGS = new Set(['avuado', 'for-girls', 'casa-olimpia', 'farmvet', 'espaco-simone-postal']);
+const CAPTURE_SLUGS = new Set(['avuado', 'for-girls', 'casa-olimpia', 'farmvet', 'espaco-simone-postal', 'maison-julie-douceur']);
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -90,6 +90,18 @@ export function shopSeo(shop, origin) {
         ? shop.cover_url
         : `${origin}/assets/brand/espaco-simone-postal-capa.webp`,
       canonical: `${origin}/espaco-simone-postal`,
+    };
+  }
+  if (shop.slug === 'maison-julie-douceur') {
+    return {
+      title: 'Maison Julie Douceur | Confeitaria e casa de chá em Natal/RN',
+      description: 'Uma Maison para chamar de sua. Café, doce, '
+        + 'delicadeza e casa de chá no Shopping Del Mar, em Natal/RN, '
+        + 'com as delícias da Vó Marileide.',
+      image: /^https:\/\//.test(shop.cover_url || '')
+        ? shop.cover_url
+        : `${origin}/assets/brand/maison-julie-douceur-capa.webp`,
+      canonical: `${origin}/maison-julie-douceur`,
     };
   }
   const catalog = shop.mode === 'catalogo';

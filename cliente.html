@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261219b">
-<script src="js/image-fallback.js?v=20261219b"></script>
+<link rel="stylesheet" href="css/style.css?v=20261219c">
+<script src="js/image-fallback.js?v=20261219c"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -56,7 +56,7 @@ try {
      'css/for-girls.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219b';
+      link.href = href + '?v=20261219c';
       document.head.appendChild(link);
     });
   }
@@ -69,7 +69,20 @@ try {
      'css/casa-olimpia.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219b';
+      link.href = href + '?v=20261219c';
+      document.head.appendChild(link);
+    });
+  }
+  if (avuadoSlug === 'farmvet') {
+    document.documentElement.classList.add('farmvet-premium');
+    delete document.documentElement.dataset.theme;
+    document.querySelector('meta[name="theme-color"]').content = '#171310';
+    ['css/vendor/atropos.min.css', 'css/vendor/splide.min.css',
+     'css/vendor/aos.css', 'css/vendor/photoswipe.css',
+     'css/farmvet.css'].forEach(function (href) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href + '?v=20261219c';
       document.head.appendChild(link);
     });
   }
@@ -82,7 +95,7 @@ try {
      'css/avuado.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219b';
+      link.href = href + '?v=20261219c';
       document.head.appendChild(link);
     });
   }
@@ -146,8 +159,8 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261219b';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261219b';
+} from './js/core.js?v=20261219c';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261219c';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -157,13 +170,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261219b';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261219b';
-import { mountCaptcha } from './js/captcha.js?v=20261219b';
+} from './js/real.js?v=20261219c';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261219c';
+import { mountCaptcha } from './js/captcha.js?v=20261219c';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261219b';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261219b';
+} from './js/payment.js?v=20261219c';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261219c';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -513,7 +526,10 @@ const isForGirls = pub.slug === 'for-girls';
 // Casa Olimpia: hero e carrossel proprio (Splide foto grande) e
 // os banners do banco alimentam ele, sem faixa generica repetida.
 const isCasaOlimpia = pub.slug === 'casa-olimpia';
-const heroBanners = !isAvuado && !isForGirls && !isCasaOlimpia && carouselPosition === 'topo' ? carouselBanners : [];
+// Farmvet: hero e carrossel proprio (Splide foto grande) e os
+// banners do banco alimentam ele, sem faixa generica repetida.
+const isFarmvet = pub.slug === 'farmvet';
+const heroBanners = !isAvuado && !isForGirls && !isCasaOlimpia && !isFarmvet && carouselPosition === 'topo' ? carouselBanners : [];
 // Movimento escolhido pelo dono: 'automatico' (faixa sozinha) ou
 // 'clique' (parado, cliente passa nas setas/pontinhos).
 const carouselMotion = pub.carouselMotion === 'clique' ? 'clique' : 'automatico';
@@ -664,6 +680,17 @@ if (pub.slug === 'casa-olimpia') {
   seo.description = 'Sua casa, nosso aconchego. Decoração curada com afeto '
     + 'no Comasa, em Joinville/SC. Vasos, plantas, composições e Natal. '
     + 'Enviamos para você.';
+  seo.robots = 'noindex, nofollow';
+  seo.og['og:title'] = seo.title;
+  seo.og['og:description'] = seo.description;
+  seo.twitter['twitter:title'] = seo.title;
+  seo.twitter['twitter:description'] = seo.description;
+}
+if (pub.slug === 'farmvet') {
+  seo.title = 'Farmvet Pet Store | SPA PET em Brasília/DF';
+  seo.description = 'Seu pet merece mais que um banho. SPA PET, '
+    + 'estética, boutique pet e hotel na Asa Norte e no Terraço '
+    + 'Shopping, em Brasília/DF.';
   seo.robots = 'noindex, nofollow';
   seo.og['og:title'] = seo.title;
   seo.og['og:description'] = seo.description;
@@ -1236,6 +1263,189 @@ const coBottomHtml = () => !isCasaOlimpia ? '' : `
     </section>
     ${whatsDigits ? `<a class="co-whats-float" target="_blank" rel="noopener"
       href="https://wa.me/${whatsDigits}" aria-label="Falar com a Casa Olímpia Decoração no WhatsApp">${CO_LUCIDE.message}</a>` : ''}`;
+
+// Farmvet Pet Store premium (19/12/2026): secoes da loja no
+// padrao aplicativo. So slug farmvet. Textos do dossie, frases
+// reais dela, sem preco, horario, telefone ou Pix inventado.
+// WhatsApp vazio de proposito: numeros publicos divergentes,
+// nenhum botao quebrado. Icones Lucide (ISC) em SVG inline.
+const FV_LUCIDE = {
+  sparkles: LUCIDE.sparkles,
+  mapPin: LUCIDE.mapPin,
+  instagram: LUCIDE.instagram,
+  message: LUCIDE.message,
+  heart: FG_LUCIDE.heart,
+  shoppingBag: FG_LUCIDE.shoppingBag,
+  paw: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.5 4.2 4.2 0 0 0-2.48-1.2c-.34-.06-.7-.09-1.04-.05A3.5 3.5 0 0 1 2 15.5c0-1.1.6-2.1 1.5-2.8C4.7 11.8 6.8 10 9 10Z"/></svg>',
+  scissors: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>',
+};
+const fvInstagramUrl = 'https://www.instagram.com/farmvetpetstore/';
+const fvHeroHtml = () => !isFarmvet ? '' : `
+    <section class="fv-hero" id="inicio" aria-label="Farmvet Pet Store">
+      <div class="fv-hero-inner">
+        <div class="fv-hero-copy">
+          <span class="fv-kicker">${FV_LUCIDE.paw} Asa Norte | Terraço Shopping · Brasília/DF</span>
+          <h1>${escapeHtml(pub.heroTitle || pub.name)}</h1>
+          <p>${escapeHtml(pub.description || '')}</p>
+          <div class="fv-hero-actions">
+            <a class="btnlink" href="#servicos">Ver serviços</a>
+            <a class="btnlink ghostlink" href="#unidades">Unidades</a>
+            <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${fvInstagramUrl}">Instagram</a>
+          </div>
+          <div class="fv-slogans">
+            <span>A experiência que seu Pet merece!</span>
+            <span>SPA PET · Estética · Boutique Pet · Hotel</span>
+          </div>
+        </div>
+        ${carouselBanners.length ? `
+        <div class="splide fv-splide" role="region" aria-roledescription="carrossel" aria-label="Fotos da Farmvet Pet Store">
+          <div class="splide__track"><ul class="splide__list fv-gallery">
+            ${carouselBanners.map(b => `
+            <li class="splide__slide"><figure class="fv-slide">
+              <a class="fv-photo-link" href="${escapeHtml(b.image)}"
+                data-pswp-width="900" data-pswp-height="1125"
+                aria-label="Abrir foto: ${escapeHtml(b.title || 'Foto da Farmvet Pet Store')}">
+                <img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title || 'Foto da Farmvet Pet Store')}"
+                  decoding="async"></a>
+              ${b.title ? `<figcaption>${escapeHtml(b.title)}</figcaption>` : ''}
+            </figure></li>`).join('')}
+          </ul></div>
+        </div>` : (pub.coverImage ? `<figure class="fv-slide"><img src="${escapeHtml(pub.coverImage)}" alt="Foto da Farmvet Pet Store" decoding="async"></figure>` : '')}
+      </div>
+    </section>
+    ${pub.customText ? `<div class="fv-aviso" role="note"><p><strong>${escapeHtml(pub.customTextTitle || 'Informação importante')}:</strong> ${escapeHtml(pub.customText)}</p></div>` : ''}`;
+const fvTopHtml = () => !isFarmvet ? '' : `
+    <section class="site-section" aria-label="Serviços da Farmvet Pet Store">
+      <div class="fv-chips" role="group" aria-label="Serviços">
+        <a href="#destaques">Destaques</a>
+        <a href="#servicos">SPA Pet</a>
+        <a href="#servicos">Banho</a>
+        <a href="#servicos">Estética e tosa</a>
+        <a href="#servicos">Boutique Pet</a>
+        <a href="#servicos">Hotel</a>
+        <a href="#unidades">Unidades</a>
+      </div>
+    </section>
+    <section class="site-section" id="destaques" aria-label="Destaques da loja">
+      <h2>Destaques da Farmvet</h2>
+      <p class="sub">Pets arrumados pela equipe dela, fotografados na loja. Toque num destaque para ver os serviços e confirmar valor e horário com a loja.</p>
+      <div class="fv-news">
+        ${pub.services.filter(x => x.active !== false && x.photos?.[0]).slice(0, 6).map(x => `
+        <a class="fv-news-card" href="#servicos"
+          aria-label="Ver serviço ${escapeHtml(x.name)}">
+          <img src="${escapeHtml(x.photos[0])}" alt="${escapeHtml(x.name)} na Farmvet Pet Store" loading="lazy" decoding="async">
+          <span class="fv-news-info">
+            <small>Farmvet Pet Store</small>
+            <strong>${escapeHtml(x.name)}</strong>
+            <span class="price">${escapeHtml(x.priceLabel)}</span>
+          </span>
+        </a>`).join('')}
+      </div>
+    </section>
+    <section class="site-section" aria-label="Experiência em destaque">
+      <div class="fv-week">
+        <div class="atropos fv-atropos">
+          <div class="atropos-scale"><div class="atropos-rotate">
+            <div class="atropos-inner">
+              <div class="fv-atropos-card">
+                <img src="assets/brand/farmvet-cuidado.webp"
+                  alt="Quatro pets arrumados com laço na Farmvet Pet Store"
+                  loading="lazy" decoding="async">
+                <div class="fv-atropos-shade"></div>
+                <span class="fv-atropos-badge" data-atropos-offset="6">${FV_LUCIDE.paw} Experiência Farmvet</span>
+                <div class="fv-atropos-copy" data-atropos-offset="4">
+                  <strong>Quarteto de amor</strong>
+                  <small>Foto dela de 04/09/2026, depois do cuidado da equipe</small>
+                </div>
+              </div>
+            </div>
+          </div></div>
+        </div>
+        <div class="fv-week-copy">
+          <h2>O banho não é só banho. É uma experiência!</h2>
+          <p>Desembolo cuidadoso, remoção de pelos mortos, banho especial, hidratação, secagem cuidadosa e finalização impecável. Cada etapa tem um propósito: cuidar da saúde da pelagem, proporcionar conforto e entregar beleza sem abrir mão do bem-estar.</p>
+          <div class="fv-slogans">
+            <span>Cada detalhe importa</span>
+            <span>Seu pet merece mais do que o básico</span>
+          </div>
+          <a class="btnlink" href="#servicos">Ver serviços</a>
+        </div>
+      </div>
+    </section>`;
+const fvBottomHtml = () => !isFarmvet ? '' : `
+    <section class="site-section" id="como-agendar" aria-label="Como agendar">
+      <h2>Como agendar</h2>
+      <p class="sub">Do jeito que a tutora dela já agenda, só que com os serviços organizados num link só.</p>
+      <div class="fv-steps">
+        <article class="fv-step">
+          <span class="fv-icon">${FV_LUCIDE.sparkles}</span>
+          <strong>1. Escolha o serviço</strong>
+          <p>SPA Pet, banho, estética e tosa, boutique ou hotel. O valor depende do pet e a loja confirma com você.</p>
+        </article>
+        <article class="fv-step">
+          <span class="fv-icon">${FV_LUCIDE.message}</span>
+          <strong>2. Fale com a loja</strong>
+          <p>Nesta apresentação, chame a Farmvet pelo Instagram @farmvetpetstore e conte o que seu pet precisa.</p>
+        </article>
+        <article class="fv-step">
+          <span class="fv-icon">${FV_LUCIDE.calendar}</span>
+          <strong>3. Confirme unidade e horário</strong>
+          <p>Asa Norte ou Terraço Shopping. Unidade, horário e valor a equipe confirma com você antes do dia.</p>
+        </article>
+      </div>
+    </section>
+    <section class="site-section" id="unidades" aria-label="Unidades">
+      <div class="fv-feature">
+        <div class="fv-feature-media">
+          <img src="assets/brand/farmvet-loja.webp"
+            alt="Interior claro da Farmvet Pet Store na Asa Norte, com madeira e vitrine da boutique"
+            loading="lazy" decoding="async">
+        </div>
+        <div class="fv-feature-copy">
+          <span class="fv-kicker">${FV_LUCIDE.mapPin} Unidades</span>
+          <h2>Asa Norte e Terraço Shopping</h2>
+          <p>Duas unidades em Brasília/DF para cuidar do seu pet pertinho de você. Endereço completo e horários a loja confirma nesta apresentação.</p>
+          <div class="fv-feature-chips">
+            <span>Farmvet Asa Norte</span>
+            <span>Farmvet Terraço Shopping</span>
+            <span>Brasília/DF</span>
+          </div>
+          <a class="btnlink" target="_blank" rel="noopener" href="${fvInstagramUrl}">Instagram @farmvetpetstore</a>
+        </div>
+      </div>
+    </section>
+    <section class="site-section" aria-label="Cuidado da Farmvet">
+      <div class="fv-feature reverse">
+        <div class="fv-feature-media">
+          <img src="assets/brand/farmvet-gato.webp"
+            alt="Gato de gravata borboleta fotografado pela Farmvet Pet Store"
+            loading="lazy" decoding="async">
+        </div>
+        <div class="fv-feature-copy">
+          <span class="fv-kicker">${FV_LUCIDE.heart} Cuidado com técnica</span>
+          <h2>Conhecimento que se transforma em cuidado</h2>
+          <p>A equipe estuda raça, linhas, estrutura e proporção para respeitar as características de cada pet. Cuidado que você percebe em cada detalhe, do desembolo à finalização.</p>
+          <div class="fv-feature-chips">
+            <span>Técnica por raça</span><span>Estética especializada</span>
+          </div>
+          <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${fvInstagramUrl}">Ver no Instagram</a>
+        </div>
+      </div>
+    </section>
+    <section class="site-section fv-faq" id="duvidas" aria-label="Perguntas frequentes">
+      <h2>Dúvidas frequentes</h2>
+      <p class="sub">Só o que a loja já divulga. O resto ela confirma com você na conversa.</p>
+      ${[
+        ['Onde fica a Farmvet?', 'Em Brasília/DF, com unidades na Asa Norte e no Terraço Shopping. Endereço completo a loja confirma com você.'],
+        ['Quais serviços vocês fazem?', 'SPA Pet, estética animal, boutique pet e hotel, como a própria loja divulga. Banho, tosa e cuidados de pelagem entram na experiência.'],
+        ['Quanto custa cada serviço?', 'Nesta apresentação o card mostra Consultar valor. O valor depende do pet, da pelagem e do serviço, e a loja confirma com você antes de fechar.'],
+        ['Como agendo?', 'Escolha o serviço aqui e fale com a loja pelo Instagram @farmvetpetstore nesta apresentação. Unidade e horário a equipe confirma com você.'],
+        ['Vocês têm hotel pet?', 'O hotel aparece entre os serviços divulgados pela loja. Diária, estrutura e regras a equipe confirma com você.'],
+        ['Qual o horário das unidades?', 'Horário ainda será confirmado pela loja. Em dezembro ela divulgou agenda aberta com horários estendidos, sem hora exata nesta página.'],
+      ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
+    </section>`;
 const avuadoTopHtml = () => !isAvuado ? '' : `
     <section class="site-section" aria-label="Atalhos do Avuado">
       <div class="avuado-shortcuts">
@@ -3008,19 +3218,22 @@ if (pub.mode === 'catalogo') {
   // Kit premium so da For Girl's: import dinamico, outras lojas
   // nem baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isForGirls) {
-    import('./js/for-girls.js?v=20261219b')
+    import('./js/for-girls.js?v=20261219c')
       .then(m => m.initForGirlsPremium()).catch(() => {});
   }
   // Kit premium so da Casa Olimpia: import dinamico, outras
   // lojas nem baixam o arquivo. Falha de efeito nunca derruba
   // a vitrine.
   if (isCasaOlimpia) {
-    import('./js/casa-olimpia.js?v=20261219b')
+    import('./js/casa-olimpia.js?v=20261219c')
       .then(m => m.initCasaOlimpiaPremium()).catch(() => {});
   }
 } else {
 
-const navLinks = isAvuado ? [
+const navLinks = isFarmvet ? [
+  ['#inicio', 'Início'], ['#servicos', 'Serviços'],
+  ['#unidades', 'Unidades'], ['#duvidas', 'Dúvidas'],
+] : isAvuado ? [
   ['#inicio', 'Início'], ['#servicos', 'Cardápio'],
   ['#encomendas', 'Encomendas'], ['#eventos', 'Eventos'],
   ['#contato', 'Contato'],
@@ -3033,6 +3246,7 @@ const navLinks = isAvuado ? [
 
 $('page').innerHTML = `
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  ${isFarmvet ? '<div class="fv-announce">Seu pet merece mais que um banho · Asa Norte | Terraço Shopping · Brasília/DF</div>' : ''}
   <header class="site-header">
     <div class="site-header-inner">
       ${headerBrandHtml()}
@@ -3045,7 +3259,7 @@ $('page').innerHTML = `
   </header>
 
   <main class="site-main" id="conteudo" tabindex="-1">
-    ${heroSectionHtml(isAvuado ? `
+    ${isFarmvet ? fvHeroHtml() : heroSectionHtml(isAvuado ? `
           <a class="btnlink" href="#servicos">Ver o cardápio</a>
           <a class="btnlink ghostlink" href="#encomendas">Encomendas</a>
           ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da casa</a>` : ''}
@@ -3054,6 +3268,7 @@ $('page').innerHTML = `
           ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
           ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}`)}
 
+    ${fvTopHtml()}
     ${avuadoTopHtml()}
     ${clubTopHtml()}
 
@@ -3070,7 +3285,7 @@ $('page').innerHTML = `
     </section>` : ''}
 
     ${txLandingHtml()}
-    ${customTextSectionHtml()}
+    ${isFarmvet ? '' : customTextSectionHtml()}
     ${carouselSectionHtml('meio')}
     ${bookingBlockedByVisibility ? bookingBlockedHtml() : showBlock('booking') ? `
     <section class="site-section" id="agendar" aria-label="Agendar horário">
@@ -3172,8 +3387,10 @@ $('page').innerHTML = `
     ${raReelsHtml()}
     ${!isBarbeariaRa && showBlock('services') ? `
     <section class="site-section" id="servicos" aria-label="${isAvuado ? 'Cardápio' : 'Serviços'}">
-      <h2>${isAvuado ? 'Os 12 clássicos' : 'Serviços'}</h2>
-      <p class="sub">${isAvuado
+      <h2>${isAvuado ? 'Os 12 clássicos' : isFarmvet ? 'Serviços da Farmvet' : 'Serviços'}</h2>
+      <p class="sub">${isFarmvet
+        ? 'SPA Pet, banho, estética e tosa, boutique e hotel, como a própria loja divulga. Nesta apresentação o card mostra Consultar valor e a loja confirma valor, unidade e horário com você.'
+        : isAvuado
         ? 'Os pratos-assinatura citados pela própria casa. Valores a confirmar com o Avuado.'
         : showBlock('booking') && !bookingBlockedByVisibility
         ? 'Escolha o serviço e já vá direto para o agendamento com ele selecionado.'
@@ -3186,7 +3403,7 @@ $('page').innerHTML = `
             alt="${escapeHtml(clean(s.name))}" loading="lazy" decoding="async">` : ''}
           ${s.active === false ? '<span class="sold-out-badge">Indisponível</span>' : ''}
           <h3>${clean(s.name)}</h3>
-          ${isAvuado ? '' : `<small>Duração de ${s.durationMin} min</small>`}
+          ${isAvuado || isFarmvet ? '' : `<small>Duração de ${s.durationMin} min</small>`}
           ${s.description ? `<p class="sub" style="margin:0">${escapeHtml(s.description)}</p>` : ''}
           <span class="price">${escapeHtml(s.priceLabel)}</span>
           ${s.videoUrl ? `<a class="btnlink ghostlink pick-compact" target="_blank" rel="noopener"
@@ -3199,6 +3416,7 @@ $('page').innerHTML = `
       : '<div class="empty" style="margin-top:22px"><strong>Serviços em breve</strong>A empresa ainda não cadastrou os serviços.</div>'}
     </section>` : ''}
     ${avuadoFeaturesHtml()}
+    ${fvBottomHtml()}
 
     ${showBlock('professionals') ? `
     <section class="site-section" id="profissionais" aria-label="Profissionais">
@@ -3234,6 +3452,7 @@ $('page').innerHTML = `
         </article>`).join('')}</div>
     </section>` : ''}
 
+    ${isFarmvet ? '' : `
     <section class="site-section" id="contato" aria-label="${isAvuado ? 'Onde estamos' : 'Contato e unidades'}">
       <h2>${isAvuado ? 'Onde estamos' : 'Contato e unidades'}</h2>
       <div class="contact-grid">
@@ -3257,7 +3476,7 @@ $('page').innerHTML = `
           ${hoursRows}
         </article>` : ''}
       </div>
-    </section>
+    </section>`}
     ${carouselSectionHtml('baixo')}
   </main>
 
@@ -3295,7 +3514,7 @@ $('page').innerHTML = `
           ${pub.city ? `<li>${escapeHtml(pub.city)}</li>` : ''}
         </ul>
       </div>
-      ${!isAvuado && hoursSorted.length ? `<div>
+      ${!isAvuado && !isFarmvet && hoursSorted.length ? `<div>
         <h3>Horário de funcionamento</h3>
         <ul>${hoursSorted.map(h => `<li>${WEEKDAYS[h.weekday]}: ${h.open && h.close ? `${h.open} às ${h.close}` : 'Fechado'}</li>`).join('')}</ul>
       </div>` : ''}
@@ -3324,8 +3543,14 @@ if (!showBlock('booking') || bookingBlockedByVisibility) {
   // Kit premium so da Avuado: import dinamico, outras lojas nem
   // baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isAvuado) {
-    import('./js/avuado.js?v=20261219b')
+    import('./js/avuado.js?v=20261219c')
       .then(m => m.initAvuadoPremium()).catch(() => {});
+  }
+  // Kit premium so da Farmvet: import dinamico, outras lojas
+  // nem baixam o arquivo. Falha de efeito nunca derruba a vitrine.
+  if (isFarmvet) {
+    import('./js/farmvet.js?v=20261219c')
+      .then(m => m.initFarmvetPremium()).catch(() => {});
   }
 } else {
 // ---- Agendamento em passos ----

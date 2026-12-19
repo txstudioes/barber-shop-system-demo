@@ -1,0 +1,416 @@
+/* Maison Julie Douceur premium (19/12/2026): kit visual
+   gateado pelo slug maison-julie-douceur. So carrega em
+   koraagenda.com.br/maison-julie-douceur (cliente.html injeta).
+   Identidade dela, sem redesenhar: a foto de perfil e a logo
+   da loja, monograma J em script dourado oliva sobre creme.
+   Salao rosa suave e branco, caixa verde menta com JULIE em
+   rosa, madeira clara, flores e pratos verde escuro.
+   Visual claro de casa de cha, diferente das vitrines escuras
+   anteriores: hero creme, foto em circulo de prato, rosa
+   profundo so onde precisa ler, menta como respiro.
+   Paleta: creme #FBF4E8 e #F6EBD8, rosa suave #F3D9DE,
+   rosa profundo #A84E68, vinho texto #4A2432, menta #CFE3D6,
+   verde folha #3E5C4B, dourado oliva #8A7A4A, texto #3D2A30.
+   Bibliotecas vendor: Atropos, Splide, AOS, PhotoSwipe (MIT)
+   e icones Lucide (ISC), licencas em js/vendor/licenses/. */
+html.maison-julie-douceur-premium {
+  --bg: #fbf4e8;
+  --bg-2: #f6ebd8;
+  --surface: #fffdf8;
+  --surface-2: #fdf3e3;
+  --surface-3: #f3d9de;
+  --border: rgba(168, 78, 104, .20);
+  --border-2: rgba(168, 78, 104, .38);
+  --text: #3d2a30;
+  --muted: #75565f;
+  --faint: #93707a;
+  --hero-desc: #6b4552;
+  --header-bg: rgba(251, 244, 232, .96);
+  --radius: 26px;
+  --shadow: 0 18px 44px rgba(122, 63, 84, .16);
+  --mj-cream: #fbf4e8;
+  --mj-cream-2: #f6ebd8;
+  --mj-rose-soft: #f3d9de;
+  --mj-rose: #a84e68;
+  --mj-rose-deep: #7e3550;
+  --mj-wine: #4a2432;
+  --mj-mint: #cfe3d6;
+  --mj-leaf: #3e5c4b;
+  --mj-gold: #8a7a4a;
+  --vitrine-bg-overlay-color: 251 244 232;
+}
+html.maison-julie-douceur-premium body {
+  background:
+    radial-gradient(900px 480px at 88% -6%, rgba(243, 217, 222, .75), transparent 62%),
+    radial-gradient(760px 520px at -10% 30%, rgba(207, 227, 214, .65), transparent 60%),
+    linear-gradient(180deg, #fbf4e8, #f6ebd8 55%, #fbf4e8);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+/* Identidade fixa da loja: sem interruptor claro/escuro aqui. */
+html.maison-julie-douceur-premium .theme-toggle { display: none; }
+
+/* Barra de anuncio fina, rosa profundo, uma linha so. */
+.mj-announce {
+  background: linear-gradient(90deg, var(--mj-rose-deep), var(--mj-rose), var(--mj-rose-deep));
+  color: #fff7f0; text-align: center; font-weight: 800;
+  font-size: .86rem; letter-spacing: .02em; padding: 9px 14px;
+}
+
+/* Cabecalho de aplicativo claro, logo da foto de perfil. */
+html.maison-julie-douceur-premium .site-header {
+  background: var(--header-bg);
+  border-bottom: 1px solid rgba(168, 78, 104, .30);
+  color: var(--mj-wine);
+}
+html.maison-julie-douceur-premium .site-brand img {
+  border-radius: 50%; border: 1px solid rgba(138, 122, 74, .55);
+  width: 46px; height: 46px; max-width: 46px; object-fit: cover;
+  background: #f3ecd9;
+}
+html.maison-julie-douceur-premium .brand-company {
+  font-family: var(--font-heading); font-size: 1.42rem; color: var(--mj-wine);
+  white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.08;
+}
+@media (max-width: 640px) {
+  html.maison-julie-douceur-premium .brand-company { font-size: 1.04rem; }
+  html.maison-julie-douceur-premium .site-brand img { width: 40px; height: 40px; }
+}
+html.maison-julie-douceur-premium .site-brand .brand-name small { color: var(--mj-rose); }
+html.maison-julie-douceur-premium .site-nav a { color: var(--mj-wine); }
+html.maison-julie-douceur-premium .site-nav a:hover { border-bottom-color: var(--mj-rose); }
+html.maison-julie-douceur-premium .account-btn {
+  border-radius: 999px; border: 1px solid rgba(168, 78, 104, .45);
+  background: #fffdf8; color: var(--mj-rose-deep);
+}
+html.maison-julie-douceur-premium .kora-partnership { color: var(--mj-rose-deep); }
+
+/* Hero claro de casa de cha, foto grande em circulo de prato. */
+.mj-hero {
+  background:
+    radial-gradient(820px 420px at 85% 0%, rgba(243, 217, 222, .9), transparent 60%),
+    radial-gradient(640px 380px at 0% 100%, rgba(207, 227, 214, .8), transparent 60%),
+    linear-gradient(180deg, #fdf8ee, var(--mj-cream-2));
+  color: var(--mj-wine); overflow: hidden;
+}
+.mj-hero-inner {
+  max-width: 1280px; margin: 0 auto;
+  padding: clamp(22px, 4vw, 44px) 28px clamp(30px, 5vw, 52px);
+  display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+  gap: clamp(20px, 4vw, 48px); align-items: center;
+}
+.mj-hero-copy .mj-kicker {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--mj-rose-deep); font-weight: 800; font-size: .8rem;
+  letter-spacing: .16em; text-transform: uppercase;
+}
+.mj-hero-copy .mj-kicker svg { width: 17px; height: 17px; color: var(--mj-rose); }
+.mj-hero-copy h1 {
+  font-family: var(--font-heading); font-weight: 700;
+  font-size: clamp(2.7rem, 7vw, 4.8rem); line-height: 1.06;
+  color: var(--mj-wine); text-wrap: balance; margin-top: 12px;
+}
+.mj-hero-copy p { color: var(--hero-desc); margin-top: 14px; max-width: 48ch; font-size: 1.04rem; }
+.mj-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.mj-hero-actions .btnlink { margin: 0; }
+.mj-slogans { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 20px; }
+.mj-slogans span {
+  padding: 8px 13px; border-radius: 999px; font-size: .85rem; font-weight: 700;
+  color: var(--mj-rose-deep); border: 1px solid rgba(168, 78, 104, .40);
+  background: rgba(255, 253, 248, .85);
+}
+html.maison-julie-douceur-premium .btnlink {
+  border-radius: 999px; font-weight: 800;
+  background: linear-gradient(135deg, var(--mj-rose), var(--mj-rose-deep));
+  color: #fff7f0; border: 1px solid rgba(126, 53, 80, .65);
+  box-shadow: 0 12px 28px rgba(168, 78, 104, .32);
+}
+html.maison-julie-douceur-premium .btnlink:hover { filter: brightness(1.07); }
+html.maison-julie-douceur-premium .btnlink.ghostlink {
+  background: rgba(255, 253, 248, .9); color: var(--mj-rose-deep);
+  border: 1px solid rgba(168, 78, 104, .45); box-shadow: none;
+}
+.mj-splide .splide__track { border-radius: 50%; }
+.mj-slide {
+  position: relative; border-radius: 50%; overflow: hidden;
+  aspect-ratio: 1 / 1; background: var(--mj-rose-soft);
+  border: 10px solid #fffdf8;
+  outline: 1px solid rgba(138, 122, 74, .45);
+  box-shadow: 0 28px 60px rgba(122, 63, 84, .30);
+}
+.mj-slide a { display: block; width: 100%; height: 100%; }
+.mj-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mj-slide figcaption {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: 34px; z-index: 2; white-space: nowrap;
+  padding: 9px 15px; border-radius: 999px; font-weight: 800; font-size: .9rem;
+  color: #fff7f0; background: rgba(74, 36, 50, .82);
+  border: 1px solid rgba(243, 217, 222, .6); backdrop-filter: blur(8px);
+}
+.mj-splide .splide__arrow {
+  background: rgba(255, 253, 248, .94); border: 1px solid rgba(168, 78, 104, .5);
+  width: 44px; height: 44px; opacity: 1;
+}
+.mj-splide .splide__arrow svg { fill: var(--mj-rose-deep); }
+.mj-splide .splide__pagination__page { background: rgba(168, 78, 104, .35); }
+.mj-splide .splide__pagination__page.is-active {
+  background: var(--mj-rose); transform: scale(1.25);
+}
+.mj-aviso {
+  max-width: 1280px; margin: 18px auto 0; padding: 0 28px;
+}
+.mj-aviso p {
+  border: 1px dashed rgba(168, 78, 104, .5); border-radius: 18px;
+  background: rgba(243, 217, 222, .45); color: var(--mj-rose-deep);
+  padding: 13px 17px; font-size: .92rem;
+}
+@media (max-width: 860px) {
+  .mj-hero-inner { grid-template-columns: 1fr; padding: 18px 16px 34px; }
+  .mj-hero-inner .mj-splide, .mj-hero-inner > .mj-slide { order: -1; }
+  .mj-slide figcaption { bottom: 22px; font-size: .82rem; }
+  .mj-aviso { padding: 0 16px; }
+}
+
+/* Secoes claras de leitura */
+html.maison-julie-douceur-premium .site-section { padding-top: 44px; }
+html.maison-julie-douceur-premium .site-section > h2 {
+  font-family: var(--font-heading); font-size: clamp(1.7rem, 4.6vw, 2.4rem);
+  color: var(--mj-rose-deep);
+}
+html.maison-julie-douceur-premium .site-section > h2::after {
+  background: linear-gradient(90deg, var(--mj-rose), var(--mj-gold));
+  width: 64px; height: 4px; border-radius: 999px;
+}
+html.maison-julie-douceur-premium .sub { color: var(--muted); }
+
+/* Chips de categoria, rolaveis no celular */
+.mj-chips {
+  display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.mj-chips::-webkit-scrollbar { display: none; }
+.mj-chips a, .mj-chips button {
+  flex: 0 0 auto; width: auto; margin: 0; text-decoration: none;
+  padding: 11px 18px; border-radius: 999px; font-weight: 800; font-size: .92rem;
+  background: #fffdf8; color: var(--mj-rose-deep);
+  border: 1px solid rgba(168, 78, 104, .35);
+  box-shadow: 0 8px 20px rgba(122, 63, 84, .08);
+}
+.mj-chips a:hover, .mj-chips button:hover {
+  background: var(--mj-rose-soft); color: var(--mj-rose-deep);
+}
+.mj-chips button.sel {
+  background: linear-gradient(135deg, var(--mj-rose), var(--mj-rose-deep));
+  color: #fff7f0; border-color: transparent;
+}
+
+/* Destaques: fileira horizontal de cards foto grande */
+.mj-news {
+  display: grid; grid-auto-flow: column;
+  grid-auto-columns: minmax(210px, 260px);
+  gap: 16px; overflow-x: auto; padding: 6px 2px 14px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.mj-news::-webkit-scrollbar { display: none; }
+.mj-news-card {
+  border-radius: 26px; overflow: hidden; background: #fffdf8; cursor: pointer;
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 36px rgba(122, 63, 84, .12);
+  text-align: left; padding: 0; margin: 0; width: auto; color: var(--text);
+  font-weight: 400;
+}
+.mj-news-card:hover { background: #fffdf8; }
+.mj-news-card img {
+  width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block;
+}
+.mj-news-info { padding: 14px 16px 16px; display: grid; gap: 4px; }
+.mj-news-info small {
+  color: var(--mj-rose); font-weight: 800; letter-spacing: .08em;
+  text-transform: uppercase; font-size: .72rem;
+}
+.mj-news-info strong { font-size: 1rem; line-height: 1.25; }
+.mj-news-info .price { color: var(--mj-rose-deep); font-weight: 800; }
+
+/* Combo da semana: card 3D (Atropos em 1 card) sobre menta */
+.mj-week {
+  border-radius: 32px; overflow: hidden;
+  background:
+    radial-gradient(700px 380px at 90% 0%, rgba(243, 217, 222, .85), transparent 60%),
+    linear-gradient(160deg, #e7f0e9, var(--mj-mint));
+  color: var(--mj-wine); padding: clamp(20px, 4vw, 40px);
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(18px, 4vw, 44px); align-items: center;
+  box-shadow: 0 24px 54px rgba(62, 92, 75, .25);
+}
+.mj-atropos { border-radius: 30px; }
+.mj-atropos .atropos-inner { border-radius: 30px; }
+.mj-atropos-card {
+  position: relative; border-radius: 30px; overflow: hidden;
+  aspect-ratio: 4 / 5; background: var(--mj-rose-soft);
+  border: 1px solid rgba(168, 78, 104, .45);
+  box-shadow: 0 28px 60px rgba(122, 63, 84, .35);
+}
+.mj-atropos-card img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.mj-atropos-shade {
+  position: absolute; inset: 0;
+  background: linear-gradient(0deg, rgba(74, 36, 50, .92), transparent 52%);
+}
+.mj-atropos-badge {
+  position: absolute; top: 16px; left: 16px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 13px; border-radius: 999px; font-size: .78rem; font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase;
+  background: rgba(126, 53, 80, .94); color: #fff7f0;
+  border: 1px solid rgba(243, 217, 222, .65);
+}
+.mj-atropos-badge svg { width: 15px; height: 15px; }
+.mj-atropos-copy {
+  position: absolute; left: 20px; right: 20px; bottom: 20px; z-index: 3;
+  color: #fff7f0;
+}
+.mj-atropos-copy strong {
+  display: block; font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 4.6vw, 2.1rem); line-height: 1.1;
+}
+.mj-atropos-copy small { color: #f6e3e8; font-size: .95rem; }
+.mj-week-copy h2 {
+  font-family: var(--font-heading); color: var(--mj-leaf);
+  font-size: clamp(1.8rem, 5vw, 2.7rem); line-height: 1.12; text-wrap: balance;
+}
+.mj-week-copy p { color: #4c5a50; margin-top: 14px; max-width: 52ch; }
+.mj-week-copy .btnlink { margin-top: 22px; display: inline-flex; width: auto; }
+.mj-week-copy button.btnlink { width: auto; }
+@media (max-width: 860px) {
+  .mj-week { grid-template-columns: 1fr; }
+  .mj-atropos-card { aspect-ratio: 4 / 4.4; }
+}
+
+/* Catalogo claro: card arredondado, foto grande, preco legivel */
+html.maison-julie-douceur-premium .product-card {
+  border-radius: 26px; background: #fffdf8;
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 36px rgba(122, 63, 84, .10);
+}
+html.maison-julie-douceur-premium .product-info h3 { color: var(--text); }
+html.maison-julie-douceur-premium .product-info .price {
+  color: #fff7f0; align-self: flex-start;
+  background: linear-gradient(135deg, var(--mj-rose), var(--mj-rose-deep));
+  padding: 7px 12px; border-radius: 999px; font-size: .82rem; font-weight: 800;
+  white-space: nowrap;
+}
+html.maison-julie-douceur-premium .cat-chips {
+  flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+html.maison-julie-douceur-premium .cat-chips::-webkit-scrollbar { display: none; }
+html.maison-julie-douceur-premium .cat-chips button { flex: 0 0 auto;
+  border-radius: 999px; background: #fffdf8; color: var(--mj-rose-deep);
+  border: 1px solid rgba(168, 78, 104, .35); font-weight: 700;
+}
+html.maison-julie-douceur-premium .cat-chips button.sel {
+  background: linear-gradient(135deg, var(--mj-rose), var(--mj-rose-deep));
+  color: #fff7f0; border-color: transparent;
+}
+html.maison-julie-douceur-premium .benefits-band,
+html.maison-julie-douceur-premium .custom-text-card,
+html.maison-julie-douceur-premium .contact-card,
+html.maison-julie-douceur-premium .card {
+  background: #fffdf8; border: 1px solid var(--border);
+  border-radius: 26px; box-shadow: 0 16px 36px rgba(122, 63, 84, .10);
+}
+html.maison-julie-douceur-premium .benefit svg { color: var(--mj-rose); }
+html.maison-julie-douceur-premium .benefit strong { color: var(--mj-rose-deep); }
+
+/* Como pedir, loja, historia e FAQ */
+.mj-steps {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+}
+.mj-step {
+  background: #fffdf8; border: 1px solid var(--border); border-radius: 26px;
+  padding: 22px; box-shadow: 0 16px 36px rgba(122, 63, 84, .09);
+}
+.mj-step .mj-icon {
+  width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--mj-rose), var(--mj-rose-deep));
+  color: #fff7f0; margin-bottom: 14px;
+}
+.mj-step .mj-icon svg { width: 23px; height: 23px; }
+.mj-step strong { color: var(--mj-rose-deep); font-size: 1.05rem; }
+.mj-step p { color: var(--muted); margin-top: 8px; }
+@media (max-width: 820px) { .mj-steps { grid-template-columns: 1fr; } }
+.mj-feature {
+  display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+  gap: clamp(18px, 4vw, 40px); align-items: center;
+  padding: clamp(18px, 3.4vw, 34px); border-radius: 30px;
+  background: #fffdf8; border: 1px solid var(--border);
+  box-shadow: 0 20px 44px rgba(122, 63, 84, .11);
+}
+.mj-feature.reverse > .mj-feature-media { order: 2; }
+.mj-feature-media { border-radius: 24px; overflow: hidden; }
+.mj-feature-media img {
+  width: 100%; height: 100%; min-height: 280px; max-height: 520px;
+  object-fit: cover; display: block;
+}
+.mj-feature-copy .mj-kicker {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--mj-rose); font-weight: 800; font-size: .8rem;
+  letter-spacing: .16em; text-transform: uppercase;
+}
+.mj-feature-copy .mj-kicker svg { width: 17px; height: 17px; }
+.mj-feature-copy h2 {
+  font-family: var(--font-heading); color: var(--mj-rose-deep);
+  font-size: clamp(1.7rem, 4.8vw, 2.5rem); line-height: 1.14; margin-top: 10px;
+  text-wrap: balance;
+}
+.mj-feature-copy p { color: var(--muted); margin-top: 13px; }
+.mj-feature-copy .btnlink { margin-top: 20px; display: inline-flex; }
+.mj-feature-chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+.mj-feature-chips span {
+  padding: 8px 13px; border-radius: 999px; font-size: .86rem; font-weight: 700;
+  background: rgba(207, 227, 214, .65); color: var(--mj-leaf);
+  border: 1px solid rgba(62, 92, 75, .25);
+}
+@media (max-width: 820px) {
+  .mj-feature { grid-template-columns: 1fr; }
+  .mj-feature.reverse > .mj-feature-media { order: 0; }
+  .mj-feature-media img { min-height: 240px; max-height: 420px; }
+}
+.mj-faq details {
+  background: #fffdf8; border: 1px solid var(--border); border-radius: 20px;
+  padding: 16px 20px; margin-top: 12px;
+  box-shadow: 0 10px 26px rgba(122, 63, 84, .07);
+}
+.mj-faq summary {
+  cursor: pointer; font-weight: 800; color: var(--mj-rose-deep); font-size: 1rem;
+}
+.mj-faq p { color: var(--muted); margin-top: 10px; }
+
+/* Rodape vinho com suporte e creditos */
+html.maison-julie-douceur-premium .site-footer {
+  background: linear-gradient(180deg, var(--mj-rose-deep), var(--mj-wine));
+  border-top: 1px solid rgba(243, 217, 222, .4);
+  color: #f6e3e8;
+}
+html.maison-julie-douceur-premium .site-footer p,
+html.maison-julie-douceur-premium .site-footer li,
+html.maison-julie-douceur-premium .site-footer a { color: #f3d9de; }
+html.maison-julie-douceur-premium .footer-brand img {
+  border-radius: 50%; height: 40px; width: 40px; object-fit: cover;
+}
+.mj-credits { font-size: .76rem; color: #e3b7c2; }
+
+/* WhatsApp flutuante pequeno (46px), numero publico unico da bio */
+.mj-float-wa {
+  position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 60; width: 46px; height: 46px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff;
+  background: #1faa55; border: 2px solid rgba(255, 255, 255, .8);
+  box-shadow: 0 14px 30px rgba(74, 36, 50, .4); text-decoration: none;
+}
+.mj-float-wa svg { width: 22px; height: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mj-chips, .mj-news { scroll-behavior: auto; }
+}

@@ -1233,7 +1233,7 @@ function sanitizeProduct(item) {
 function publicProduct(p) {
   return {
     id: p.id, name: p.name, priceCents: p.priceCents,
-    priceLabel: formatBRL(p.priceCents),
+    priceLabel: priceLabelFromCents(p.priceCents),
     category: p.category || '', description: p.description || '',
     colors: p.colors || [], sizes: p.sizes || [],
     photoUrl: (p.photos || [])[0] || p.photoUrl || '',

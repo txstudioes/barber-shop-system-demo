@@ -15,8 +15,8 @@ import {
   COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, PROFESSIONAL_SESSION_KEY,
   SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL, ensureSession, friendlyError,
-} from './supabase.js?v=20261217l';
-import { escapeHtml, formatBRL } from './core.js?v=20261217l';
+} from './supabase.js?v=20261219a';
+import { escapeHtml, formatBRL } from './core.js?v=20261219a';
 
 export const PAYMENT_METHODS = [
   { value: 'PIX', label: 'Pix', hint: 'QR Code e copia e cola' },

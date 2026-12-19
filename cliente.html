@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261219a">
-<script src="js/image-fallback.js?v=20261219a"></script>
+<link rel="stylesheet" href="css/style.css?v=20261219b">
+<script src="js/image-fallback.js?v=20261219b"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -56,7 +56,20 @@ try {
      'css/for-girls.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219a';
+      link.href = href + '?v=20261219b';
+      document.head.appendChild(link);
+    });
+  }
+  if (avuadoSlug === 'casa-olimpia') {
+    document.documentElement.classList.add('casa-olimpia-premium');
+    delete document.documentElement.dataset.theme;
+    document.querySelector('meta[name="theme-color"]').content = '#262c1d';
+    ['css/vendor/atropos.min.css', 'css/vendor/splide.min.css',
+     'css/vendor/aos.css', 'css/vendor/photoswipe.css',
+     'css/casa-olimpia.css'].forEach(function (href) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href + '?v=20261219b';
       document.head.appendChild(link);
     });
   }
@@ -69,7 +82,7 @@ try {
      'css/avuado.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219a';
+      link.href = href + '?v=20261219b';
       document.head.appendChild(link);
     });
   }
@@ -133,8 +146,8 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261219a';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261219a';
+} from './js/core.js?v=20261219b';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261219b';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -144,13 +157,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261219a';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261219a';
-import { mountCaptcha } from './js/captcha.js?v=20261219a';
+} from './js/real.js?v=20261219b';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261219b';
+import { mountCaptcha } from './js/captcha.js?v=20261219b';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261219a';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261219a';
+} from './js/payment.js?v=20261219b';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261219b';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -497,7 +510,10 @@ const isAvuado = pub.slug === 'avuado';
 // For Girl's: hero e carrossel proprio (Splide foto grande) e os
 // banners do banco alimentam ele, sem faixa generica repetida.
 const isForGirls = pub.slug === 'for-girls';
-const heroBanners = !isAvuado && !isForGirls && carouselPosition === 'topo' ? carouselBanners : [];
+// Casa Olimpia: hero e carrossel proprio (Splide foto grande) e
+// os banners do banco alimentam ele, sem faixa generica repetida.
+const isCasaOlimpia = pub.slug === 'casa-olimpia';
+const heroBanners = !isAvuado && !isForGirls && !isCasaOlimpia && carouselPosition === 'topo' ? carouselBanners : [];
 // Movimento escolhido pelo dono: 'automatico' (faixa sozinha) ou
 // 'clique' (parado, cliente passa nas setas/pontinhos).
 const carouselMotion = pub.carouselMotion === 'clique' ? 'clique' : 'automatico';
@@ -637,6 +653,17 @@ if (pub.slug === 'for-girls') {
   seo.description = 'A roupa certa te transforma. Moda feminina casual '
     + 'e elegante no Guarani, em Belo Horizonte. Peça nova toda semana, '
     + 'pouco de cada modelo.';
+  seo.robots = 'noindex, nofollow';
+  seo.og['og:title'] = seo.title;
+  seo.og['og:description'] = seo.description;
+  seo.twitter['twitter:title'] = seo.title;
+  seo.twitter['twitter:description'] = seo.description;
+}
+if (pub.slug === 'casa-olimpia') {
+  seo.title = 'Casa Olímpia Decoração | Sua casa, nosso aconchego em Joinville/SC';
+  seo.description = 'Sua casa, nosso aconchego. Decoração curada com afeto '
+    + 'no Comasa, em Joinville/SC. Vasos, plantas, composições e Natal. '
+    + 'Enviamos para você.';
   seo.robots = 'noindex, nofollow';
   seo.og['og:title'] = seo.title;
   seo.og['og:description'] = seo.description;
@@ -1022,6 +1049,193 @@ const fgBottomHtml = () => !isForGirls ? '' : `
     </section>
     ${whatsDigits ? `<a class="fg-whats-float" target="_blank" rel="noopener"
       href="https://wa.me/${whatsDigits}" aria-label="Falar com a For Girl's no WhatsApp">${FG_LUCIDE.message}</a>` : ''}`;
+// Casa Olimpia Decoracao premium (19/12/2026): secoes da loja
+// no padrao aplicativo. So slug casa-olimpia. Textos do dossie,
+// frases reais dela, sem preco vigente ou Pix inventado.
+// WhatsApp publico unico da bio dela, confirmado em
+// 19/12/2026, entra no flutuante pequeno e nos botoes.
+// Horarios da bio no texto da loja. Icones Lucide (ISC) em
+// SVG inline, junto dos da Avuado e da For Girl's acima.
+const CO_LUCIDE = {
+  sparkles: LUCIDE.sparkles,
+  mapPin: LUCIDE.mapPin,
+  instagram: LUCIDE.instagram,
+  message: LUCIDE.message,
+  gift: LUCIDE.gift,
+  leaf: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>',
+  package: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+};
+const coInstagramUrl = 'https://www.instagram.com/casaolimpiadecoracao/';
+const coHeroHtml = () => !isCasaOlimpia ? '' : `
+    <section class="co-hero" id="inicio" aria-label="Casa Olímpia Decoração">
+      <div class="co-hero-inner">
+        <div class="co-hero-copy">
+          <span class="co-kicker">${CO_LUCIDE.leaf} Comasa · Joinville/SC</span>
+          <h1>${escapeHtml(pub.heroTitle || pub.name)}</h1>
+          <p>${escapeHtml(pub.description || '')}</p>
+          <div class="co-hero-actions">
+            <a class="btnlink" href="#destaques">Ver destaques</a>
+            <a class="btnlink ghostlink" href="#produtos">Ver catálogo</a>
+            ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
+            <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${coInstagramUrl}">Instagram</a>
+          </div>
+          <div class="co-slogans">
+            <span>Decorar é muito mais que preencher espaços</span>
+            <span>História contada nos detalhes</span>
+            <span>Enviamos para você</span>
+          </div>
+        </div>
+        ${carouselBanners.length ? `
+        <div class="splide co-splide" role="region" aria-roledescription="carrossel" aria-label="Fotos da Casa Olímpia Decoração">
+          <div class="splide__track"><ul class="splide__list co-gallery">
+            ${carouselBanners.map(b => `
+            <li class="splide__slide"><figure class="co-slide">
+              <a class="co-photo-link" href="${escapeHtml(b.image)}"
+                data-pswp-width="900" data-pswp-height="1125"
+                aria-label="Abrir foto: ${escapeHtml(b.title || 'Foto da Casa Olímpia Decoração')}">
+                <img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title || 'Foto da Casa Olímpia Decoração')}"
+                  decoding="async"></a>
+              ${b.title ? `<figcaption>${escapeHtml(b.title)}</figcaption>` : ''}
+            </figure></li>`).join('')}
+          </ul></div>
+        </div>` : (pub.coverImage ? `<figure class="co-slide"><img src="${escapeHtml(pub.coverImage)}" alt="Foto da Casa Olímpia Decoração" decoding="async"></figure>` : '')}
+      </div>
+    </section>
+    ${pub.customText ? `<div class="co-aviso" role="note"><p><strong>${escapeHtml(pub.customTextTitle || 'Informação importante')}:</strong> ${escapeHtml(pub.customText)}</p></div>` : ''}`;
+const coTopHtml = () => !isCasaOlimpia ? '' : `
+    <section class="site-section" aria-label="Categorias da Casa Olímpia Decoração">
+      <div class="co-chips" role="group" aria-label="Categorias">
+        <a href="#destaques">Destaques</a>
+        ${['Natal', 'Vasos e plantas', 'Composições', 'Cantinhos'].map(c =>
+          `<button type="button" data-cat="${c}" aria-pressed="false">${c}</button>`).join('')}
+        <a href="#loja">Loja física</a>
+      </div>
+    </section>
+    <section class="site-section" id="destaques" aria-label="Destaques da loja">
+      <h2>Destaques da loja</h2>
+      <p class="sub">Composições fotografadas por ela na loja, com carinho, curadoria e olhar atento. Toque numa peça para ver o detalhe e confirmar valor e disponibilidade com a loja.</p>
+      <div class="co-news">
+        ${pub.products.filter(x => x.featured && x.available).map(x => `
+        <button type="button" class="co-news-card" data-co-detail="${x.id}"
+          aria-label="Ver ${escapeHtml(x.name)}">
+          ${x.photoUrl ? `<img src="${escapeHtml(x.photoUrl)}" alt="${escapeHtml(x.name)}" loading="lazy" decoding="async">` : ''}
+          <span class="co-news-info">
+            <small>${escapeHtml(x.category || 'Destaque')}</small>
+            <strong>${escapeHtml(x.name)}</strong>
+            <span class="price">${escapeHtml(x.priceLabel)}</span>
+          </span>
+        </button>`).join('')}
+      </div>
+    </section>
+    <section class="site-section" aria-label="Composição em destaque">
+      <div class="co-week">
+        <div class="atropos co-atropos">
+          <div class="atropos-scale"><div class="atropos-rotate">
+            <div class="atropos-inner">
+              <div class="co-atropos-card">
+                <img src="assets/brand/casa-olimpia-prod-oliveiras.webp"
+                  alt="Oliveiras em cachepôs de madeira na Casa Olímpia Decoração"
+                  loading="lazy" decoding="async">
+                <div class="co-atropos-shade"></div>
+                <span class="co-atropos-badge" data-atropos-offset="6">${CO_LUCIDE.leaf} Em destaque</span>
+                <div class="co-atropos-copy" data-atropos-offset="4">
+                  <strong>Oliveiras em cachepôs de madeira</strong>
+                  <small>Foto dela de 14/12/2026, cantinho verde da loja</small>
+                </div>
+              </div>
+            </div>
+          </div></div>
+        </div>
+        <div class="co-week-copy">
+          <h2>Cantinhos cheios de encanto</h2>
+          <p>Para quem acredita que uma casa deve ter memória. A composição muda conforme as peças chegam e acham um lar, então confirme com a loja o que ainda está por aqui antes de fechar.</p>
+          <div class="co-slogans">
+            <span>Vasos que arrancam suspiros</span>
+            <span>A grandeza dos pequenos detalhes</span>
+            <span>Decore com afeto</span>
+          </div>
+          <a class="btnlink" href="#produtos">Ver no catálogo</a>
+        </div>
+      </div>
+    </section>`;
+const coBottomHtml = () => !isCasaOlimpia ? '' : `
+    <section class="site-section" id="como-comprar" aria-label="Como comprar">
+      <h2>Como comprar</h2>
+      <p class="sub">Do jeito que a cliente dela já compra, só que com o catálogo organizado num link só.</p>
+      <div class="co-steps">
+        <article class="co-step">
+          <span class="co-icon">${CO_LUCIDE.sparkles}</span>
+          <strong>1. Escolha a peça</strong>
+          <p>Veja as composições no catálogo e toque na que encheu os olhos. Peça vendida fica embaixo de tudo, sinalizada.</p>
+        </article>
+        <article class="co-step">
+          <span class="co-icon">${CO_LUCIDE.message}</span>
+          <strong>2. Fale com a loja</strong>
+          <p>Monte o pedido aqui mesmo ou chame no WhatsApp dela para confirmar valor, disponibilidade e pagamento.</p>
+        </article>
+        <article class="co-step">
+          <span class="co-icon">${CO_LUCIDE.package}</span>
+          <strong>3. Receba ou retire</strong>
+          <p>Na bio ela diz: enviamos para você. Taxa e prazo a loja confirma com você. Ou retire na loja do Comasa.</p>
+        </article>
+      </div>
+    </section>
+    <section class="site-section" id="loja" aria-label="Loja física">
+      <div class="co-feature">
+        <div class="co-feature-media">
+          <img src="assets/brand/casa-olimpia-loja.webp"
+            alt="Cantinho da Casa Olímpia Decoração com abajur de madeira e passarinhos"
+            loading="lazy" decoding="async">
+        </div>
+        <div class="co-feature-copy">
+          <span class="co-kicker">${CO_LUCIDE.mapPin} Loja física</span>
+          <h2>Sua casa, nosso aconchego</h2>
+          <p>Rua Praia Grande, 61, Comasa, Joinville/SC. Passe para ver as composições de perto e sentir o aconchego da loja.</p>
+          <div class="co-feature-chips">
+            <span>Seg a Sex, 9h ao 12h e 13h30 às 18h30</span>
+            <span>Sábado, 9h ao 12h</span>
+            <span>Enviamos para você</span>
+          </div>
+          <a class="btnlink" target="_blank" rel="noopener"
+            href="https://www.google.com/maps/search/?api=1&query=Rua+Praia+Grande+61+Comasa+Joinville+SC">Como chegar</a>
+          <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${coInstagramUrl}">Instagram @casaolimpiadecoracao</a>
+        </div>
+      </div>
+    </section>
+    <section class="site-section" aria-label="Curadoria da loja">
+      <div class="co-feature reverse">
+        <div class="co-feature-media">
+          <img src="assets/brand/casa-olimpia-envio.webp"
+            alt="Vasos de terracota com oliveira na bandeja, composição da Casa Olímpia Decoração"
+            loading="lazy" decoding="async">
+        </div>
+        <div class="co-feature-copy">
+          <span class="co-kicker">${CO_LUCIDE.home} Curadoria com afeto</span>
+          <h2>Sua casa é a extensão do seu coração</h2>
+          <p>Composições cheias de simplicidade e beleza, montadas peça a peça na loja. Nas palavras dela, decore com afeto, porque todo detalhe importa.</p>
+          <div class="co-feature-chips">
+            <span>Carinho e olhar atento</span><span>Peça a peça</span>
+          </div>
+          <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${coInstagramUrl}">Ver no Instagram</a>
+        </div>
+      </div>
+    </section>
+    <section class="site-section co-faq" id="duvidas" aria-label="Perguntas frequentes">
+      <h2>Dúvidas frequentes</h2>
+      <p class="sub">Só o que a loja já divulga. O resto ela confirma com você na conversa.</p>
+      ${[
+        ['Onde fica a loja?', 'Na Rua Praia Grande, 61, no Comasa, em Joinville/SC.'],
+        ['Qual o horário da loja?', 'De segunda a sexta, das 9h ao 12h e das 13h30 às 18h30. No sábado, das 9h ao 12h. Horário divulgado na bio dela.'],
+        ['Vocês enviam?', 'Na bio ela diz que envia para você. Taxa, prazo e área de envio a loja confirma com você antes de fechar.'],
+        ['Quanto custa cada peça?', 'Nesta apresentação o card mostra Consultar valor. A descrição guarda a data da foto publicada por ela. O valor de hoje a loja confirma com você no WhatsApp.'],
+        ['A peça da foto ainda tem?', 'Muita lindeza já achou um lar e a composição muda. Peça vendida fica sinalizada embaixo de tudo. Confirme a disponibilidade com a loja.'],
+        ['Como pago?', 'Forma de pagamento a loja confirma com você na conversa. Nada de pagamento fechado por aqui nesta apresentação.'],
+      ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
+    </section>
+    ${whatsDigits ? `<a class="co-whats-float" target="_blank" rel="noopener"
+      href="https://wa.me/${whatsDigits}" aria-label="Falar com a Casa Olímpia Decoração no WhatsApp">${CO_LUCIDE.message}</a>` : ''}`;
 const avuadoTopHtml = () => !isAvuado ? '' : `
     <section class="site-section" aria-label="Atalhos do Avuado">
       <div class="avuado-shortcuts">
@@ -2573,11 +2787,14 @@ if (pub.mode === 'catalogo') {
   $('page').innerHTML = `
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
   ${isForGirls ? '<div class="fg-announce">Peça nova toda semana · Pouco de cada modelo · Quando acaba, acabou</div>' : ''}
+  ${isCasaOlimpia ? '<div class="co-announce">Sua casa, nosso aconchego · Enviamos para você · Comasa, Joinville/SC</div>' : ''}
   <header class="site-header">
     <div class="site-header-inner">
       ${headerBrandHtml()}
       <nav class="site-nav" aria-label="Navegação da vitrine">
-        ${isForGirls
+        ${isCasaOlimpia
+          ? '<a href="#inicio">Início</a><a href="#destaques">Destaques</a><a href="#produtos">Catálogo</a><a href="#loja">Loja</a>'
+          : isForGirls
           ? '<a href="#inicio">Início</a><a href="#novidades">Novidades</a><a href="#produtos">Catálogo</a><a href="#loja">Loja</a>'
           : `<a href="#inicio">Início</a>${showBlock('catalog')
           ? '<a href="#produtos">Produtos</a><a href="#carrinho">Carrinho</a>' : ''}<a href="#contato">Contato</a>`}
@@ -2587,7 +2804,7 @@ if (pub.mode === 'catalogo') {
     </div>
   </header>
   <main class="site-main" id="conteudo" tabindex="-1">
-    ${isForGirls ? fgHeroHtml() + fgTopHtml() : heroSectionHtml(`
+    ${isCasaOlimpia ? coHeroHtml() + coTopHtml() : isForGirls ? fgHeroHtml() + fgTopHtml() : heroSectionHtml(`
           ${showBlock('catalog') ? '<a class="btnlink" href="#produtos">Ver catálogo</a>' : ''}
           ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
           ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}`)}
@@ -2612,12 +2829,14 @@ if (pub.mode === 'catalogo') {
           </div>`).join('')}
       </div>
     </section>` : ''}
-    ${isForGirls ? '' : customTextSectionHtml()}
+    ${isForGirls || isCasaOlimpia ? '' : customTextSectionHtml()}
     ${carouselSectionHtml('meio')}
     ${showBlock('catalog') ? `
     <section class="site-section" id="produtos" aria-label="Produtos">
-      <h2>${isForGirls ? 'Catálogo da loja' : 'Catálogo'}</h2>
-      <p class="sub">${isForGirls
+      <h2>${isForGirls || isCasaOlimpia ? 'Catálogo da loja' : 'Catálogo'}</h2>
+      <p class="sub">${isCasaOlimpia
+        ? 'Escolha a peça, monte o carrinho e finalize aqui mesmo. Nesta apresentação o card mostra Consultar valor e a descrição guarda a data da foto publicada por ela. Peça vendida ou indisponível fica embaixo de tudo.'
+        : isForGirls
         ? 'Escolha a peça, monte o carrinho e finalize aqui mesmo. Nesta apresentação o card mostra Consultar valor e a descrição guarda o preço que ela publicou, com a data. Peça esgotada ou indisponível fica embaixo de tudo.'
         : `Escolha os produtos, monte o carrinho e finalize o pedido${whatsDigits
         ? ' pelo WhatsApp da loja' : ' aqui mesmo, acompanhando pelo seu perfil'}.`}</p>
@@ -2639,7 +2858,8 @@ if (pub.mode === 'catalogo') {
       </div>
     </section>` : ''}
     ${fgBottomHtml()}
-    ${isForGirls ? '' : `
+    ${coBottomHtml()}
+    ${isForGirls || isCasaOlimpia ? '' : `
     <section class="site-section" id="contato" aria-label="Contato">
       <h2>Contato</h2>
       <div class="contact-grid">
@@ -2661,6 +2881,30 @@ if (pub.mode === 'catalogo') {
     ${carouselSectionHtml('baixo')}
   </main>
   <footer class="site-footer">
+    ${isCasaOlimpia ? `
+    <div class="site-footer-inner">
+      <div>
+        <div class="footer-brand">${companyLogoHtml()}<strong>${escapeHtml(pub.name)}</strong></div>
+        <p>Decoração curada com afeto. Sua casa, nosso aconchego.</p>
+      </div>
+      <div>
+        <h3>Loja</h3>
+        <ul>
+          <li>Rua Praia Grande, 61, Comasa, Joinville/SC</li>
+          <li>Seg a Sex, 9h ao 12h e 13h30 às 18h30</li>
+          <li>Sábado, 9h ao 12h</li>
+          <li>Enviamos para você, a confirmar com a loja</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Contato</h3>
+        <ul>
+          <li><a target="_blank" rel="noopener" href="${coInstagramUrl}">Instagram @casaolimpiadecoracao</a></li>
+          ${whatsDigits ? `<li><a target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a></li>` : ''}
+          <li><a href="#produtos">Ver catálogo</a></li>
+        </ul>
+      </div>
+    </div>` : ''}
     ${isForGirls ? `
     <div class="site-footer-inner">
       <div>
@@ -2711,7 +2955,7 @@ if (pub.mode === 'catalogo') {
       x.setAttribute('aria-pressed', String(selected));
     });
     renderProducts();
-    if (el.closest('.fg-chips')) {
+    if (el.closest('.fg-chips') || el.closest('.co-chips')) {
       document.getElementById('produtos')?.scrollIntoView({
         behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
           ? 'auto' : 'smooth' });
@@ -2719,6 +2963,9 @@ if (pub.mode === 'catalogo') {
   });
   document.querySelectorAll('[data-fg-detail]').forEach(el => {
     el.onclick = () => openDetail(el.dataset.fgDetail);
+  });
+  document.querySelectorAll('[data-co-detail]').forEach(el => {
+    el.onclick = () => openDetail(el.dataset.coDetail);
   });
   const catalogSearchBtn = $('catalogSearchBtn');
   if (catalogSearchBtn) catalogSearchBtn.onclick = () => runOnce(catalogSearchBtn, async () => {
@@ -2761,8 +3008,15 @@ if (pub.mode === 'catalogo') {
   // Kit premium so da For Girl's: import dinamico, outras lojas
   // nem baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isForGirls) {
-    import('./js/for-girls.js?v=20261219a')
+    import('./js/for-girls.js?v=20261219b')
       .then(m => m.initForGirlsPremium()).catch(() => {});
+  }
+  // Kit premium so da Casa Olimpia: import dinamico, outras
+  // lojas nem baixam o arquivo. Falha de efeito nunca derruba
+  // a vitrine.
+  if (isCasaOlimpia) {
+    import('./js/casa-olimpia.js?v=20261219b')
+      .then(m => m.initCasaOlimpiaPremium()).catch(() => {});
   }
 } else {
 
@@ -3070,7 +3324,7 @@ if (!showBlock('booking') || bookingBlockedByVisibility) {
   // Kit premium so da Avuado: import dinamico, outras lojas nem
   // baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isAvuado) {
-    import('./js/avuado.js?v=20261219a')
+    import('./js/avuado.js?v=20261219b')
       .then(m => m.initAvuadoPremium()).catch(() => {});
   }
 } else {

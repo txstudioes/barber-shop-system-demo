@@ -1,14 +1,14 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Modelos por nicho | Kora</title><meta name="description" content="Veja como a Kora fica para loja, barbearia, salão, lava-jato, mecânico, academia, estética, pet, restaurante e clínica.">
 <meta name="robots" content="noindex,nofollow"><link rel="icon" href="assets/brand/favicon.ico">
-<link rel="stylesheet" href="css/style.css?v=20261219a"><script src="js/image-fallback.js?v=20261219a"></script>
+<link rel="stylesheet" href="css/style.css?v=20261219b"><script src="js/image-fallback.js?v=20261219b"></script>
 <style>body{background:#07050d;color:#fff}.wrap{max-width:1180px;margin:auto;padding:28px 20px 56px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px}.top img{width:150px}.top a{color:#c4b5fd}h1{font-size:clamp(2.4rem,6vw,4.5rem);line-height:1;margin:44px 0 12px}.lead{color:#c9c2d8;max-width:680px;line-height:1.6}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:32px}.card{border:1px solid rgba(255,255,255,.14);border-radius:22px;padding:22px;background:linear-gradient(145deg,rgba(255,255,255,.06),rgba(255,255,255,.015))}.dot{width:42px;height:42px;border-radius:13px;margin-bottom:16px}.card h2{margin:0 0 8px}.card p{color:#aaa1bb;line-height:1.5;min-height:72px}.tag{display:inline-block;padding:5px 9px;border-radius:999px;background:rgba(139,92,246,.18);color:#ddd6fe;font-size:.78rem;font-weight:800}.actions{display:grid;gap:9px;margin-top:18px}.actions a{text-align:center;padding:12px;border-radius:999px;text-decoration:none;font-weight:850}.primary{background:#7c3aed;color:#fff}.ghost{border:1px solid rgba(255,255,255,.2);color:#fff}.cred{font-size:.82rem;color:#8f87a3;overflow-wrap:anywhere}</style></head>
 <body><main class="wrap"><header class="top"><img src="assets/brand/logo-kora.webp" alt="Kora Agenda"><a href="vendas">Voltar para a Kora</a></header>
 <h1>Modelos por nicho</h1><p class="lead">Um modelo base para cada tipo de negócio. Todos são <strong>demonstração com dados fictícios</strong>, só para mostrar ao cliente como fica. Abra a vitrine ou entre no painel demo.</p>
 <section class="grid" id="grid" aria-label="Modelos de demonstração"></section></main>
 <script type="module">
-import { NICHE_MODELS, escapeHtml } from './js/core.js?v=20261219a';
-import { applyCleanUrl } from './js/routes.js?v=20261219a';
+import { NICHE_MODELS, escapeHtml } from './js/core.js?v=20261219b';
+import { applyCleanUrl } from './js/routes.js?v=20261219b';
 applyCleanUrl('modelos');
 document.getElementById('grid').innerHTML=NICHE_MODELS.map(m=>`<article class="card"><div class="dot" style="background:${m.color}"></div><span class="tag">DEMONSTRAÇÃO</span><h2>${escapeHtml(m.label)}</h2><p>${escapeHtml(m.description)}</p><div class="actions"><a class="primary" href="${m.slug}">Ver vitrine</a><a class="ghost" href="empresa?demo=1&modelo=${m.slug}">Abrir painel demo</a></div><p class="cred">Conta demo: ${escapeHtml(m.email)}<br>Senha demo: ${escapeHtml(m.password)}</p></article>`).join('');
 </script></body></html>

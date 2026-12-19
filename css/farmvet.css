@@ -1,0 +1,428 @@
+/* Farmvet Pet Store premium (19/12/2026): kit visual gateado
+   pelo slug farmvet. So carrega em koraagenda.com.br/farmvet
+   (cliente.html injeta). Identidade dela: logo preta com
+   cachorro dourado, loja clara de madeira e luz quente, pets
+   arrumados com laco e roupinha. Claro premium com topo
+   forte: preto quente e dourado no topo, destaque e rodape,
+   superficie clara quente creme nas secoes de leitura para
+   ler servico e valor no celular. Cards arredondados, foto
+   grande, arco de boutique na foto do hero, cara de
+   aplicativo premium.
+   Paleta: preto quente #171310 e #241B14, madeira escura
+   #4A3421, madeira #B07D4F, dourado #C6A15B, dourado claro
+   #F0DFC2, creme #F7ECDC, fundo #FBF6EE, laco #A63A3A,
+   texto #33261A.
+   Bibliotecas vendor: Atropos, Splide, AOS, PhotoSwipe (MIT)
+   e icones Lucide (ISC), licencas em js/vendor/licenses/. */
+html.farmvet-premium {
+  --bg: #fbf6ee;
+  --bg-2: #f5ebdd;
+  --surface: #ffffff;
+  --surface-2: #f7efe0;
+  --surface-3: #f0dfc2;
+  --border: rgba(74, 52, 33, .18);
+  --border-2: rgba(74, 52, 33, .34);
+  --text: #33261a;
+  --muted: #7a6753;
+  --faint: #97836c;
+  --hero-desc: #f5ebdd;
+  --header-bg: rgba(23, 19, 16, .95);
+  --radius: 26px;
+  --shadow: 0 18px 44px rgba(51, 38, 26, .18);
+  --fv-ink: #171310;
+  --fv-ink-2: #241b14;
+  --fv-wood-dark: #4a3421;
+  --fv-wood: #b07d4f;
+  --fv-gold: #c6a15b;
+  --fv-gold-soft: #f0dfc2;
+  --fv-cream: #fbf6ee;
+  --fv-bow: #a63a3a;
+  /* Fundo da vitrine com veu claro: catalogo continua legivel. */
+  --vitrine-bg-overlay-color: 251 246 238;
+}
+html.farmvet-premium body {
+  background:
+    radial-gradient(900px 480px at 88% -6%, rgba(198, 161, 91, .30), transparent 62%),
+    radial-gradient(760px 520px at -10% 30%, rgba(166, 58, 58, .14), transparent 60%),
+    linear-gradient(180deg, #fbf6ee, #f5ebdd 55%, #fbf6ee);
+  color: var(--text);
+  font-family: var(--font-body);
+}
+/* Identidade fixa da loja: sem interruptor claro/escuro aqui. */
+html.farmvet-premium .theme-toggle { display: none; }
+
+/* Barra de anuncio fina, rosa forte, uma linha so. */
+.fv-announce {
+  background: linear-gradient(90deg, var(--fv-ink), var(--fv-wood-dark), var(--fv-ink));
+  color: #f7ecdc; text-align: center; font-weight: 800;
+  font-size: .86rem; letter-spacing: .02em; padding: 9px 14px;
+}
+
+/* Cabecalho de aplicativo: verde oliva profundo, logo dela. */
+html.farmvet-premium .site-header {
+  background: var(--header-bg);
+  border-bottom: 1px solid rgba(198, 161, 91, .4);
+  color: #fbf6ee;
+}
+html.farmvet-premium .site-brand img {
+  border-radius: 14px; border: 1px solid rgba(198, 161, 91, .65);
+  width: auto; height: 46px; max-width: 150px; object-fit: contain;
+  background: #f0dfc2;
+}
+html.farmvet-premium .brand-company {
+  font-family: var(--font-heading); font-size: 1.42rem; color: #fbf6ee;
+  white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.08;
+}
+@media (max-width: 640px) {
+  html.farmvet-premium .brand-company { font-size: 1.04rem; }
+  html.farmvet-premium .site-brand img { height: 40px; }
+}
+html.farmvet-premium .site-brand .brand-name small { color: var(--fv-gold-soft); }
+html.farmvet-premium .site-nav a { color: #f5ebdd; }
+html.farmvet-premium .site-nav a:hover { border-bottom-color: var(--fv-gold); }
+html.farmvet-premium .account-btn {
+  border-radius: 999px; border: 1px solid rgba(198, 161, 91, .6);
+  background: rgba(36, 27, 20, .88); color: #fbf6ee;
+}
+html.farmvet-premium .kora-partnership { color: #f0dfc2; }
+
+/* Hero carrossel foto grande sobre verde oliva. */
+.fv-hero {
+  background:
+    radial-gradient(820px 420px at 85% 0%, rgba(198, 161, 91, .34), transparent 60%),
+    linear-gradient(180deg, var(--fv-ink-2), var(--fv-ink));
+  color: var(--fv-cream); overflow: hidden;
+}
+.fv-hero-inner {
+  max-width: 1280px; margin: 0 auto;
+  padding: clamp(22px, 4vw, 44px) 28px clamp(30px, 5vw, 52px);
+  display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+  gap: clamp(20px, 4vw, 48px); align-items: center;
+}
+.fv-hero-copy .fv-kicker {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--fv-gold-soft); font-weight: 800; font-size: .8rem;
+  letter-spacing: .16em; text-transform: uppercase;
+}
+.fv-hero-copy .fv-kicker svg { width: 17px; height: 17px; color: var(--fv-gold); }
+.fv-hero-copy h1 {
+  font-family: var(--font-heading); font-weight: 700;
+  font-size: clamp(2.7rem, 7vw, 4.8rem); line-height: 1.06;
+  color: var(--fv-cream); text-wrap: balance; margin-top: 12px;
+}
+.fv-hero-copy p { color: #f3e5cb; margin-top: 14px; max-width: 48ch; font-size: 1.04rem; }
+.fv-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.fv-hero-actions .btnlink { margin: 0; }
+.fv-slogans { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 20px; }
+.fv-slogans span {
+  padding: 8px 13px; border-radius: 999px; font-size: .85rem; font-weight: 700;
+  color: var(--fv-gold-soft); border: 1px solid rgba(198, 161, 91, .55);
+  background: rgba(36, 27, 20, .78);
+}
+html.farmvet-premium .btnlink {
+  border-radius: 999px; font-weight: 800;
+  background: linear-gradient(135deg, var(--fv-gold), var(--fv-wood));
+  color: #fdfaf2; border: 1px solid rgba(240, 223, 194, .75);
+  box-shadow: 0 12px 28px rgba(74, 52, 33, .38);
+}
+html.farmvet-premium .btnlink:hover { filter: brightness(1.07); }
+html.farmvet-premium .btnlink.ghostlink {
+  background: rgba(247, 241, 230, .08); color: var(--fv-cream);
+  border: 1px solid rgba(240, 223, 194, .55); box-shadow: none;
+  backdrop-filter: blur(8px);
+}
+html.farmvet-premium .site-main .btnlink.ghostlink {
+  background: #fff; color: var(--fv-wood-dark); border-color: var(--border-2);
+}
+.fv-splide .splide__track { border-radius: 170px 170px 30px 30px; }
+.fv-slide {
+  position: relative; border-radius: 170px 170px 30px 30px; overflow: hidden;
+  aspect-ratio: 4 / 4.6; background: var(--fv-ink-2);
+  border: 1px solid rgba(198, 161, 91, .5);
+  box-shadow: 0 28px 60px rgba(0, 0, 0, .45);
+}
+.fv-slide a { display: block; width: 100%; height: 100%; }
+.fv-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fv-slide figcaption {
+  position: absolute; left: 16px; bottom: 16px; z-index: 2;
+  padding: 9px 15px; border-radius: 999px; font-weight: 800; font-size: .9rem;
+  color: var(--fv-cream); background: rgba(23, 19, 16, .8);
+  border: 1px solid rgba(198, 161, 91, .6); backdrop-filter: blur(8px);
+}
+.fv-splide .splide__arrow {
+  background: rgba(23, 19, 16, .88); border: 1px solid rgba(198, 161, 91, .65);
+  width: 44px; height: 44px; opacity: 1;
+}
+.fv-splide .splide__arrow svg { fill: var(--fv-gold-soft); }
+.fv-splide .splide__pagination__page { background: rgba(240, 223, 194, .5); }
+.fv-splide .splide__pagination__page.is-active {
+  background: var(--fv-gold); transform: scale(1.25);
+}
+.fv-aviso {
+  max-width: 1280px; margin: 18px auto 0; padding: 0 28px;
+}
+.fv-aviso p {
+  border: 1px dashed rgba(74, 52, 33, .45); border-radius: 18px;
+  background: rgba(240, 223, 194, .5); color: #4a3421;
+  padding: 13px 17px; font-size: .92rem;
+}
+@media (max-width: 860px) {
+  .fv-hero-inner { grid-template-columns: 1fr; padding: 18px 16px 34px; }
+  .fv-hero-inner .fv-splide, .fv-hero-inner > .fv-slide { order: -1; }
+  .fv-slide { aspect-ratio: 4 / 4.4; }
+  .fv-aviso { padding: 0 16px; }
+}
+
+/* Secoes claras de leitura */
+html.farmvet-premium .site-section { padding-top: 44px; }
+html.farmvet-premium .site-section > h2 {
+  font-family: var(--font-heading); font-size: clamp(1.7rem, 4.6vw, 2.4rem);
+  color: var(--fv-wood-dark);
+}
+html.farmvet-premium .site-section > h2::after {
+  background: linear-gradient(90deg, var(--fv-gold), var(--fv-bow));
+  width: 64px; height: 4px; border-radius: 999px;
+}
+html.farmvet-premium .sub { color: var(--muted); }
+
+/* Chips de categoria e ocasiao, rolaveis no celular */
+.fv-chips {
+  display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.fv-chips::-webkit-scrollbar { display: none; }
+.fv-chips a, .fv-chips button {
+  flex: 0 0 auto; width: auto; margin: 0; text-decoration: none;
+  padding: 11px 18px; border-radius: 999px; font-weight: 800; font-size: .92rem;
+  background: #fff; color: var(--fv-wood-dark);
+  border: 1px solid rgba(74, 52, 33, .32);
+  box-shadow: 0 8px 20px rgba(51, 38, 26, .08);
+}
+.fv-chips a:hover, .fv-chips button:hover {
+  background: var(--fv-gold-soft); color: var(--fv-wood-dark);
+}
+.fv-chips button.sel {
+  background: linear-gradient(135deg, var(--fv-gold), var(--fv-wood));
+  color: #fdfaf2; border-color: transparent;
+}
+
+/* Novidades: fileira horizontal de cards foto grande */
+.fv-news {
+  display: grid; grid-auto-flow: column;
+  grid-auto-columns: minmax(210px, 260px);
+  gap: 16px; overflow-x: auto; padding: 6px 2px 14px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.fv-news::-webkit-scrollbar { display: none; }
+.fv-news-card {
+  border-radius: 26px; overflow: hidden; background: #fff; cursor: pointer;
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 36px rgba(51, 38, 26, .12);
+  text-align: left; padding: 0; margin: 0; width: auto; color: var(--text);
+  font-weight: 400;
+}
+.fv-news-card:hover { background: #fff; }
+.fv-news-card img {
+  width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block;
+}
+.fv-news-info { padding: 14px 16px 16px; display: grid; gap: 4px; }
+.fv-news-info small {
+  color: var(--fv-wood); font-weight: 800; letter-spacing: .08em;
+  text-transform: uppercase; font-size: .72rem;
+}
+.fv-news-info strong { font-size: 1rem; line-height: 1.25; }
+.fv-news-info .price { color: var(--fv-wood-dark); font-weight: 800; }
+
+/* Peca da semana: card 3D (Atropos em 1 card) sobre verde oliva */
+.fv-week {
+  border-radius: 32px; overflow: hidden;
+  background:
+    radial-gradient(700px 380px at 90% 0%, rgba(198, 161, 91, .32), transparent 60%),
+    linear-gradient(160deg, var(--fv-ink-2), var(--fv-ink));
+  color: var(--fv-cream); padding: clamp(20px, 4vw, 40px);
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(18px, 4vw, 44px); align-items: center;
+  box-shadow: 0 24px 54px rgba(23, 19, 16, .35);
+}
+.fv-atropos { border-radius: 30px; }
+.fv-atropos .atropos-inner { border-radius: 30px; }
+.fv-atropos-card {
+  position: relative; border-radius: 150px 150px 30px 30px; overflow: hidden;
+  aspect-ratio: 4 / 5; background: var(--fv-ink-2);
+  border: 1px solid rgba(198, 161, 91, .55);
+  box-shadow: 0 28px 60px rgba(0, 0, 0, .5);
+}
+.fv-atropos-card img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.fv-atropos-shade {
+  position: absolute; inset: 0;
+  background: linear-gradient(0deg, rgba(23, 19, 16, .92), transparent 52%);
+}
+.fv-atropos-badge {
+  position: absolute; top: 16px; left: 16px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 13px; border-radius: 999px; font-size: .78rem; font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase;
+  background: rgba(74, 52, 33, .94); color: #f7ecdc;
+  border: 1px solid rgba(240, 223, 194, .65);
+}
+.fv-atropos-badge svg { width: 15px; height: 15px; }
+.fv-atropos-copy {
+  position: absolute; left: 20px; right: 20px; bottom: 20px; z-index: 3;
+  color: var(--fv-cream);
+}
+.fv-atropos-copy strong {
+  display: block; font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 4.6vw, 2.1rem); line-height: 1.1;
+}
+.fv-atropos-copy small { color: #f3e5cb; font-size: .95rem; }
+.fv-week-copy h2 {
+  font-family: var(--font-heading); color: var(--fv-cream);
+  font-size: clamp(1.8rem, 5vw, 2.7rem); line-height: 1.12; text-wrap: balance;
+}
+.fv-week-copy p { color: #f3e5cb; margin-top: 14px; max-width: 52ch; }
+.fv-week-copy .btnlink { margin-top: 22px; display: inline-flex; width: auto; }
+.fv-week-copy button.btnlink { width: auto; }
+@media (max-width: 860px) {
+  .fv-week { grid-template-columns: 1fr; }
+  .fv-atropos-card { aspect-ratio: 4 / 4.4; }
+}
+
+/* Catalogo claro: card arredondado, foto grande, preco legivel */
+html.farmvet-premium .product-card {
+  border-radius: 26px; background: #fff;
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 36px rgba(51, 38, 26, .1);
+}
+html.farmvet-premium .product-info h3 { color: var(--text); }
+html.farmvet-premium .product-info .price {
+  color: #fdfaf2; align-self: flex-start;
+  background: linear-gradient(135deg, var(--fv-gold), var(--fv-wood));
+  padding: 7px 14px; border-radius: 999px; font-size: .9rem; font-weight: 800;
+}
+html.farmvet-premium .cat-chips {
+  flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+html.farmvet-premium .cat-chips::-webkit-scrollbar { display: none; }
+html.farmvet-premium .cat-chips button { flex: 0 0 auto;
+  border-radius: 999px; background: #fff; color: var(--fv-wood-dark);
+  border: 1px solid rgba(74, 52, 33, .32); font-weight: 700;
+}
+html.farmvet-premium .cat-chips button.sel {
+  background: linear-gradient(135deg, var(--fv-gold), var(--fv-wood));
+  color: #fdfaf2; border-color: transparent;
+}
+html.farmvet-premium .benefits-band,
+html.farmvet-premium .custom-text-card,
+html.farmvet-premium .contact-card,
+html.farmvet-premium .card {
+  background: #fff; border: 1px solid var(--border);
+  border-radius: 26px; box-shadow: 0 16px 36px rgba(51, 38, 26, .1);
+}
+html.farmvet-premium .benefit svg { color: var(--fv-wood); }
+html.farmvet-premium .benefit strong { color: var(--fv-wood-dark); }
+
+/* Como comprar, loja, prova social e FAQ */
+.fv-steps {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
+}
+.fv-step {
+  background: #fff; border: 1px solid var(--border); border-radius: 26px;
+  padding: 22px; box-shadow: 0 16px 36px rgba(51, 38, 26, .09);
+}
+.fv-step .fv-icon {
+  width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--fv-gold), var(--fv-wood));
+  color: #fdfaf2; margin-bottom: 14px;
+}
+.fv-step .fv-icon svg { width: 23px; height: 23px; }
+.fv-step strong { color: var(--fv-wood-dark); font-size: 1.05rem; }
+.fv-step p { color: var(--muted); margin-top: 8px; }
+@media (max-width: 820px) { .fv-steps { grid-template-columns: 1fr; } }
+.fv-feature {
+  display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+  gap: clamp(18px, 4vw, 40px); align-items: center;
+  padding: clamp(18px, 3.4vw, 34px); border-radius: 30px;
+  background: #fff; border: 1px solid var(--border);
+  box-shadow: 0 20px 44px rgba(51, 38, 26, .11);
+}
+.fv-feature.reverse > .fv-feature-media { order: 2; }
+.fv-feature-media { border-radius: 24px; overflow: hidden; }
+.fv-feature-media img {
+  width: 100%; height: 100%; min-height: 280px; max-height: 520px;
+  object-fit: cover; display: block;
+}
+.fv-feature-copy .fv-kicker {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--fv-wood); font-weight: 800; font-size: .8rem;
+  letter-spacing: .16em; text-transform: uppercase;
+}
+.fv-feature-copy .fv-kicker svg { width: 17px; height: 17px; }
+.fv-feature-copy h2 {
+  font-family: var(--font-heading); color: var(--fv-wood-dark);
+  font-size: clamp(1.7rem, 4.8vw, 2.5rem); line-height: 1.14; margin-top: 10px;
+  text-wrap: balance;
+}
+.fv-feature-copy p { color: var(--muted); margin-top: 13px; }
+.fv-feature-copy .btnlink { margin-top: 20px; display: inline-flex; }
+.fv-feature-chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+.fv-feature-chips span {
+  padding: 8px 13px; border-radius: 999px; font-size: .86rem; font-weight: 700;
+  background: rgba(240, 223, 194, .65); color: var(--fv-wood-dark);
+  border: 1px solid rgba(74, 52, 33, .25);
+}
+@media (max-width: 820px) {
+  .fv-feature { grid-template-columns: 1fr; }
+  .fv-feature.reverse > .fv-feature-media { order: 0; }
+  .fv-feature-media img { min-height: 240px; max-height: 420px; }
+}
+.fv-faq details {
+  background: #fff; border: 1px solid var(--border); border-radius: 20px;
+  padding: 16px 20px; margin-top: 12px;
+  box-shadow: 0 10px 26px rgba(51, 38, 26, .07);
+}
+.fv-faq summary {
+  cursor: pointer; font-weight: 800; color: var(--fv-wood-dark); font-size: 1rem;
+}
+.fv-faq p { color: var(--muted); margin-top: 10px; }
+
+/* Rodape verde oliva com suporte e creditos */
+html.farmvet-premium .site-footer {
+  background: linear-gradient(180deg, var(--fv-ink-2), var(--fv-ink));
+  border-top: 1px solid rgba(198, 161, 91, .4);
+  color: #f5ebdd;
+}
+html.farmvet-premium .site-footer p,
+html.farmvet-premium .site-footer li,
+html.farmvet-premium .site-footer a { color: #f3e5cb; }
+html.farmvet-premium .footer-brand img { border-radius: 12px; height: 40px; width: auto; }
+.fv-credits { font-size: .76rem; color: #d8bd8f; }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .fv-chips, .fv-news { scroll-behavior: auto; }
+}
+
+/* Servicos claros: card arredondado, foto grande, valor legivel */
+html.farmvet-premium .service-grid { gap: 16px; }
+html.farmvet-premium .service-card {
+  border-radius: 26px; background: #fff; overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 36px rgba(51, 38, 26, .1);
+  padding: 0 0 20px; display: flex; flex-direction: column; gap: 8px;
+}
+html.farmvet-premium .service-card .service-photo {
+  width: 100%; aspect-ratio: 4 / 3.4; object-fit: cover; display: block;
+}
+html.farmvet-premium .service-card h3,
+html.farmvet-premium .service-card p,
+html.farmvet-premium .service-card .price { margin-left: 18px; margin-right: 18px; }
+html.farmvet-premium .service-card h3 { color: var(--fv-wood-dark); margin-top: 6px; }
+html.farmvet-premium .service-card .price {
+  color: #fdfaf2; align-self: flex-start; margin-top: auto;
+  background: linear-gradient(135deg, var(--fv-gold), var(--fv-wood));
+  padding: 7px 14px; border-radius: 999px; font-size: .9rem; font-weight: 800;
+}
+html.farmvet-premium .service-card.sold-out { opacity: .72; }

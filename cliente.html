@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261219d">
-<script src="js/image-fallback.js?v=20261219d"></script>
+<link rel="stylesheet" href="css/style.css?v=20261219e">
+<script src="js/image-fallback.js?v=20261219e"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -56,7 +56,7 @@ try {
      'css/for-girls.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219d';
+      link.href = href + '?v=20261219e';
       document.head.appendChild(link);
     });
   }
@@ -69,7 +69,7 @@ try {
      'css/casa-olimpia.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219d';
+      link.href = href + '?v=20261219e';
       document.head.appendChild(link);
     });
   }
@@ -82,7 +82,7 @@ try {
      'css/farmvet.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219d';
+      link.href = href + '?v=20261219e';
       document.head.appendChild(link);
     });
   }
@@ -95,7 +95,20 @@ try {
      'css/espaco-simone-postal.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219d';
+      link.href = href + '?v=20261219e';
+      document.head.appendChild(link);
+    });
+  }
+  if (avuadoSlug === 'maison-julie-douceur') {
+    document.documentElement.classList.add('maison-julie-douceur-premium');
+    delete document.documentElement.dataset.theme;
+    document.querySelector('meta[name="theme-color"]').content = '#fbf4e8';
+    ['css/vendor/atropos.min.css', 'css/vendor/splide.min.css',
+     'css/vendor/aos.css', 'css/vendor/photoswipe.css',
+     'css/maison-julie-douceur.css'].forEach(function (href) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href + '?v=20261219e';
       document.head.appendChild(link);
     });
   }
@@ -108,7 +121,7 @@ try {
      'css/avuado.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219d';
+      link.href = href + '?v=20261219e';
       document.head.appendChild(link);
     });
   }
@@ -172,8 +185,8 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261219d';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261219d';
+} from './js/core.js?v=20261219e';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261219e';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -183,13 +196,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261219d';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261219d';
-import { mountCaptcha } from './js/captcha.js?v=20261219d';
+} from './js/real.js?v=20261219e';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261219e';
+import { mountCaptcha } from './js/captcha.js?v=20261219e';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261219d';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261219d';
+} from './js/payment.js?v=20261219e';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261219e';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -545,7 +558,10 @@ const isFarmvet = pub.slug === 'farmvet';
 // Espaco Simone Postal: hero e carrossel proprio (Splide foto grande) e os
 // banners do banco alimentam ele, sem faixa generica repetida.
 const isEspacoSimonePostal = pub.slug === 'espaco-simone-postal';
-const heroBanners = !isAvuado && !isForGirls && !isCasaOlimpia && !isFarmvet && !isEspacoSimonePostal && carouselPosition === 'topo' ? carouselBanners : [];
+// Maison Julie Douceur: hero e carrossel proprio (Splide foto grande) e
+// os banners do banco alimentam ele, sem faixa generica repetida.
+const isMaisonJulie = pub.slug === 'maison-julie-douceur';
+const heroBanners = !isAvuado && !isForGirls && !isCasaOlimpia && !isFarmvet && !isEspacoSimonePostal && !isMaisonJulie && carouselPosition === 'topo' ? carouselBanners : [];
 // Movimento escolhido pelo dono: 'automatico' (faixa sozinha) ou
 // 'clique' (parado, cliente passa nas setas/pontinhos).
 const carouselMotion = pub.carouselMotion === 'clique' ? 'clique' : 'automatico';
@@ -718,6 +734,17 @@ if (pub.slug === 'espaco-simone-postal') {
   seo.description = 'Unhas, cabelo, maquiagem, cílios, depilação e podologia '
     + 'no Santana e na Azenha, em Porto Alegre/RS. Sua beleza e '
     + 'autoestima são nossa missão.';
+  seo.robots = 'noindex, nofollow';
+  seo.og['og:title'] = seo.title;
+  seo.og['og:description'] = seo.description;
+  seo.twitter['twitter:title'] = seo.title;
+  seo.twitter['twitter:description'] = seo.description;
+}
+if (pub.slug === 'maison-julie-douceur') {
+  seo.title = 'Maison Julie Douceur | Confeitaria e casa de chá em Natal/RN';
+  seo.description = 'Uma Maison para chamar de sua. Café, doce, '
+    + 'delicadeza e casa de chá no Shopping Del Mar, em Natal/RN, '
+    + 'com as delícias da Vó Marileide.';
   seo.robots = 'noindex, nofollow';
   seo.og['og:title'] = seo.title;
   seo.og['og:description'] = seo.description;
@@ -1674,6 +1701,194 @@ const espBottomHtml = () => !isEspacoSimonePostal ? '' : `
         ['Vocês fazem produção para noiva e evento?', 'Sim, make e penteado para noivas e eventos aparecem nos trabalhos divulgados pelo salão. Pacote e valor a equipe monta com você.'],
       ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
     </section>`;
+// Maison Julie Douceur premium (19/12/2026): secoes da casa
+// no padrao aplicativo. So slug maison-julie-douceur. Textos do
+// dossie, frases reais dela, sem preco vigente ou Pix inventado.
+// A foto de perfil e a logo da loja (monograma J dourado sobre
+// creme) e manda na identidade clara de casa de cha.
+// WhatsApp publico unico da bio e do telefone comercial, o
+// mesmo numero, confirmado em 19/12/2026, entra no flutuante
+// pequeno e nos botoes. Horario da bio no texto, com domingo
+// confirmado em dezembro. Icones Lucide (ISC) em SVG inline.
+const MJ_LUCIDE = {
+  sparkles: LUCIDE.sparkles,
+  mapPin: LUCIDE.mapPin,
+  instagram: LUCIDE.instagram,
+  message: LUCIDE.message,
+  gift: LUCIDE.gift,
+  heart: FG_LUCIDE.heart,
+  coffee: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/></svg>',
+  cake: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/><path d="M7 4h.01"/><path d="M12 4h.01"/><path d="M17 4h.01"/></svg>',
+  clock: CO_LUCIDE.clock,
+};
+const mjInstagramUrl = 'https://www.instagram.com/maisonjuliedouceur/';
+const mjHeroHtml = () => !isMaisonJulie ? '' : `
+    <section class="mj-hero" id="inicio" aria-label="Maison Julie Douceur">
+      <div class="mj-hero-inner">
+        <div class="mj-hero-copy">
+          <span class="mj-kicker">${MJ_LUCIDE.coffee} Shopping Del Mar · Natal/RN</span>
+          <h1>${escapeHtml(pub.heroTitle || pub.name)}</h1>
+          <p>${escapeHtml(pub.description || '')}</p>
+          <div class="mj-hero-actions">
+            <a class="btnlink" href="#destaques">Ver destaques</a>
+            <a class="btnlink ghostlink" href="#produtos">Ver cardápio</a>
+            ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
+            <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${mjInstagramUrl}">Instagram</a>
+          </div>
+          <div class="mj-slogans">
+            <span>Café · Doce · Delicadeza · Casa de Chá</span>
+            <span>Delícias da Vó Marileide</span>
+            <span>Domingo a domingo, 12h às 20h30</span>
+          </div>
+        </div>
+        ${carouselBanners.length ? `
+        <div class="splide mj-splide" role="region" aria-roledescription="carrossel" aria-label="Fotos da Maison Julie Douceur">
+          <div class="splide__track"><ul class="splide__list mj-gallery">
+            ${carouselBanners.map(b => `
+            <li class="splide__slide"><figure class="mj-slide">
+              <a class="mj-photo-link" href="${escapeHtml(b.image)}"
+                data-pswp-width="900" data-pswp-height="1125"
+                aria-label="Abrir foto: ${escapeHtml(b.title || 'Foto da Maison Julie Douceur')}">
+                <img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title || 'Foto da Maison Julie Douceur')}"
+                  decoding="async"></a>
+              ${b.title ? `<figcaption>${escapeHtml(b.title)}</figcaption>` : ''}
+            </figure></li>`).join('')}
+          </ul></div>
+        </div>` : (pub.coverImage ? `<figure class="mj-slide"><img src="${escapeHtml(pub.coverImage)}" alt="Foto da Maison Julie Douceur" decoding="async"></figure>` : '')}
+      </div>
+    </section>
+    ${pub.customText ? `<div class="mj-aviso" role="note"><p><strong>${escapeHtml(pub.customTextTitle || 'Informação importante')}:</strong> ${escapeHtml(pub.customText)}</p></div>` : ''}`;
+const mjTopHtml = () => !isMaisonJulie ? '' : `
+    <section class="site-section" aria-label="Categorias da Maison Julie Douceur">
+      <div class="mj-chips" role="group" aria-label="Categorias">
+        <a href="#destaques">Destaques</a>
+        ${['Combos', 'Doces e bolos', 'Salgados', 'Almoço', 'Cafés'].map(c =>
+          `<button type="button" data-cat="${c}" aria-pressed="false">${c}</button>`).join('')}
+        <a href="#loja">A casa</a>
+      </div>
+    </section>
+    <section class="site-section" id="destaques" aria-label="Destaques da casa">
+      <h2>Destaques da casa</h2>
+      <p class="sub">Delícias fotografadas por ela na Maison, do combo da semana ao risoto de sábado. Toque num item para ver o detalhe e confirmar valor e disponibilidade com a loja.</p>
+      <div class="mj-news">
+        ${pub.products.filter(x => x.featured && x.available).map(x => `
+        <button type="button" class="mj-news-card" data-mj-detail="${x.id}"
+          aria-label="Ver ${escapeHtml(x.name)}">
+          ${x.photoUrl ? `<img src="${escapeHtml(x.photoUrl)}" alt="${escapeHtml(x.name)}" loading="lazy" decoding="async">` : ''}
+          <span class="mj-news-info">
+            <small>${escapeHtml(x.category || 'Destaque')}</small>
+            <strong>${escapeHtml(x.name)}</strong>
+            <span class="price">${escapeHtml(x.priceLabel)}</span>
+          </span>
+        </button>`).join('')}
+      </div>
+    </section>
+    <section class="site-section" aria-label="Combo da semana">
+      <div class="mj-week">
+        <div class="atropos mj-atropos">
+          <div class="atropos-scale"><div class="atropos-rotate">
+            <div class="atropos-inner">
+              <div class="mj-atropos-card">
+                <img src="assets/brand/maison-julie-douceur-prod-combo-semana.webp"
+                  alt="Combo da Semana da Maison Julie Douceur com café, croissant e bolo"
+                  loading="lazy" decoding="async">
+                <div class="mj-atropos-shade"></div>
+                <span class="mj-atropos-badge" data-atropos-offset="6">${MJ_LUCIDE.cake} Combo da Semana</span>
+                <div class="mj-atropos-copy" data-atropos-offset="4">
+                  <strong>Vocês pediram muito e a gente atendeu</strong>
+                  <small>Foto dela de 04/12/2026, o post mais curtido de dezembro</small>
+                </div>
+              </div>
+            </div>
+          </div></div>
+        </div>
+        <div class="mj-week-copy">
+          <h2>Combo da Semana na Maison</h2>
+          <p>Um croissant, um bolo nuvem e uma bebida, do jeito que ela anunciou em 04/12/2026. O combo muda e a semana passa, então confirme com a loja o combo e o valor de hoje antes de fechar.</p>
+          <div class="mj-slogans">
+            <span>Croissant + Bolo Nuvem + Bebida</span>
+            <span>Valor divulgado na descrição, com data</span>
+          </div>
+          <a class="btnlink" href="#produtos">Ver no cardápio</a>
+        </div>
+      </div>
+    </section>`;
+const mjBottomHtml = () => !isMaisonJulie ? '' : `
+    <section class="site-section" id="como-pedir" aria-label="Como pedir">
+      <h2>Como pedir</h2>
+      <p class="sub">Do jeito que a cliente dela já pede, só que com o cardápio organizado num link só.</p>
+      <div class="mj-steps">
+        <article class="mj-step">
+          <span class="mj-icon">${MJ_LUCIDE.cake}</span>
+          <strong>1. Escolha a delícia</strong>
+          <p>Veja combos, doces, salgados, almoço e cafés no cardápio. Item de festival encerrado fica embaixo de tudo, sinalizado.</p>
+        </article>
+        <article class="mj-step">
+          <span class="mj-icon">${MJ_LUCIDE.message}</span>
+          <strong>2. Fale com a loja</strong>
+          <p>Monte o pedido aqui mesmo ou chame no WhatsApp dela para confirmar valor, disponibilidade e encomenda.</p>
+        </article>
+        <article class="mj-step">
+          <span class="mj-icon">${MJ_LUCIDE.coffee}</span>
+          <strong>3. Venha ou retire</strong>
+          <p>Puxe a cadeira no Shopping Del Mar e aproveite a pausa, ou retire o seu pedido nas lojas 17 e 18.</p>
+        </article>
+      </div>
+    </section>
+    <section class="site-section" id="loja" aria-label="A casa">
+      <div class="mj-feature">
+        <div class="mj-feature-media">
+          <img src="assets/brand/maison-julie-douceur-loja.webp"
+            alt="Salão claro e rosa da Maison Julie Douceur no Shopping Del Mar"
+            loading="lazy" decoding="async">
+        </div>
+        <div class="mj-feature-copy">
+          <span class="mj-kicker">${MJ_LUCIDE.mapPin} A casa</span>
+          <h2>Um sonho que ganhou endereço</h2>
+          <p>Shopping Del Mar, lojas 17 e 18, Rua das Perdizes, 50, Pitimbu, Natal/RN. Inaugurada em 29/09/2026, a Maison nasceu para encontros, para uma pausa no meio do dia e para um café compartilhado.</p>
+          <div class="mj-feature-chips">
+            <span>Domingo a domingo, 12h às 20h30</span>
+            <span>Em dezembro, abertos todos os domingos</span>
+            <span>Lojas 17 e 18</span>
+          </div>
+          <a class="btnlink" target="_blank" rel="noopener"
+            href="https://www.google.com/maps/search/?api=1&query=Shopping+Del+Mar+Rua+das+Perdizes+50+Pitimbu+Natal+RN">Como chegar</a>
+          <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${mjInstagramUrl}">Instagram @maisonjuliedouceur</a>
+        </div>
+      </div>
+    </section>
+    <section class="site-section" aria-label="História da Vó Marileide">
+      <div class="mj-feature reverse">
+        <div class="mj-feature-media">
+          <img src="assets/brand/maison-julie-douceur-mesa.webp"
+            alt="Mesa farta da Maison Julie Douceur com doces, café e flores"
+            loading="lazy" decoding="async">
+        </div>
+        <div class="mj-feature-copy">
+          <span class="mj-kicker">${MJ_LUCIDE.heart} Casa de vó</span>
+          <h2>Sabor de comidinha de casa de vó</h2>
+          <p>Por trás de cada detalhe existe uma história, a da Vó Marileide, que colocou amor em muitas festas antes de esse amor ganhar um lugar para ser vivido e saboreado. Mesa farta, café quentinho e doces feitos com amor.</p>
+          <div class="mj-feature-chips">
+            <span>Mesa farta</span><span>Feito com amor</span><span>Para presentear</span>
+          </div>
+          <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${mjInstagramUrl}">Ver no Instagram</a>
+        </div>
+      </div>
+    </section>
+    <section class="site-section mj-faq" id="duvidas" aria-label="Perguntas frequentes">
+      <h2>Dúvidas frequentes</h2>
+      <p class="sub">Só o que a loja já divulga. O resto ela confirma com você na conversa.</p>
+      ${[
+        ['Onde fica a Maison?', 'No Shopping Del Mar, lojas 17 e 18, Rua das Perdizes, 50, Pitimbu, Natal/RN.'],
+        ['Qual o horário da casa?', 'Na bio ela divulga domingo a domingo, das 12h às 20h30. Em dezembro, abertos todos os domingos no mesmo horário. Domingo fora de dezembro a loja confirma com você.'],
+        ['O que tem no cardápio?', 'Confeitaria, cafeteria e casa de chá: combos, bolos, doces, salgados, almoço e cafés, como ela divulga toda semana.'],
+        ['Quanto custa cada item?', 'Nesta apresentação o card mostra Consultar valor. Quando ela publicou preço, a descrição guarda o valor com a data da publicação. O valor de hoje a loja confirma com você no WhatsApp.'],
+        ['Vocês fazem encomenda e presente?', 'Bolo de rolo para presentear e mesa farta aparecem nas publicações dela. Encomenda, prazo e valor a loja monta com você na conversa.'],
+        ['Como pago?', 'Forma de pagamento a loja confirma com você na conversa. Nada de pagamento fechado por aqui nesta apresentação.'],
+      ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
+    </section>
+    ${whatsDigits ? `<a class="mj-float-wa" target="_blank" rel="noopener"
+      href="https://wa.me/${whatsDigits}" aria-label="Falar com a Maison Julie Douceur no WhatsApp">${MJ_LUCIDE.message}</a>` : ''}`;
 const avuadoTopHtml = () => !isAvuado ? '' : `
     <section class="site-section" aria-label="Atalhos do Avuado">
       <div class="avuado-shortcuts">
@@ -3226,11 +3441,14 @@ if (pub.mode === 'catalogo') {
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
   ${isForGirls ? '<div class="fg-announce">Peça nova toda semana · Pouco de cada modelo · Quando acaba, acabou</div>' : ''}
   ${isCasaOlimpia ? '<div class="co-announce">Sua casa, nosso aconchego · Enviamos para você · Comasa, Joinville/SC</div>' : ''}
+  ${isMaisonJulie ? '<div class="mj-announce">Uma Maison para chamar de sua · Shopping Del Mar, Natal/RN · 12h às 20h30</div>' : ''}
   <header class="site-header">
     <div class="site-header-inner">
       ${headerBrandHtml()}
       <nav class="site-nav" aria-label="Navegação da vitrine">
-        ${isCasaOlimpia
+        ${isMaisonJulie
+          ? '<a href="#inicio">Início</a><a href="#destaques">Destaques</a><a href="#produtos">Cardápio</a><a href="#loja">A casa</a>'
+          : isCasaOlimpia
           ? '<a href="#inicio">Início</a><a href="#destaques">Destaques</a><a href="#produtos">Catálogo</a><a href="#loja">Loja</a>'
           : isForGirls
           ? '<a href="#inicio">Início</a><a href="#novidades">Novidades</a><a href="#produtos">Catálogo</a><a href="#loja">Loja</a>'
@@ -3242,7 +3460,7 @@ if (pub.mode === 'catalogo') {
     </div>
   </header>
   <main class="site-main" id="conteudo" tabindex="-1">
-    ${isCasaOlimpia ? coHeroHtml() + coTopHtml() : isForGirls ? fgHeroHtml() + fgTopHtml() : heroSectionHtml(`
+    ${isMaisonJulie ? mjHeroHtml() + mjTopHtml() : isCasaOlimpia ? coHeroHtml() + coTopHtml() : isForGirls ? fgHeroHtml() + fgTopHtml() : heroSectionHtml(`
           ${showBlock('catalog') ? '<a class="btnlink" href="#produtos">Ver catálogo</a>' : ''}
           ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
           ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}`)}
@@ -3267,12 +3485,14 @@ if (pub.mode === 'catalogo') {
           </div>`).join('')}
       </div>
     </section>` : ''}
-    ${isForGirls || isCasaOlimpia ? '' : customTextSectionHtml()}
+    ${isForGirls || isCasaOlimpia || isMaisonJulie ? '' : customTextSectionHtml()}
     ${carouselSectionHtml('meio')}
     ${showBlock('catalog') ? `
     <section class="site-section" id="produtos" aria-label="Produtos">
-      <h2>${isForGirls || isCasaOlimpia ? 'Catálogo da loja' : 'Catálogo'}</h2>
-      <p class="sub">${isCasaOlimpia
+      <h2>${isMaisonJulie ? 'Cardápio da Maison' : isForGirls || isCasaOlimpia ? 'Catálogo da loja' : 'Catálogo'}</h2>
+      <p class="sub">${isMaisonJulie
+        ? 'Escolha a delícia, monte o carrinho e finalize aqui mesmo. Nesta apresentação o card mostra Consultar valor e a descrição guarda a data da foto publicada por ela, com preço só quando ela publicou. Item de festival encerrado fica embaixo de tudo.'
+        : isCasaOlimpia
         ? 'Escolha a peça, monte o carrinho e finalize aqui mesmo. Nesta apresentação o card mostra Consultar valor e a descrição guarda a data da foto publicada por ela. Peça vendida ou indisponível fica embaixo de tudo.'
         : isForGirls
         ? 'Escolha a peça, monte o carrinho e finalize aqui mesmo. Nesta apresentação o card mostra Consultar valor e a descrição guarda o preço que ela publicou, com a data. Peça esgotada ou indisponível fica embaixo de tudo.'
@@ -3297,7 +3517,8 @@ if (pub.mode === 'catalogo') {
     </section>` : ''}
     ${fgBottomHtml()}
     ${coBottomHtml()}
-    ${isForGirls || isCasaOlimpia ? '' : `
+    ${mjBottomHtml()}
+    ${isForGirls || isCasaOlimpia || isMaisonJulie ? '' : `
     <section class="site-section" id="contato" aria-label="Contato">
       <h2>Contato</h2>
       <div class="contact-grid">
@@ -3319,6 +3540,29 @@ if (pub.mode === 'catalogo') {
     ${carouselSectionHtml('baixo')}
   </main>
   <footer class="site-footer">
+    ${isMaisonJulie ? `
+    <div class="site-footer-inner">
+      <div>
+        <div class="footer-brand">${companyLogoHtml()}<strong>${escapeHtml(pub.name)}</strong></div>
+        <p>Confeitaria, cafeteria e casa de chá. Uma Maison para chamar de sua.</p>
+      </div>
+      <div>
+        <h3>A casa</h3>
+        <ul>
+          <li>Shopping Del Mar, lojas 17 e 18, Natal/RN</li>
+          <li>Rua das Perdizes, 50, Pitimbu</li>
+          <li>Domingo a domingo, 12h às 20h30</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Contato</h3>
+        <ul>
+          <li><a target="_blank" rel="noopener" href="${mjInstagramUrl}">Instagram @maisonjuliedouceur</a></li>
+          ${whatsDigits ? `<li><a target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a></li>` : ''}
+          <li><a href="#produtos">Ver cardápio</a></li>
+        </ul>
+      </div>
+    </div>` : ''}
     ${isCasaOlimpia ? `
     <div class="site-footer-inner">
       <div>
@@ -3393,7 +3637,7 @@ if (pub.mode === 'catalogo') {
       x.setAttribute('aria-pressed', String(selected));
     });
     renderProducts();
-    if (el.closest('.fg-chips') || el.closest('.co-chips')) {
+    if (el.closest('.fg-chips') || el.closest('.co-chips') || el.closest('.mj-chips')) {
       document.getElementById('produtos')?.scrollIntoView({
         behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
           ? 'auto' : 'smooth' });
@@ -3404,6 +3648,9 @@ if (pub.mode === 'catalogo') {
   });
   document.querySelectorAll('[data-co-detail]').forEach(el => {
     el.onclick = () => openDetail(el.dataset.coDetail);
+  });
+  document.querySelectorAll('[data-mj-detail]').forEach(el => {
+    el.onclick = () => openDetail(el.dataset.mjDetail);
   });
   const catalogSearchBtn = $('catalogSearchBtn');
   if (catalogSearchBtn) catalogSearchBtn.onclick = () => runOnce(catalogSearchBtn, async () => {
@@ -3446,15 +3693,22 @@ if (pub.mode === 'catalogo') {
   // Kit premium so da For Girl's: import dinamico, outras lojas
   // nem baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isForGirls) {
-    import('./js/for-girls.js?v=20261219d')
+    import('./js/for-girls.js?v=20261219e')
       .then(m => m.initForGirlsPremium()).catch(() => {});
   }
   // Kit premium so da Casa Olimpia: import dinamico, outras
   // lojas nem baixam o arquivo. Falha de efeito nunca derruba
   // a vitrine.
   if (isCasaOlimpia) {
-    import('./js/casa-olimpia.js?v=20261219d')
+    import('./js/casa-olimpia.js?v=20261219e')
       .then(m => m.initCasaOlimpiaPremium()).catch(() => {});
+  }
+  // Kit premium so da Maison Julie Douceur: import dinamico,
+  // outras lojas nem baixam o arquivo. Falha de efeito nunca
+  // derruba a vitrine.
+  if (isMaisonJulie) {
+    import('./js/maison-julie-douceur.js?v=20261219e')
+      .then(m => m.initMaisonJuliePremium()).catch(() => {});
   }
 } else {
 
@@ -3779,20 +4033,20 @@ if (!showBlock('booking') || bookingBlockedByVisibility) {
   // Kit premium so da Avuado: import dinamico, outras lojas nem
   // baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isAvuado) {
-    import('./js/avuado.js?v=20261219d')
+    import('./js/avuado.js?v=20261219e')
       .then(m => m.initAvuadoPremium()).catch(() => {});
   }
   // Kit premium so da Farmvet: import dinamico, outras lojas
   // nem baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isFarmvet) {
-    import('./js/farmvet.js?v=20261219d')
+    import('./js/farmvet.js?v=20261219e')
       .then(m => m.initFarmvetPremium()).catch(() => {});
   }
   // Kit premium so do Espaco Simone Postal: import dinamico,
   // outras lojas nem baixam o arquivo. Falha de efeito nunca
   // derruba a vitrine.
   if (isEspacoSimonePostal) {
-    import('./js/espaco-simone-postal.js?v=20261219d')
+    import('./js/espaco-simone-postal.js?v=20261219e')
       .then(m => m.initEspacoSimonePostalPremium()).catch(() => {});
   }
 } else {

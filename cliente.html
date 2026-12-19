@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261219c">
-<script src="js/image-fallback.js?v=20261219c"></script>
+<link rel="stylesheet" href="css/style.css?v=20261219d">
+<script src="js/image-fallback.js?v=20261219d"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -56,7 +56,7 @@ try {
      'css/for-girls.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219c';
+      link.href = href + '?v=20261219d';
       document.head.appendChild(link);
     });
   }
@@ -69,7 +69,7 @@ try {
      'css/casa-olimpia.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219c';
+      link.href = href + '?v=20261219d';
       document.head.appendChild(link);
     });
   }
@@ -82,7 +82,20 @@ try {
      'css/farmvet.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219c';
+      link.href = href + '?v=20261219d';
+      document.head.appendChild(link);
+    });
+  }
+  if (avuadoSlug === 'espaco-simone-postal') {
+    document.documentElement.classList.add('espaco-simone-postal-premium');
+    delete document.documentElement.dataset.theme;
+    document.querySelector('meta[name="theme-color"]').content = '#100d0a';
+    ['css/vendor/atropos.min.css', 'css/vendor/splide.min.css',
+     'css/vendor/aos.css', 'css/vendor/photoswipe.css',
+     'css/espaco-simone-postal.css'].forEach(function (href) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href + '?v=20261219d';
       document.head.appendChild(link);
     });
   }
@@ -95,7 +108,7 @@ try {
      'css/avuado.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261219c';
+      link.href = href + '?v=20261219d';
       document.head.appendChild(link);
     });
   }
@@ -159,8 +172,8 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261219c';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261219c';
+} from './js/core.js?v=20261219d';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261219d';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -170,13 +183,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261219c';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261219c';
-import { mountCaptcha } from './js/captcha.js?v=20261219c';
+} from './js/real.js?v=20261219d';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261219d';
+import { mountCaptcha } from './js/captcha.js?v=20261219d';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261219c';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261219c';
+} from './js/payment.js?v=20261219d';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261219d';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -529,7 +542,10 @@ const isCasaOlimpia = pub.slug === 'casa-olimpia';
 // Farmvet: hero e carrossel proprio (Splide foto grande) e os
 // banners do banco alimentam ele, sem faixa generica repetida.
 const isFarmvet = pub.slug === 'farmvet';
-const heroBanners = !isAvuado && !isForGirls && !isCasaOlimpia && !isFarmvet && carouselPosition === 'topo' ? carouselBanners : [];
+// Espaco Simone Postal: hero e carrossel proprio (Splide foto grande) e os
+// banners do banco alimentam ele, sem faixa generica repetida.
+const isEspacoSimonePostal = pub.slug === 'espaco-simone-postal';
+const heroBanners = !isAvuado && !isForGirls && !isCasaOlimpia && !isFarmvet && !isEspacoSimonePostal && carouselPosition === 'topo' ? carouselBanners : [];
 // Movimento escolhido pelo dono: 'automatico' (faixa sozinha) ou
 // 'clique' (parado, cliente passa nas setas/pontinhos).
 const carouselMotion = pub.carouselMotion === 'clique' ? 'clique' : 'automatico';
@@ -691,6 +707,17 @@ if (pub.slug === 'farmvet') {
   seo.description = 'Seu pet merece mais que um banho. SPA PET, '
     + 'estética, boutique pet e hotel na Asa Norte e no Terraço '
     + 'Shopping, em Brasília/DF.';
+  seo.robots = 'noindex, nofollow';
+  seo.og['og:title'] = seo.title;
+  seo.og['og:description'] = seo.description;
+  seo.twitter['twitter:title'] = seo.title;
+  seo.twitter['twitter:description'] = seo.description;
+}
+if (pub.slug === 'espaco-simone-postal') {
+  seo.title = 'Espaço Simone Postal | Salão de beleza em Porto Alegre/RS';
+  seo.description = 'Unhas, cabelo, maquiagem, cílios, depilação e podologia '
+    + 'no Santana e na Azenha, em Porto Alegre/RS. Sua beleza e '
+    + 'autoestima são nossa missão.';
   seo.robots = 'noindex, nofollow';
   seo.og['og:title'] = seo.title;
   seo.og['og:description'] = seo.description;
@@ -1444,6 +1471,207 @@ const fvBottomHtml = () => !isFarmvet ? '' : `
         ['Como agendo?', 'Escolha o serviço aqui e fale com a loja pelo Instagram @farmvetpetstore nesta apresentação. Unidade e horário a equipe confirma com você.'],
         ['Vocês têm hotel pet?', 'O hotel aparece entre os serviços divulgados pela loja. Diária, estrutura e regras a equipe confirma com você.'],
         ['Qual o horário das unidades?', 'Horário ainda será confirmado pela loja. Em dezembro ela divulgou agenda aberta com horários estendidos, sem hora exata nesta página.'],
+      ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
+    </section>`;
+// Espaco Simone Postal premium (19/12/2026): secoes do salao no
+// padrao aplicativo. So slug espaco-simone-postal. Textos do
+// dossie, frases reais dela, sem preco, Pix ou duracao inventada.
+// Dois WhatsApp confirmados, um por unidade (Santana na bio e
+// Azenha nas legendas): botoes rotulados por unidade e nenhum
+// flutuante, porque numero unico nao existe aqui. Horario da bio
+// 08h as 19h sem dias; fichas divergem, entao hours nulos e o
+// texto manda confirmar. Foto de perfil e a logo da loja (fundo
+// preto, cabelo dourado), usada como logo da vitrine. Icones
+// Lucide (ISC) em SVG inline.
+const ESP_LUCIDE = {
+  sparkles: LUCIDE.sparkles,
+  mapPin: LUCIDE.mapPin,
+  instagram: LUCIDE.instagram,
+  message: LUCIDE.message,
+  heart: FG_LUCIDE.heart,
+  scissors: FV_LUCIDE.scissors,
+  calendar: FV_LUCIDE.calendar,
+  crown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.735H5.81a1 1 0 0 1-.957-.735L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z"/><path d="M5 21h14"/></svg>',
+};
+const espInstagramUrl = 'https://www.instagram.com/espacopostal/';
+const espWhatsSantana = 'https://wa.me/5551999643254';
+const espWhatsAzenha = 'https://wa.me/5551996979341';
+const espHeroHtml = () => !isEspacoSimonePostal ? '' : `
+    <section class="esp-hero" id="inicio" aria-label="Espaço Simone Postal">
+      <div class="esp-hero-inner">
+        <div class="esp-hero-copy">
+          <span class="esp-kicker">${ESP_LUCIDE.sparkles} Santana | Azenha · Porto Alegre/RS</span>
+          <h1>${escapeHtml(pub.heroTitle || pub.name)}</h1>
+          <p>${escapeHtml(pub.description || '')}</p>
+          <div class="esp-hero-actions">
+            <a class="btnlink" href="#servicos">Ver serviços</a>
+            <a class="btnlink ghostlink" href="#unidades">Unidades</a>
+            <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${espInstagramUrl}">Instagram</a>
+          </div>
+          <div class="esp-slogans">
+            <span>Unhas · Cabelo · Make · Cílios</span>
+            <span>Duas unidades em Porto Alegre</span>
+          </div>
+        </div>
+        ${carouselBanners.length ? `
+        <div class="splide esp-splide" role="region" aria-roledescription="carrossel" aria-label="Fotos do Espaço Simone Postal">
+          <div class="splide__track"><ul class="splide__list esp-gallery">
+            ${carouselBanners.map(b => `
+            <li class="splide__slide"><figure class="esp-slide">
+              <a class="esp-photo-link" href="${escapeHtml(b.image)}"
+                data-pswp-width="760" data-pswp-height="950"
+                aria-label="Abrir foto: ${escapeHtml(b.title || 'Foto do Espaço Simone Postal')}">
+                <img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title || 'Foto do Espaço Simone Postal')}"
+                  decoding="async"></a>
+              ${b.title ? `<figcaption>${escapeHtml(b.title)}</figcaption>` : ''}
+            </figure></li>`).join('')}
+          </ul></div>
+        </div>` : (pub.coverImage ? `<figure class="esp-slide"><img src="${escapeHtml(pub.coverImage)}" alt="Foto do Espaço Simone Postal" decoding="async"></figure>` : '')}
+      </div>
+    </section>
+    ${pub.customText ? `<div class="esp-aviso" role="note"><p><strong>${escapeHtml(pub.customTextTitle || 'Informação importante')}:</strong> ${escapeHtml(pub.customText)}</p></div>` : ''}`;
+const espTopHtml = () => !isEspacoSimonePostal ? '' : `
+    <section class="site-section" aria-label="Serviços do Espaço Simone Postal">
+      <div class="esp-chips" role="group" aria-label="Serviços">
+        <a href="#destaques">Destaques</a>
+        <a href="#servicos">Cabelo e mechas</a>
+        <a href="#servicos">Penteado</a>
+        <a href="#servicos">Unhas</a>
+        <a href="#servicos">Maquiagem</a>
+        <a href="#servicos">Cílios</a>
+        <a href="#unidades">Unidades</a>
+      </div>
+    </section>
+    <section class="site-section" id="destaques" aria-label="Destaques do salão">
+      <h2>Destaques do Espaço</h2>
+      <p class="sub">Trabalhos da equipe dela, fotografados no salão. Toque num destaque para ver os serviços e confirmar valor e horário com a unidade.</p>
+      <div class="esp-news">
+        ${pub.services.filter(x => x.active !== false && x.photos?.[0]).slice(0, 6).map(x => `
+        <a class="esp-news-card" href="#servicos"
+          aria-label="Ver serviço ${escapeHtml(x.name)}">
+          <img src="${escapeHtml(x.photos[0])}" alt="${escapeHtml(x.name)} no Espaço Simone Postal" loading="lazy" decoding="async">
+          <span class="esp-news-info">
+            <small>Espaço Simone Postal</small>
+            <strong>${escapeHtml(x.name)}</strong>
+            <span class="price">${escapeHtml(x.priceLabel)}</span>
+          </span>
+        </a>`).join('')}
+      </div>
+    </section>
+    <section class="site-section" aria-label="Produção em destaque">
+      <div class="esp-week">
+        <div class="atropos esp-atropos">
+          <div class="atropos-scale"><div class="atropos-rotate">
+            <div class="atropos-inner">
+              <div class="esp-atropos-card">
+                <img src="assets/brand/espaco-simone-postal-capa.webp"
+                  alt="Penteado com cachos feito no Espaço Simone Postal, visto de costas"
+                  loading="lazy" decoding="async">
+                <div class="esp-atropos-shade"></div>
+                <span class="esp-atropos-badge" data-atropos-offset="6">${ESP_LUCIDE.crown} Produção completa</span>
+                <div class="esp-atropos-copy" data-atropos-offset="4">
+                  <strong>Penteado para o seu grande dia</strong>
+                  <small>Make, penteado e cuidado em cada detalhe</small>
+                </div>
+              </div>
+            </div>
+          </div></div>
+        </div>
+        <div class="esp-week-copy">
+          <h2>Um momento só seu, para se cuidar</h2>
+          <p>Do loiro dos sonhos à esmaltação em gel, a equipe cuida da sua beleza com técnica, experiência e carinho. Você merece um momento só seu, para se sentir ainda mais incrível.</p>
+          <div class="esp-slogans">
+            <span>Sua beleza merece cuidado</span>
+            <span>Reserve um momento para você</span>
+          </div>
+          <a class="btnlink" href="#servicos">Ver serviços</a>
+        </div>
+      </div>
+    </section>`;
+const espBottomHtml = () => !isEspacoSimonePostal ? '' : `
+    <section class="site-section" id="como-agendar" aria-label="Como agendar">
+      <h2>Como agendar</h2>
+      <p class="sub">Do jeito que a cliente dela já agenda, só que com os serviços organizados num link só.</p>
+      <div class="esp-steps">
+        <article class="esp-step">
+          <span class="esp-icon">${ESP_LUCIDE.sparkles}</span>
+          <strong>1. Escolha o serviço</strong>
+          <p>Cabelo, unhas, maquiagem, cílios, depilação ou podologia. O valor a unidade confirma com você.</p>
+        </article>
+        <article class="esp-step">
+          <span class="esp-icon">${ESP_LUCIDE.message}</span>
+          <strong>2. Chame a sua unidade</strong>
+          <p>Cada unidade tem o seu WhatsApp: Santana ou Azenha. Conte o serviço e o dia que você quer.</p>
+        </article>
+        <article class="esp-step">
+          <span class="esp-icon">${ESP_LUCIDE.calendar}</span>
+          <strong>3. Confirme o horário</strong>
+          <p>Na bio o salão divulga 08h às 19h. Dia e hora certos a equipe confirma com você antes.</p>
+        </article>
+      </div>
+    </section>
+    <section class="site-section" id="unidades" aria-label="Unidades">
+      <div class="esp-feature">
+        <div class="esp-feature-media">
+          <img src="assets/brand/espaco-simone-postal-fachada.webp"
+            alt="Fachada do Espaço Simone Postal, letreiro preto e dourado"
+            loading="lazy" decoding="async">
+        </div>
+        <div class="esp-feature-copy">
+          <span class="esp-kicker">${ESP_LUCIDE.mapPin} Unidades</span>
+          <h2>Santana e Azenha, em Porto Alegre</h2>
+          <p>Duas unidades para cuidar de você pertinho de casa. São 8 anos de Espaço Santana, com a mesma missão: sua beleza e autoestima.</p>
+          <div class="esp-feature-chips">
+            <span>Matriz Santana</span>
+            <span>Unidade Azenha</span>
+            <span>Porto Alegre/RS</span>
+          </div>
+          <a class="btnlink" target="_blank" rel="noopener" href="${espInstagramUrl}">Instagram @espacopostal</a>
+        </div>
+      </div>
+      <div class="esp-units">
+        <article class="esp-unit">
+          <h3>Unidade Santana (Matriz)</h3>
+          <p>Rua São Luís, 560, Santana, Porto Alegre/RS</p>
+          <p>WhatsApp (51) 99964-3254</p>
+          <a class="btnlink" target="_blank" rel="noopener" href="${espWhatsSantana}">WhatsApp da Santana</a>
+        </article>
+        <article class="esp-unit">
+          <h3>Unidade Azenha</h3>
+          <p>Av. da Azenha, 998, Azenha, Porto Alegre/RS</p>
+          <p>WhatsApp (51) 99697-9341</p>
+          <a class="btnlink" target="_blank" rel="noopener" href="${espWhatsAzenha}">WhatsApp da Azenha</a>
+        </article>
+      </div>
+    </section>
+    <section class="site-section" aria-label="Dia de noiva e eventos">
+      <div class="esp-feature reverse">
+        <div class="esp-feature-media">
+          <img src="assets/brand/espaco-simone-postal-noiva.webp"
+            alt="Cabelo com mechas finalizado no Espaço Simone Postal, visto de costas"
+            loading="lazy" decoding="async">
+        </div>
+        <div class="esp-feature-copy">
+          <span class="esp-kicker">${ESP_LUCIDE.heart} Noivas e eventos</span>
+          <h2>Seu grande dia, com cada detalhe cuidado</h2>
+          <p>Noiva, formanda ou convidada: make, penteado e produção completa para você se preparar com calma. Data, pacote e valor a equipe monta com você.</p>
+          <div class="esp-feature-chips">
+            <span>Make para evento</span><span>Penteado</span><span>Produção completa</span>
+          </div>
+          <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${espInstagramUrl}">Ver no Instagram</a>
+        </div>
+      </div>
+    </section>
+    <section class="site-section esp-faq" id="duvidas" aria-label="Perguntas frequentes">
+      <h2>Dúvidas frequentes</h2>
+      <p class="sub">Só o que o salão já divulga. O resto a equipe confirma com você na conversa.</p>
+      ${[
+        ['Onde fica o Espaço Simone Postal?', 'Em Porto Alegre/RS, em duas unidades: Rua São Luís, 560, no Santana (Matriz), e Av. da Azenha, 998, na Azenha.'],
+        ['Quais serviços vocês fazem?', 'Unhas, cabelo, depilação, maquiagem, podologia e cílios, como a própria bio divulga. Mechas, loiros, penteados e alongamento de unhas aparecem nos trabalhos da equipe.'],
+        ['Quanto custa cada serviço?', 'Nesta apresentação o card mostra Consultar valor. O valor depende do serviço e do seu cabelo ou unha, e a unidade confirma com você antes de fechar.'],
+        ['Como agendo?', 'Escolha o serviço aqui e chame a sua unidade no WhatsApp: Santana no (51) 99964-3254 ou Azenha no (51) 99697-9341.'],
+        ['Qual o horário do salão?', 'Na bio o salão divulga 08h às 19h, sem os dias da semana. Dia e hora certos a equipe confirma com você no agendamento.'],
+        ['Vocês fazem produção para noiva e evento?', 'Sim, make e penteado para noivas e eventos aparecem nos trabalhos divulgados pelo salão. Pacote e valor a equipe monta com você.'],
       ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
     </section>`;
 const avuadoTopHtml = () => !isAvuado ? '' : `
@@ -3218,19 +3446,22 @@ if (pub.mode === 'catalogo') {
   // Kit premium so da For Girl's: import dinamico, outras lojas
   // nem baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isForGirls) {
-    import('./js/for-girls.js?v=20261219c')
+    import('./js/for-girls.js?v=20261219d')
       .then(m => m.initForGirlsPremium()).catch(() => {});
   }
   // Kit premium so da Casa Olimpia: import dinamico, outras
   // lojas nem baixam o arquivo. Falha de efeito nunca derruba
   // a vitrine.
   if (isCasaOlimpia) {
-    import('./js/casa-olimpia.js?v=20261219c')
+    import('./js/casa-olimpia.js?v=20261219d')
       .then(m => m.initCasaOlimpiaPremium()).catch(() => {});
   }
 } else {
 
-const navLinks = isFarmvet ? [
+const navLinks = isEspacoSimonePostal ? [
+  ['#inicio', 'Início'], ['#servicos', 'Serviços'],
+  ['#unidades', 'Unidades'], ['#duvidas', 'Dúvidas'],
+] : isFarmvet ? [
   ['#inicio', 'Início'], ['#servicos', 'Serviços'],
   ['#unidades', 'Unidades'], ['#duvidas', 'Dúvidas'],
 ] : isAvuado ? [
@@ -3247,6 +3478,7 @@ const navLinks = isFarmvet ? [
 $('page').innerHTML = `
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
   ${isFarmvet ? '<div class="fv-announce">Seu pet merece mais que um banho · Asa Norte | Terraço Shopping · Brasília/DF</div>' : ''}
+  ${isEspacoSimonePostal ? '<div class="esp-announce">Santana e Azenha · Porto Alegre/RS · 08h às 19h na bio</div>' : ''}
   <header class="site-header">
     <div class="site-header-inner">
       ${headerBrandHtml()}
@@ -3259,7 +3491,7 @@ $('page').innerHTML = `
   </header>
 
   <main class="site-main" id="conteudo" tabindex="-1">
-    ${isFarmvet ? fvHeroHtml() : heroSectionHtml(isAvuado ? `
+    ${isEspacoSimonePostal ? espHeroHtml() : isFarmvet ? fvHeroHtml() : heroSectionHtml(isAvuado ? `
           <a class="btnlink" href="#servicos">Ver o cardápio</a>
           <a class="btnlink ghostlink" href="#encomendas">Encomendas</a>
           ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da casa</a>` : ''}
@@ -3268,6 +3500,7 @@ $('page').innerHTML = `
           ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
           ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}`)}
 
+    ${espTopHtml()}
     ${fvTopHtml()}
     ${avuadoTopHtml()}
     ${clubTopHtml()}
@@ -3285,7 +3518,7 @@ $('page').innerHTML = `
     </section>` : ''}
 
     ${txLandingHtml()}
-    ${isFarmvet ? '' : customTextSectionHtml()}
+    ${isFarmvet || isEspacoSimonePostal ? '' : customTextSectionHtml()}
     ${carouselSectionHtml('meio')}
     ${bookingBlockedByVisibility ? bookingBlockedHtml() : showBlock('booking') ? `
     <section class="site-section" id="agendar" aria-label="Agendar horário">
@@ -3387,8 +3620,10 @@ $('page').innerHTML = `
     ${raReelsHtml()}
     ${!isBarbeariaRa && showBlock('services') ? `
     <section class="site-section" id="servicos" aria-label="${isAvuado ? 'Cardápio' : 'Serviços'}">
-      <h2>${isAvuado ? 'Os 12 clássicos' : isFarmvet ? 'Serviços da Farmvet' : 'Serviços'}</h2>
-      <p class="sub">${isFarmvet
+      <h2>${isAvuado ? 'Os 12 clássicos' : isFarmvet ? 'Serviços da Farmvet' : isEspacoSimonePostal ? 'Serviços do Espaço' : 'Serviços'}</h2>
+      <p class="sub">${isEspacoSimonePostal
+        ? 'Unhas, cabelo, maquiagem, cílios, depilação e podologia, como a própria bio divulga. Nesta apresentação o card mostra Consultar valor e a unidade confirma valor e horário com você.'
+        : isFarmvet
         ? 'SPA Pet, banho, estética e tosa, boutique e hotel, como a própria loja divulga. Nesta apresentação o card mostra Consultar valor e a loja confirma valor, unidade e horário com você.'
         : isAvuado
         ? 'Os pratos-assinatura citados pela própria casa. Valores a confirmar com o Avuado.'
@@ -3403,7 +3638,7 @@ $('page').innerHTML = `
             alt="${escapeHtml(clean(s.name))}" loading="lazy" decoding="async">` : ''}
           ${s.active === false ? '<span class="sold-out-badge">Indisponível</span>' : ''}
           <h3>${clean(s.name)}</h3>
-          ${isAvuado || isFarmvet ? '' : `<small>Duração de ${s.durationMin} min</small>`}
+          ${isAvuado || isFarmvet || isEspacoSimonePostal ? '' : `<small>Duração de ${s.durationMin} min</small>`}
           ${s.description ? `<p class="sub" style="margin:0">${escapeHtml(s.description)}</p>` : ''}
           <span class="price">${escapeHtml(s.priceLabel)}</span>
           ${s.videoUrl ? `<a class="btnlink ghostlink pick-compact" target="_blank" rel="noopener"
@@ -3417,6 +3652,7 @@ $('page').innerHTML = `
     </section>` : ''}
     ${avuadoFeaturesHtml()}
     ${fvBottomHtml()}
+    ${espBottomHtml()}
 
     ${showBlock('professionals') ? `
     <section class="site-section" id="profissionais" aria-label="Profissionais">
@@ -3452,7 +3688,7 @@ $('page').innerHTML = `
         </article>`).join('')}</div>
     </section>` : ''}
 
-    ${isFarmvet ? '' : `
+    ${isFarmvet || isEspacoSimonePostal ? '' : `
     <section class="site-section" id="contato" aria-label="${isAvuado ? 'Onde estamos' : 'Contato e unidades'}">
       <h2>${isAvuado ? 'Onde estamos' : 'Contato e unidades'}</h2>
       <div class="contact-grid">
@@ -3514,7 +3750,7 @@ $('page').innerHTML = `
           ${pub.city ? `<li>${escapeHtml(pub.city)}</li>` : ''}
         </ul>
       </div>
-      ${!isAvuado && !isFarmvet && hoursSorted.length ? `<div>
+      ${!isAvuado && !isFarmvet && !isEspacoSimonePostal && hoursSorted.length ? `<div>
         <h3>Horário de funcionamento</h3>
         <ul>${hoursSorted.map(h => `<li>${WEEKDAYS[h.weekday]}: ${h.open && h.close ? `${h.open} às ${h.close}` : 'Fechado'}</li>`).join('')}</ul>
       </div>` : ''}
@@ -3543,14 +3779,21 @@ if (!showBlock('booking') || bookingBlockedByVisibility) {
   // Kit premium so da Avuado: import dinamico, outras lojas nem
   // baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isAvuado) {
-    import('./js/avuado.js?v=20261219c')
+    import('./js/avuado.js?v=20261219d')
       .then(m => m.initAvuadoPremium()).catch(() => {});
   }
   // Kit premium so da Farmvet: import dinamico, outras lojas
   // nem baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isFarmvet) {
-    import('./js/farmvet.js?v=20261219c')
+    import('./js/farmvet.js?v=20261219d')
       .then(m => m.initFarmvetPremium()).catch(() => {});
+  }
+  // Kit premium so do Espaco Simone Postal: import dinamico,
+  // outras lojas nem baixam o arquivo. Falha de efeito nunca
+  // derruba a vitrine.
+  if (isEspacoSimonePostal) {
+    import('./js/espaco-simone-postal.js?v=20261219d')
+      .then(m => m.initEspacoSimonePostalPremium()).catch(() => {});
   }
 } else {
 // ---- Agendamento em passos ----

@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261218a">
-<script src="js/image-fallback.js?v=20261218a"></script>
+<link rel="stylesheet" href="css/style.css?v=20261219a">
+<script src="js/image-fallback.js?v=20261219a"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -47,6 +47,19 @@ try {
 try {
   var avuadoSlug = new URLSearchParams(location.search).get('loja')
     || location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (avuadoSlug === 'for-girls') {
+    document.documentElement.classList.add('for-girls-premium');
+    delete document.documentElement.dataset.theme;
+    document.querySelector('meta[name="theme-color"]').content = '#2a0e1c';
+    ['css/vendor/atropos.min.css', 'css/vendor/splide.min.css',
+     'css/vendor/aos.css', 'css/vendor/photoswipe.css',
+     'css/for-girls.css'].forEach(function (href) {
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href + '?v=20261219a';
+      document.head.appendChild(link);
+    });
+  }
   if (avuadoSlug === 'avuado') {
     document.documentElement.classList.add('avuado-premium');
     delete document.documentElement.dataset.theme;
@@ -56,7 +69,7 @@ try {
      'css/avuado.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261218a';
+      link.href = href + '?v=20261219a';
       document.head.appendChild(link);
     });
   }
@@ -120,8 +133,8 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261218a';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261218a';
+} from './js/core.js?v=20261219a';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261219a';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -131,13 +144,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261218a';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261218a';
-import { mountCaptcha } from './js/captcha.js?v=20261218a';
+} from './js/real.js?v=20261219a';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261219a';
+import { mountCaptcha } from './js/captcha.js?v=20261219a';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261218a';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261218a';
+} from './js/payment.js?v=20261219a';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261219a';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -481,7 +494,10 @@ const carouselPosition = ['topo', 'meio', 'baixo'].includes(pub.carouselPosition
 // Avuado: o hero e a foto grande da capa e os banners viram o
 // carrossel arrastavel logo abaixo (Splide), sem repetir imagem.
 const isAvuado = pub.slug === 'avuado';
-const heroBanners = !isAvuado && carouselPosition === 'topo' ? carouselBanners : [];
+// For Girl's: hero e carrossel proprio (Splide foto grande) e os
+// banners do banco alimentam ele, sem faixa generica repetida.
+const isForGirls = pub.slug === 'for-girls';
+const heroBanners = !isAvuado && !isForGirls && carouselPosition === 'topo' ? carouselBanners : [];
 // Movimento escolhido pelo dono: 'automatico' (faixa sozinha) ou
 // 'clique' (parado, cliente passa nas setas/pontinhos).
 const carouselMotion = pub.carouselMotion === 'clique' ? 'clique' : 'automatico';
@@ -616,6 +632,17 @@ if (pub.slug === 'avuado') {
   seo.twitter['twitter:title'] = seo.title;
   seo.twitter['twitter:description'] = seo.description;
 }
+if (pub.slug === 'for-girls') {
+  seo.title = "For Girl's | Moda feminina no Guarani, Belo Horizonte/MG";
+  seo.description = 'A roupa certa te transforma. Moda feminina casual '
+    + 'e elegante no Guarani, em Belo Horizonte. Peça nova toda semana, '
+    + 'pouco de cada modelo.';
+  seo.robots = 'noindex, nofollow';
+  seo.og['og:title'] = seo.title;
+  seo.og['og:description'] = seo.description;
+  seo.twitter['twitter:title'] = seo.title;
+  seo.twitter['twitter:description'] = seo.description;
+}
 document.title = seo.title;
 const setMeta = (selector, attr, value) => {
   let el = document.head.querySelector(selector);
@@ -660,6 +687,9 @@ const noPhotoHtml = (product, extraClass = '') => `
     <strong aria-hidden="true">${escapeHtml(initials(product.name))}</strong>
     <small>Foto em breve</small>
   </div>`;
+// Preco zero no catalogo e Consultar valor (nunca R$ 0,00 na tela):
+// vale para qualquer loja que ainda nao confirmou o preco da peca.
+const priceText = cents => (Number(cents) > 0 ? formatBRL(cents) : 'Consultar valor');
 const whatsDigits = pub.whatsapp
   ? (pub.whatsapp.length <= 11 ? `55${pub.whatsapp}` : pub.whatsapp) : '';
 // Identidade da empresa + parceria com a Kora (pedido do Lucas,
@@ -807,6 +837,191 @@ const LUCIDE = {
   sparkles: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg>',
 };
 const avuadoInstagramUrl = 'https://www.instagram.com/avuadorestaurante/';
+// For Girl's premium (19/12/2026): secoes da loja no padrao
+// aplicativo. So slug for-girls. Textos do dossie, frases reais
+// dela, sem preco vigente, horario, telefone ou Pix inventado.
+// WhatsApp vazio: nenhum botao quebrado; o flutuante so nasce
+// quando a loja confirmar o numero no painel. Icones Lucide
+// (ISC) em SVG inline, junto dos da Avuado acima.
+const FG_LUCIDE = {
+  sparkles: LUCIDE.sparkles,
+  mapPin: LUCIDE.mapPin,
+  instagram: LUCIDE.instagram,
+  message: LUCIDE.message,
+  gift: LUCIDE.gift,
+  shirt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>',
+  truck: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18h-5"/><path d="M15 8h4l3 5v4a1 1 0 0 1-1 1h-2"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
+  shoppingBag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>',
+};
+const fgInstagramUrl = 'https://www.instagram.com/byforgirls/';
+const fgHeroHtml = () => !isForGirls ? '' : `
+    <section class="fg-hero" id="inicio" aria-label="For Girl's">
+      <div class="fg-hero-inner">
+        <div class="fg-hero-copy">
+          <span class="fg-kicker">${FG_LUCIDE.sparkles} Guarani · Belo Horizonte/MG</span>
+          <h1>${escapeHtml(pub.heroTitle || pub.name)}</h1>
+          <p>${escapeHtml(pub.description || '')}</p>
+          <div class="fg-hero-actions">
+            <a class="btnlink" href="#novidades">Ver novidades</a>
+            <a class="btnlink ghostlink" href="#produtos">Ver catálogo</a>
+            ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
+            <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${fgInstagramUrl}">Instagram</a>
+          </div>
+          <div class="fg-slogans">
+            <span>Sua nova loja favorita fica no Guarani</span>
+            <span>Esquece o shopping</span>
+            <span>Peça única, pouco de cada</span>
+          </div>
+        </div>
+        ${carouselBanners.length ? `
+        <div class="splide fg-splide" role="region" aria-roledescription="carrossel" aria-label="Fotos da For Girl's">
+          <div class="splide__track"><ul class="splide__list fg-gallery">
+            ${carouselBanners.map(b => `
+            <li class="splide__slide"><figure class="fg-slide">
+              <a class="fg-photo-link" href="${escapeHtml(b.image)}"
+                data-pswp-width="900" data-pswp-height="1125"
+                aria-label="Abrir foto: ${escapeHtml(b.title || "Foto da For Girl's")}">
+                <img src="${escapeHtml(b.image)}" alt="${escapeHtml(b.title || "Foto da For Girl's")}"
+                  decoding="async"></a>
+              ${b.title ? `<figcaption>${escapeHtml(b.title)}</figcaption>` : ''}
+            </figure></li>`).join('')}
+          </ul></div>
+        </div>` : (pub.coverImage ? `<figure class="fg-slide"><img src="${escapeHtml(pub.coverImage)}" alt="Foto da loja For Girl's" decoding="async"></figure>` : '')}
+      </div>
+    </section>
+    ${pub.customText ? `<div class="fg-aviso" role="note"><p><strong>${escapeHtml(pub.customTextTitle || 'Informação importante')}:</strong> ${escapeHtml(pub.customText)}</p></div>` : ''}`;
+const fgTopHtml = () => !isForGirls ? '' : `
+    <section class="site-section" aria-label="Categorias da For Girl's">
+      <div class="fg-chips" role="group" aria-label="Categorias e ocasiões">
+        <a href="#novidades">Novidades da semana</a>
+        ${['Jeans', 'Conjuntos', 'Macaquinhos', 'Crochê', 'Vestidos', 'Calçados'].map(c =>
+          `<button type="button" data-cat="${c}" aria-pressed="false">${c}</button>`).join('')}
+        <a href="#loja">Loja física</a>
+      </div>
+    </section>
+    <section class="site-section" id="novidades" aria-label="Novidades da semana">
+      <h2>Novidades da semana</h2>
+      <p class="sub">Peça nova toda semana e pouco de cada modelo. Toque numa peça para ver cor, tamanho e detalhe. Quando acaba, acabou.</p>
+      <div class="fg-news">
+        ${pub.products.filter(x => x.featured && x.available).map(x => `
+        <button type="button" class="fg-news-card" data-fg-detail="${x.id}"
+          aria-label="Ver ${escapeHtml(x.name)}">
+          ${x.photoUrl ? `<img src="${escapeHtml(x.photoUrl)}" alt="${escapeHtml(x.name)}" loading="lazy" decoding="async">` : ''}
+          <span class="fg-news-info">
+            <small>${escapeHtml(x.category || 'Novidade')}</small>
+            <strong>${escapeHtml(x.name)}</strong>
+            <span class="price">${escapeHtml(x.priceLabel)}</span>
+          </span>
+        </button>`).join('')}
+      </div>
+    </section>
+    <section class="site-section" aria-label="Peça da semana">
+      <div class="fg-week">
+        <div class="atropos fg-atropos">
+          <div class="atropos-scale"><div class="atropos-rotate">
+            <div class="atropos-inner">
+              <div class="fg-atropos-card">
+                <img src="assets/brand/for-girls-prod-macaquinho.webp"
+                  alt="Macaquinhos da For Girl's na arara, em cores"
+                  loading="lazy" decoding="async">
+                <div class="fg-atropos-shade"></div>
+                <span class="fg-atropos-badge" data-atropos-offset="6">${FG_LUCIDE.sparkles} Peça da semana</span>
+                <div class="fg-atropos-copy" data-atropos-offset="4">
+                  <strong>Macaquinho leve e fluido</strong>
+                  <small>O mais vendido dela, com reposição anunciada</small>
+                </div>
+              </div>
+            </div>
+          </div></div>
+        </div>
+        <div class="fg-week-copy">
+          <h2>Vestiu, tá pronta</h2>
+          <p>Peça única, pouco de cada. O macaquinho é o queridinho da loja e já voltou em reposição. Veja as cores no catálogo e confirme tamanho e valor com a loja antes de fechar.</p>
+          <div class="fg-slogans">
+            <span>Alerta repô</span>
+            <span>Pouco de cada modelo</span>
+            <span>Vem provar</span>
+          </div>
+          <a class="btnlink" href="#produtos">Ver no catálogo</a>
+        </div>
+      </div>
+    </section>`;
+const fgBottomHtml = () => !isForGirls ? '' : `
+    <section class="site-section" id="como-comprar" aria-label="Como comprar">
+      <h2>Como comprar</h2>
+      <p class="sub">Do jeito que a cliente dela já compra, só que com o catálogo organizado num link só.</p>
+      <div class="fg-steps">
+        <article class="fg-step">
+          <span class="fg-icon">${FG_LUCIDE.shirt}</span>
+          <strong>1. Escolha a peça</strong>
+          <p>Veja foto, cor e tamanho no catálogo. Peça nova toda semana, pouco de cada modelo.</p>
+        </article>
+        <article class="fg-step">
+          <span class="fg-icon">${FG_LUCIDE.shoppingBag}</span>
+          <strong>2. Monte seu pedido</strong>
+          <p>Adicione ao carrinho aqui mesmo e finalize. Valor e disponibilidade a loja confirma com você.</p>
+        </article>
+        <article class="fg-step">
+          <span class="fg-icon">${FG_LUCIDE.truck}</span>
+          <strong>3. Receba ou retire</strong>
+          <p>Entrega por Uber em Belo Horizonte ou retirada na loja do Guarani, combinando com a equipe.</p>
+        </article>
+      </div>
+    </section>
+    <section class="site-section" id="loja" aria-label="Loja física">
+      <div class="fg-feature">
+        <div class="fg-feature-media">
+          <img src="assets/brand/for-girls-loja.webp"
+            alt="Interior da loja For Girl's, parede rosa e letreiro da loja"
+            loading="lazy" decoding="async">
+        </div>
+        <div class="fg-feature-copy">
+          <span class="fg-kicker">${FG_LUCIDE.mapPin} Loja física</span>
+          <h2>Sua nova loja favorita fica no Guarani</h2>
+          <p>Avenida Saramenha, 1577, Guarani, Belo Horizonte/MG. Parede rosa, arara cheia e provador esperando. Vem provar.</p>
+          <div class="fg-feature-chips">
+            <span>Guarani · BH</span><span>Entrega por Uber em BH</span>
+            <span>Horário a confirmar</span>
+          </div>
+          <a class="btnlink" target="_blank" rel="noopener"
+            href="https://www.google.com/maps/search/?api=1&query=Avenida+Saramenha+1577+Guarani+Belo+Horizonte+MG">Como chegar</a>
+          <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${fgInstagramUrl}">Instagram @byforgirls</a>
+        </div>
+      </div>
+    </section>
+    <section class="site-section" aria-label="Cuidado com cada peça">
+      <div class="fg-feature reverse">
+        <div class="fg-feature-media">
+          <img src="assets/brand/for-girls-cuidado.webp"
+            alt="Recado da For Girl's agradecendo as clientes"
+            loading="lazy" decoding="async">
+        </div>
+        <div class="fg-feature-copy">
+          <span class="fg-kicker">${FG_LUCIDE.heart} Cuidado de verdade</span>
+          <h2>Cada pacotinho sai com capricho</h2>
+          <p>Peça conferida, perfumada e embalada à mão, do jeito que ela mostra no Instagram. Nas palavras dela, por trás de cada pacotinho tem oração, capricho e muito amor.</p>
+          <div class="fg-feature-chips">
+            <span>Conferido à mão</span><span>Embalado com carinho</span>
+          </div>
+          <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${fgInstagramUrl}">Ver no Instagram</a>
+        </div>
+      </div>
+    </section>
+    <section class="site-section fg-faq" id="duvidas" aria-label="Perguntas frequentes">
+      <h2>Dúvidas frequentes</h2>
+      <p class="sub">Só o que a loja já divulga. O resto ela confirma com você na conversa.</p>
+      ${[
+        ['Onde fica a loja?', 'Na Avenida Saramenha, 1577, no Guarani, em Belo Horizonte/MG. Vem provar.'],
+        ['Vocês entregam?', 'Ela divulga entrega por Uber em Belo Horizonte. Taxa, prazo e área exata a loja confirma com você antes de fechar.'],
+        ['Quais tamanhos tem?', 'Jeans citado do 36 ao 44 e calçados do 34 ao 39. Nas outras peças, o tamanho citado aparece no detalhe de cada uma. Disponibilidade a confirmar, porque é pouco de cada modelo.'],
+        ['Quanto custa cada peça?', 'Nesta apresentação o card mostra Consultar valor. Na descrição de cada peça fica o preço que ela publicou, com a data, só como referência. O valor de hoje a loja confirma com você.'],
+        ['Qual o horário da loja?', 'O horário ainda será confirmado pela loja. Por enquanto, fale com ela pelo Instagram @byforgirls.'],
+        ['Como pago?', 'Forma de pagamento e parcelamento a loja confirma com você na conversa. Nada de pagamento fechado por aqui nesta apresentação.'],
+      ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
+    </section>
+    ${whatsDigits ? `<a class="fg-whats-float" target="_blank" rel="noopener"
+      href="https://wa.me/${whatsDigits}" aria-label="Falar com a For Girl's no WhatsApp">${FG_LUCIDE.message}</a>` : ''}`;
 const avuadoTopHtml = () => !isAvuado ? '' : `
     <section class="site-section" aria-label="Atalhos do Avuado">
       <div class="avuado-shortcuts">
@@ -1631,7 +1846,7 @@ if (pub.mode === 'catalogo') {
     if (detailState.media >= media.length) detailState.media = 0;
     const current = media[detailState.media];
     const related = relatedProducts(pub, p.id);
-    const subtotal = formatBRL(p.priceCents * detailState.qty);
+    const subtotal = priceText(p.priceCents * detailState.qty);
     $('detailBody').innerHTML = `
       <div class="detail-media">
         ${current
@@ -1911,7 +2126,7 @@ if (pub.mode === 'catalogo') {
       ${items.map((i, idx) => `
         <div class="cart-row">
           <span class="cart-row-main"><strong>${escapeHtml(i.name)}</strong>
-            <small>${i.size ? `Tamanho ${escapeHtml(i.size)} · ` : ''}${formatBRL(i.priceCents)} cada</small></span>
+            <small>${i.size ? `Tamanho ${escapeHtml(i.size)} · ` : ''}${priceText(i.priceCents)} cada</small></span>
           <span class="qty-ctrl">
             <button type="button" data-qty="${idx}|-1"
               aria-label="Diminuir quantidade de ${escapeHtml(i.name)}">−</button>
@@ -1919,7 +2134,7 @@ if (pub.mode === 'catalogo') {
             <button type="button" data-qty="${idx}|1"
               aria-label="Aumentar quantidade de ${escapeHtml(i.name)}">+</button>
           </span>
-          <strong class="cart-row-total">${formatBRL(i.subtotalCents)}</strong>
+          <strong class="cart-row-total">${priceText(i.subtotalCents)}</strong>
           <button type="button" class="ghost danger" data-remove="${idx}"
             aria-label="Remover ${escapeHtml(i.name)} do carrinho">Remover</button>
         </div>`).join('')}
@@ -2015,7 +2230,7 @@ if (pub.mode === 'catalogo') {
         <div class="checkout-summary-line"><span>Itens</span>
           <strong>${items.reduce((n, i) => n + i.qty, 0)}</strong></div>
         <div class="checkout-summary-line"><span>Subtotal</span>
-          <strong>${formatBRL(order.subtotalCents)}</strong></div>
+          <strong>${priceText(order.subtotalCents)}</strong></div>
         ${order.promo && order.discountCents > 0 ? `
         <div class="checkout-summary-line discount">
           <span>Desconto (${escapeHtml(order.promo.code)})</span>
@@ -2031,7 +2246,7 @@ if (pub.mode === 'catalogo') {
           <strong>Sem frete</strong></div>` : ''}
         <div class="checkout-summary-line checkout-summary-total">
           <span>Total do pedido</span>
-          <strong aria-live="polite" aria-atomic="true">${escapeHtml(order.totalLabel)}</strong>
+          <strong aria-live="polite" aria-atomic="true">${order.subtotalCents > 0 ? escapeHtml(order.totalLabel) : 'Consultar valor'}</strong>
         </div>
         ${cartFinalized && finalizedOrder ? (registeredTotalCents !== null ? `
         <div class="checkout-summary-line checkout-summary-total">
@@ -2065,7 +2280,7 @@ if (pub.mode === 'catalogo') {
           : 'Ao finalizar, abrimos o WhatsApp da loja com o pedido pronto para enviar.'}</p>
       <button type="button" class="cart-checkout checkout-submit" id="checkoutWhats" ${cartFinalized && realMode ? 'disabled aria-disabled="true"' : ''}>${cartFinalized && realMode
         ? (pixDirectEnabled() ? 'Pedido registrado · pague no Pix abaixo' : 'Pedido registrado')
-        : `Finalizar pedido · ${escapeHtml(order.totalLabel)}`}</button>
+        : order.subtotalCents > 0 ? `Finalizar pedido · ${escapeHtml(order.totalLabel)}` : 'Finalizar pedido · Consultar valor'}</button>
       <div id="orderPaymentArea"></div>
       ${cartWhatsappUrl
         ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(cartWhatsappUrl)}">${cartFinalized && pixDirectEnabled() ? 'Enviar comprovante pelo WhatsApp'
@@ -2357,19 +2572,22 @@ if (pub.mode === 'catalogo') {
 
   $('page').innerHTML = `
   <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  ${isForGirls ? '<div class="fg-announce">Peça nova toda semana · Pouco de cada modelo · Quando acaba, acabou</div>' : ''}
   <header class="site-header">
     <div class="site-header-inner">
       ${headerBrandHtml()}
       <nav class="site-nav" aria-label="Navegação da vitrine">
-        <a href="#inicio">Início</a>${showBlock('catalog')
-          ? '<a href="#produtos">Produtos</a><a href="#carrinho">Carrinho</a>' : ''}<a href="#contato">Contato</a>
+        ${isForGirls
+          ? '<a href="#inicio">Início</a><a href="#novidades">Novidades</a><a href="#produtos">Catálogo</a><a href="#loja">Loja</a>'
+          : `<a href="#inicio">Início</a>${showBlock('catalog')
+          ? '<a href="#produtos">Produtos</a><a href="#carrinho">Carrinho</a>' : ''}<a href="#contato">Contato</a>`}
       </nav>
       ${themeToggleHtml()}
       ${accountButtonHtml()}
     </div>
   </header>
   <main class="site-main" id="conteudo" tabindex="-1">
-    ${heroSectionHtml(`
+    ${isForGirls ? fgHeroHtml() + fgTopHtml() : heroSectionHtml(`
           ${showBlock('catalog') ? '<a class="btnlink" href="#produtos">Ver catálogo</a>' : ''}
           ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
           ${pub.instagram ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://www.instagram.com/${escapeHtml(pub.instagram)}/">Instagram</a>` : ''}`)}
@@ -2394,13 +2612,15 @@ if (pub.mode === 'catalogo') {
           </div>`).join('')}
       </div>
     </section>` : ''}
-    ${customTextSectionHtml()}
+    ${isForGirls ? '' : customTextSectionHtml()}
     ${carouselSectionHtml('meio')}
     ${showBlock('catalog') ? `
     <section class="site-section" id="produtos" aria-label="Produtos">
-      <h2>Catálogo</h2>
-      <p class="sub">Escolha os produtos, monte o carrinho e finalize o pedido${whatsDigits
-        ? ' pelo WhatsApp da loja' : ' aqui mesmo, acompanhando pelo seu perfil'}.</p>
+      <h2>${isForGirls ? 'Catálogo da loja' : 'Catálogo'}</h2>
+      <p class="sub">${isForGirls
+        ? 'Escolha a peça, monte o carrinho e finalize aqui mesmo. Nesta apresentação o card mostra Consultar valor e a descrição guarda o preço que ela publicou, com a data. Peça esgotada ou indisponível fica embaixo de tudo.'
+        : `Escolha os produtos, monte o carrinho e finalize o pedido${whatsDigits
+        ? ' pelo WhatsApp da loja' : ' aqui mesmo, acompanhando pelo seu perfil'}.`}</p>
       ${categories.length ? `<div class="cat-chips" role="group" aria-label="Categorias">
         <button type="button" data-cat="" class="sel" aria-pressed="true">Todos</button>
         ${categories.map(c => `<button type="button" data-cat="${escapeHtml(c)}" aria-pressed="false">${escapeHtml(c)}</button>`).join('')}
@@ -2418,6 +2638,8 @@ if (pub.mode === 'catalogo') {
         <div id="cartArea"></div>
       </div>
     </section>` : ''}
+    ${fgBottomHtml()}
+    ${isForGirls ? '' : `
     <section class="site-section" id="contato" aria-label="Contato">
       <h2>Contato</h2>
       <div class="contact-grid">
@@ -2435,10 +2657,33 @@ if (pub.mode === 'catalogo') {
               ? ' Você pode pedir pelo catálogo aqui mesmo e acompanhar pelo seu perfil.' : ''}</p>` : ''}
         </article>` : contactHiddenCardHtml()}
       </div>
-    </section>
+    </section>`}
     ${carouselSectionHtml('baixo')}
   </main>
   <footer class="site-footer">
+    ${isForGirls ? `
+    <div class="site-footer-inner">
+      <div>
+        <div class="footer-brand">${companyLogoHtml()}<strong>${escapeHtml(pub.name)}</strong></div>
+        <p>Moda feminina casual e elegante. A roupa certa te transforma.</p>
+      </div>
+      <div>
+        <h3>Loja</h3>
+        <ul>
+          <li>Avenida Saramenha, 1577, Guarani, Belo Horizonte/MG</li>
+          <li>Entrega por Uber em Belo Horizonte, a confirmar com a loja</li>
+          <li>Horário a confirmar com a loja</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Contato</h3>
+        <ul>
+          <li><a target="_blank" rel="noopener" href="${fgInstagramUrl}">Instagram @byforgirls</a></li>
+          ${whatsDigits ? `<li><a target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a></li>` : ''}
+          <li><a href="#produtos">Ver catálogo</a></li>
+        </ul>
+      </div>
+    </div>` : ''}
     <div class="footer-bottom">
       <span>© ${new Date().getFullYear()} ${escapeHtml(pub.name)}. Todos os direitos reservados.</span>
       <span class="footer-partnership">${footerPartnershipHtml()} · ${footerSupportHtml()} · <a href="privacidade">Privacidade</a> · <a href="./">Entrada</a></span>
@@ -2466,6 +2711,14 @@ if (pub.mode === 'catalogo') {
       x.setAttribute('aria-pressed', String(selected));
     });
     renderProducts();
+    if (el.closest('.fg-chips')) {
+      document.getElementById('produtos')?.scrollIntoView({
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'auto' : 'smooth' });
+    }
+  });
+  document.querySelectorAll('[data-fg-detail]').forEach(el => {
+    el.onclick = () => openDetail(el.dataset.fgDetail);
   });
   const catalogSearchBtn = $('catalogSearchBtn');
   if (catalogSearchBtn) catalogSearchBtn.onclick = () => runOnce(catalogSearchBtn, async () => {
@@ -2505,6 +2758,12 @@ if (pub.mode === 'catalogo') {
   initHeroCarousel();
   renderProducts();
   renderCart();
+  // Kit premium so da For Girl's: import dinamico, outras lojas
+  // nem baixam o arquivo. Falha de efeito nunca derruba a vitrine.
+  if (isForGirls) {
+    import('./js/for-girls.js?v=20261219a')
+      .then(m => m.initForGirlsPremium()).catch(() => {});
+  }
 } else {
 
 const navLinks = isAvuado ? [
@@ -2811,7 +3070,7 @@ if (!showBlock('booking') || bookingBlockedByVisibility) {
   // Kit premium so da Avuado: import dinamico, outras lojas nem
   // baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isAvuado) {
-    import('./js/avuado.js?v=20261218a')
+    import('./js/avuado.js?v=20261219a')
       .then(m => m.initAvuadoPremium()).catch(() => {});
   }
 } else {

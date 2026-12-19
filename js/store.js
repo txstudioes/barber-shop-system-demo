@@ -15,7 +15,7 @@ import {
   VISIBILITY_KEYS, defaultVisibility, visibilityOf,
   DEFAULT_BACKGROUND_INTENSITY, normalizeBackgroundIntensity, isSafeImage, normalizePriceFields, formatBRL,
   NICHE_MODELS, nicheModelShop, nicheModelItems,
-} from './core.js?v=20261219d';
+} from './core.js?v=20261219e';
 
 const KEY = 'kora-demo-v2';
 

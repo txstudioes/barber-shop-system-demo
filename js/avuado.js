@@ -5,7 +5,7 @@
 // Splide 4.1.4, AOS 2.3.4 e PhotoSwipe 5.4.4, todas MIT;
 // icones Lucide (ISC) em SVG inline no cliente.html.
 // Licencas em js/vendor/licenses/.
-const V = '20261219c';
+const V = '20261219d';
 const reduced = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches;
 

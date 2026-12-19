@@ -5,7 +5,7 @@
 // Central e QR Code ISO/IEC 18004, modo byte, correcao nivel M).
 //
 // Quem for importar no navegador usa a versao de cache combinada:
-//   import { buildPixPayload, qrSvg } from './pix.js?v=20261219c';
+//   import { buildPixPayload, qrSvg } from './pix.js?v=20261219d';
 //
 // Uso tipico:
 //   const payload = buildPixPayload({

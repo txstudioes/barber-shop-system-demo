@@ -15,7 +15,7 @@ const DEMO_SLUGS = new Set(['demo-a','demo-b','barbearia-ra','modelo-loja','mode
 // Captura discreta (18/12/2026): empresa real em apresentacao a casa.
 // Previa de link bonita (OG com foto e slogan), mas noindex para nao
 // entrar no Google antes de fechar. Fora do sitemap tambem.
-const CAPTURE_SLUGS = new Set(['avuado']);
+const CAPTURE_SLUGS = new Set(['avuado', 'for-girls']);
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -42,6 +42,18 @@ export function shopSeo(shop, origin) {
         ? shop.cover_url
         : `${origin}/assets/brand/avuado-capa.webp`,
       canonical: `${origin}/avuado`,
+    };
+  }
+  if (shop.slug === 'for-girls') {
+    return {
+      title: "For Girl's | Moda feminina no Guarani, Belo Horizonte/MG",
+      description: 'A roupa certa te transforma. Moda feminina casual '
+        + 'e elegante no Guarani, em Belo Horizonte. Peça nova toda '
+        + 'semana, pouco de cada modelo.',
+      image: /^https:\/\//.test(shop.cover_url || '')
+        ? shop.cover_url
+        : `${origin}/assets/brand/for-girls-capa.webp`,
+      canonical: `${origin}/for-girls`,
     };
   }
   const catalog = shop.mode === 'catalogo';

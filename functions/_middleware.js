@@ -15,7 +15,7 @@ const DEMO_SLUGS = new Set(['demo-a','demo-b','barbearia-ra','modelo-loja','mode
 // Captura discreta (18/12/2026): empresa real em apresentacao a casa.
 // Previa de link bonita (OG com foto e slogan), mas noindex para nao
 // entrar no Google antes de fechar. Fora do sitemap tambem.
-const CAPTURE_SLUGS = new Set(['avuado', 'for-girls', 'casa-olimpia', 'farmvet']);
+const CAPTURE_SLUGS = new Set(['avuado', 'for-girls', 'casa-olimpia', 'farmvet', 'espaco-simone-postal']);
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -78,6 +78,18 @@ export function shopSeo(shop, origin) {
         ? shop.cover_url
         : `${origin}/assets/brand/farmvet-capa.webp`,
       canonical: `${origin}/farmvet`,
+    };
+  }
+  if (shop.slug === 'espaco-simone-postal') {
+    return {
+      title: 'Espaço Simone Postal | Salão de beleza em Porto Alegre/RS',
+      description: 'Unhas, cabelo, maquiagem, cílios, depilação e '
+        + 'podologia no Santana e na Azenha, em Porto Alegre/RS. '
+        + 'Sua beleza e autoestima são nossa missão.',
+      image: /^https:\/\//.test(shop.cover_url || '')
+        ? shop.cover_url
+        : `${origin}/assets/brand/espaco-simone-postal-capa.webp`,
+      canonical: `${origin}/espaco-simone-postal`,
     };
   }
   const catalog = shop.mode === 'catalogo';

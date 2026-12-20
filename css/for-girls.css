@@ -114,7 +114,7 @@ html.for-girls-premium .kora-partnership { color: #f5d6da; }
 }
 html.for-girls-premium .btnlink {
   border-radius: 999px; font-weight: 800;
-  background: linear-gradient(135deg, var(--fg-rose), var(--fg-wine-2));
+  background: linear-gradient(135deg, #b84a6e, var(--fg-wine-2));
   color: #fff7f9; border: 1px solid rgba(245, 214, 218, .7);
   box-shadow: 0 12px 28px rgba(155, 44, 79, .35);
 }
@@ -195,7 +195,7 @@ html.for-girls-premium .sub { color: var(--muted); }
   background: var(--fg-rose-soft); color: var(--fg-wine);
 }
 .fg-chips button.sel {
-  background: linear-gradient(135deg, var(--fg-rose), var(--fg-wine-2));
+  background: linear-gradient(135deg, #b84a6e, var(--fg-wine-2));
   color: #fff7f9; border-color: transparent;
 }
 
@@ -291,7 +291,7 @@ html.for-girls-premium .product-card {
 html.for-girls-premium .product-info h3 { color: var(--text); }
 html.for-girls-premium .product-info .price {
   color: #fff7f9; align-self: flex-start;
-  background: linear-gradient(135deg, var(--fg-rose), var(--fg-wine-2));
+  background: linear-gradient(135deg, #b84a6e, var(--fg-wine-2));
   padding: 7px 14px; border-radius: 999px; font-size: .9rem; font-weight: 800;
 }
 html.for-girls-premium .cat-chips {
@@ -304,7 +304,7 @@ html.for-girls-premium .cat-chips button { flex: 0 0 auto;
   border: 1px solid rgba(142, 42, 74, .3); font-weight: 700;
 }
 html.for-girls-premium .cat-chips button.sel {
-  background: linear-gradient(135deg, var(--fg-rose), var(--fg-wine-2));
+  background: linear-gradient(135deg, #b84a6e, var(--fg-wine-2));
   color: #fff7f9; border-color: transparent;
 }
 html.for-girls-premium .benefits-band,
@@ -327,7 +327,7 @@ html.for-girls-premium .benefit strong { color: var(--fg-wine); }
 }
 .fg-step .fg-icon {
   width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center;
-  background: linear-gradient(135deg, var(--fg-rose), var(--fg-wine-2));
+  background: linear-gradient(135deg, #b84a6e, var(--fg-wine-2));
   color: #fff7f9; margin-bottom: 14px;
 }
 .fg-step .fg-icon svg { width: 23px; height: 23px; }

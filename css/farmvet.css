@@ -24,7 +24,7 @@ html.farmvet-premium {
   --border-2: rgba(74, 52, 33, .34);
   --text: #33261a;
   --muted: #7a6753;
-  --faint: #97836c;
+  --faint: #77644e;
   --hero-desc: #f5ebdd;
   --header-bg: rgba(23, 19, 16, .95);
   --radius: 26px;
@@ -121,7 +121,7 @@ html.farmvet-premium .kora-partnership { color: #f0dfc2; }
 }
 html.farmvet-premium .btnlink {
   border-radius: 999px; font-weight: 800;
-  background: linear-gradient(135deg, var(--fv-gold), var(--fv-wood));
+  background: linear-gradient(135deg, #8a6524, #7a5230);
   color: #fdfaf2; border: 1px solid rgba(240, 223, 194, .75);
   box-shadow: 0 12px 28px rgba(74, 52, 33, .38);
 }
@@ -202,7 +202,7 @@ html.farmvet-premium .sub { color: var(--muted); }
   background: var(--fv-gold-soft); color: var(--fv-wood-dark);
 }
 .fv-chips button.sel {
-  background: linear-gradient(135deg, var(--fv-gold), var(--fv-wood));
+  background: linear-gradient(135deg, #8a6524, #7a5230);
   color: #fdfaf2; border-color: transparent;
 }
 
@@ -298,7 +298,7 @@ html.farmvet-premium .product-card {
 html.farmvet-premium .product-info h3 { color: var(--text); }
 html.farmvet-premium .product-info .price {
   color: #fdfaf2; align-self: flex-start;
-  background: linear-gradient(135deg, var(--fv-gold), var(--fv-wood));
+  background: linear-gradient(135deg, #8a6524, #7a5230);
   padding: 7px 14px; border-radius: 999px; font-size: .9rem; font-weight: 800;
 }
 html.farmvet-premium .cat-chips {
@@ -311,7 +311,7 @@ html.farmvet-premium .cat-chips button { flex: 0 0 auto;
   border: 1px solid rgba(74, 52, 33, .32); font-weight: 700;
 }
 html.farmvet-premium .cat-chips button.sel {
-  background: linear-gradient(135deg, var(--fv-gold), var(--fv-wood));
+  background: linear-gradient(135deg, #8a6524, #7a5230);
   color: #fdfaf2; border-color: transparent;
 }
 html.farmvet-premium .benefits-band,
@@ -334,7 +334,7 @@ html.farmvet-premium .benefit strong { color: var(--fv-wood-dark); }
 }
 .fv-step .fv-icon {
   width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center;
-  background: linear-gradient(135deg, var(--fv-gold), var(--fv-wood));
+  background: linear-gradient(135deg, #8a6524, #7a5230);
   color: #fdfaf2; margin-bottom: 14px;
 }
 .fv-step .fv-icon svg { width: 23px; height: 23px; }
@@ -422,7 +422,7 @@ html.farmvet-premium .service-card .price { margin-left: 18px; margin-right: 18p
 html.farmvet-premium .service-card h3 { color: var(--fv-wood-dark); margin-top: 6px; }
 html.farmvet-premium .service-card .price {
   color: #fdfaf2; align-self: flex-start; margin-top: auto;
-  background: linear-gradient(135deg, var(--fv-gold), var(--fv-wood));
+  background: linear-gradient(135deg, #8a6524, #7a5230);
   padding: 7px 14px; border-radius: 999px; font-size: .9rem; font-weight: 800;
 }
 html.farmvet-premium .service-card.sold-out { opacity: .72; }

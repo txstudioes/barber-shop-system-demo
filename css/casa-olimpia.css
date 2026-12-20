@@ -23,7 +23,7 @@ html.casa-olimpia-premium {
   --border-2: rgba(65, 70, 48, .34);
   --text: #33291f;
   --muted: #6f6250;
-  --faint: #85755f;
+  --faint: #6b5c46;
   --hero-desc: #f3ead9;
   --header-bg: rgba(38, 44, 29, .95);
   --radius: 26px;
@@ -120,7 +120,7 @@ html.casa-olimpia-premium .kora-partnership { color: #e9dcc0; }
 }
 html.casa-olimpia-premium .btnlink {
   border-radius: 999px; font-weight: 800;
-  background: linear-gradient(135deg, var(--co-gold), var(--co-leaf-2));
+  background: linear-gradient(135deg, #7a6a45, var(--co-leaf-2));
   color: #fdfaf2; border: 1px solid rgba(233, 220, 192, .75);
   box-shadow: 0 12px 28px rgba(65, 70, 48, .38);
 }
@@ -201,7 +201,7 @@ html.casa-olimpia-premium .sub { color: var(--muted); }
   background: var(--co-gold-soft); color: var(--co-leaf);
 }
 .co-chips button.sel {
-  background: linear-gradient(135deg, var(--co-gold), var(--co-leaf-2));
+  background: linear-gradient(135deg, #7a6a45, var(--co-leaf-2));
   color: #fdfaf2; border-color: transparent;
 }
 
@@ -297,7 +297,7 @@ html.casa-olimpia-premium .product-card {
 html.casa-olimpia-premium .product-info h3 { color: var(--text); }
 html.casa-olimpia-premium .product-info .price {
   color: #fdfaf2; align-self: flex-start;
-  background: linear-gradient(135deg, var(--co-gold), var(--co-leaf-2));
+  background: linear-gradient(135deg, #7a6a45, var(--co-leaf-2));
   padding: 7px 14px; border-radius: 999px; font-size: .9rem; font-weight: 800;
 }
 html.casa-olimpia-premium .cat-chips {
@@ -310,7 +310,7 @@ html.casa-olimpia-premium .cat-chips button { flex: 0 0 auto;
   border: 1px solid rgba(65, 70, 48, .32); font-weight: 700;
 }
 html.casa-olimpia-premium .cat-chips button.sel {
-  background: linear-gradient(135deg, var(--co-gold), var(--co-leaf-2));
+  background: linear-gradient(135deg, #7a6a45, var(--co-leaf-2));
   color: #fdfaf2; border-color: transparent;
 }
 html.casa-olimpia-premium .benefits-band,
@@ -333,7 +333,7 @@ html.casa-olimpia-premium .benefit strong { color: var(--co-leaf); }
 }
 .co-step .co-icon {
   width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center;
-  background: linear-gradient(135deg, var(--co-gold), var(--co-leaf-2));
+  background: linear-gradient(135deg, #7a6a45, var(--co-leaf-2));
   color: #fdfaf2; margin-bottom: 14px;
 }
 .co-step .co-icon svg { width: 23px; height: 23px; }

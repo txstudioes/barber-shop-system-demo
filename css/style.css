@@ -60,7 +60,8 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
-a { color: var(--purple-2); }
+/* Link com contraste AA nos dois temas (P15): roxo puro dava 4,3:1. */
+a { color: var(--accent-text); }
 small { color: var(--muted); }
 h1 { font-size: 1.6rem; letter-spacing: -.01em; }
 h2 { font-size: 1.08rem; margin-bottom: 10px; }
@@ -109,7 +110,7 @@ input, select, textarea {
 }
 input::placeholder, textarea::placeholder { color: var(--faint); }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--purple-2); border-color: var(--purple-2); }
-input[type="file"] { padding: 10px 12px; font-size: .9rem; }
+input[type="file"] { padding: 10px 12px; font-size: 1rem; }
 button {
   background: var(--purple); color: var(--brand-on); border: 0; border-radius: 12px;
   padding: 13px 18px; font-size: 1rem; font-weight: 700; cursor: pointer;
@@ -141,6 +142,59 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 .msg.err { background: rgba(248, 113, 113, .1); color: #fecaca; border: 1px solid rgba(248, 113, 113, .45); display: block; }
 .msg.ok { background: var(--purple-soft); color: var(--accent-soft-text); border: 1px solid var(--purple-line); display: block; }
 .msg.info { background: rgba(52, 211, 153, .12); color: #a7f3d0; border: 1px solid rgba(52, 211, 153, .5); display: block; }
+/* Desfazer do carrinho (V12) e resultado junto do finalizar (V7) */
+.msg.cart-undo { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--surface, rgba(148, 163, 184, .12)); border: 1px solid var(--border, rgba(148, 163, 184, .4)); }
+.msg.cart-undo button { flex: none; }
+.msg.checkout-result { margin-bottom: 4px; }
+/* Pedidos do dono (P11): busca, filtro e mensagem no card */
+.orders-filter { display: grid; gap: 6px; margin: 12px 0; }
+.msg.order-msg { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.msg.order-msg button { flex: none; }
+/* Leva 3 da auditoria UX (20/12/2026): erro junto do campo (P13),
+   titulo de grupo sem label solto (P15), foto preparando (P12),
+   Desfazer de midia (P14) e agenda recolhida (P10). */
+.field-label { display: block; font-size: .85rem; font-weight: 600; margin: 14px 0 6px; color: var(--text); }
+.field-error { display: block; color: #fca5a5; font-size: .85rem; min-height: 0; }
+.field-error:not(:empty) { margin-top: 6px; }
+html[data-theme="light"] .field-error { color: #b91c1c; }
+input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] {
+  border-color: var(--danger); outline: 2px solid color-mix(in srgb, var(--danger) 55%, transparent);
+}
+.media-processing {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 96px; min-height: 96px; border: 1px dashed var(--border-2);
+  border-radius: 12px; padding: 10px; text-align: center;
+}
+.media-undo {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 80;
+  display: flex; align-items: center; gap: 14px;
+  max-width: calc(100vw - 28px); padding: 12px 16px;
+  background: var(--surface-3); color: var(--text);
+  border: 1px solid var(--border-2); border-radius: 14px;
+  box-shadow: var(--shadow); font-size: .92rem;
+}
+.media-undo.hidden { display: none !important; }
+.agenda-archive { margin-top: 14px; }
+.agenda-archive summary {
+  min-height: 44px; display: flex; align-items: center; cursor: pointer;
+  font-weight: 700; color: var(--muted); padding: 6px 2px;
+}
+.appt-status { margin-top: 4px; }
+.appt-status-cancelado { border-color: rgba(248, 113, 113, .5); color: #fecaca; }
+html[data-theme="light"] .appt-status-cancelado { color: #b91c1c; }
+.open-now-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: .82rem; font-weight: 700; padding: 4px 10px;
+  border-radius: 999px; border: 1px solid var(--border-2);
+  color: var(--muted); white-space: nowrap;
+}
+.open-now-badge.is-open { color: #4ade80; border-color: rgba(74, 222, 128, .5); }
+html[data-theme="light"] .open-now-badge.is-open { color: #15803d; border-color: rgba(21, 128, 61, .5); }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
 .row {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 13px 0; border-bottom: 1px solid var(--border);
@@ -250,7 +304,7 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 .topbar h1 { font-size: 1.35rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar .titles small { display: block; font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar .search { width: min(320px, 34vw); position: relative; }
-.topbar .search input { padding: 10px 14px 10px 38px; border-radius: 999px; font-size: .92rem; }
+.topbar .search input { padding: 10px 14px 10px 38px; border-radius: 999px; font-size: 1rem; }
 .topbar .search svg {
   position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
   width: 16px; height: 16px; color: var(--faint); pointer-events: none;
@@ -367,7 +421,7 @@ a.ghostlink:hover { background: var(--purple-soft); border-color: var(--purple-l
 .hours-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 14px; }
 .day-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
 .day-card .times { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-.day-card .times input { padding: 9px 10px; font-size: .92rem; }
+.day-card .times input { padding: 9px 10px; font-size: 1rem; }
 .toolbar { display: flex; gap: 14px; align-items: end; flex-wrap: wrap; margin-bottom: 6px; }
 .toolbar .field { min-width: min(260px, 100%); flex: 0 1 340px; }
 .toolbar label { margin-top: 0; }
@@ -483,7 +537,7 @@ html.has-vitrine-background .contact-card {
 .site-brand img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid var(--purple-2); }
 .site-brand .brand-name { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; font-weight: 800; letter-spacing: .02em; line-height: 1.15; }
 .site-brand .brand-company { font-size: 1.08rem; max-width: 42vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.site-brand .brand-name small { display: block; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; font-size: .66rem; color: var(--purple-2); }
+.site-brand .brand-name small { display: block; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; font-size: .75rem; color: var(--purple-2); }
 /* Parceria com a Kora (14/12/2026): selo discreto no roxo ametista da
    Kora, fixo de proposito (nao usa --purple, que na vitrine vira a cor
    da empresa). Aparece no topo, no resumo e no rodape de toda vitrine. */
@@ -491,7 +545,7 @@ html.has-vitrine-background .contact-card {
   display: inline-flex; align-items: center; gap: 6px; width: fit-content;
   padding: 2px 9px 2px 3px; border-radius: 999px;
   background: rgba(109, 40, 217, .16); border: 1px solid rgba(139, 92, 246, .5);
-  color: var(--muted); font-size: .68rem; font-weight: 600;
+  color: var(--muted); font-size: .75rem; font-weight: 600;
   letter-spacing: .01em; line-height: 1.35; white-space: nowrap;
 }
 .kora-partnership strong { color: #a78bfa; font-weight: 800; }
@@ -519,7 +573,7 @@ html[data-theme="light"] .kora-partnership strong { color: #6d28d9; }
 /* Rodape TX + KORA (15/12/2026): assinatura discreta da parceria, ao
    lado do selo, nos temas claro e escuro. */
 .tx-kora {
-  font-size: .68rem; font-weight: 800; letter-spacing: .14em;
+  font-size: .75rem; font-weight: 800; letter-spacing: .14em;
   color: var(--muted); white-space: nowrap;
 }
 @media (max-width: 560px) {
@@ -527,7 +581,7 @@ html[data-theme="light"] .kora-partnership strong { color: #6d28d9; }
   .site-brand { gap: 9px; }
   .site-brand img, .site-brand .avatar { width: 38px; height: 38px; }
   .site-brand .brand-company { font-size: 1rem; max-width: 36vw; }
-  .kora-partnership { font-size: .62rem; padding-right: 7px; }
+  .kora-partnership { font-size: .75rem; padding-right: 7px; }
 }
 .site-nav { display: flex; gap: 26px; }
 .site-nav a {
@@ -781,7 +835,7 @@ html[data-theme="light"] .kora-partnership strong { color: #6d28d9; }
 .calendar-head button:hover:not(:disabled) { background: var(--purple-soft); border-color: var(--purple-line); }
 .calendar-head button:disabled { opacity: .35; cursor: not-allowed; }
 .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
-.calendar-grid .dow { text-align: center; font-size: .68rem; font-weight: 700; letter-spacing: .08em; color: var(--faint); padding: 4px 0; text-transform: uppercase; }
+.calendar-grid .dow { text-align: center; font-size: .75rem; font-weight: 700; letter-spacing: .08em; color: var(--faint); padding: 4px 0; text-transform: uppercase; }
 .calendar-grid .day {
   margin: 0; padding: 0; aspect-ratio: 1; border-radius: 10px; font-size: .9rem; font-weight: 600;
   background: transparent; color: var(--text); border: 1px solid transparent;
@@ -1161,7 +1215,7 @@ html[data-theme="light"] .custom-text-card { box-shadow: 0 2px 14px rgba(20, 20,
   }
   .hero-inner { width: 100%; padding: 24px 16px 28px; }
   .hero .demo-pill { margin-bottom: 14px; }
-  .hero-kicker { font-size: .72rem; letter-spacing: .18em; margin-bottom: 10px; }
+  .hero-kicker { font-size: .75rem; letter-spacing: .18em; margin-bottom: 10px; }
   .hero h1 { font-size: clamp(1.9rem, 8.5vw, 2.6rem); max-width: 18ch; overflow-wrap: break-word; }
   .hero .hero-desc { font-size: 1rem; margin-top: 12px; }
   .hero-actions { margin-top: 22px; gap: 10px; }
@@ -2199,7 +2253,7 @@ html.theme-switching .vitrine-page::after {
 .checkout-step-label strong {
   display: block; font-size: .84rem; overflow-wrap: break-word;
 }
-.checkout-step-label small { display: block; font-size: .74rem; color: var(--muted); }
+.checkout-step-label small { display: block; font-size: .75rem; color: var(--muted); }
 /* Agendamento: as 4 etapas de sempre, agora na mesma pilula. */
 .steps-bar { display: block; }
 .steps-bar .checkout-steps {
@@ -2924,3 +2978,110 @@ html.has-vitrine-background .vitrine-page::before{background-size:min(1100px,160
 }
 
 .club-card-img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; margin-bottom: 12px; }
+
+/* ---------- Auditoria UX 20/12/2026, Leva 1 ---------- */
+/* P1: botao do estado vazio que leva ao formulario. */
+.empty-goto-form { display: block; margin: 14px auto 0; }
+/* P4: nome da empresa/painel na topbar so no celular (no PC ja
+   aparece na lateral). */
+.topbar-shop { display: none; }
+@media (max-width: 860px) {
+  .topbar-shop {
+    display: block; font-size: .78rem; font-weight: 700;
+    color: var(--muted); max-width: 62vw; overflow: hidden;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+  /* P3: rotulo legivel e degrade na borda indicando que o menu
+     inferior rola para o lado. */
+  .side-nav {
+    padding-right: 30px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
+  }
+  .side-nav button, .logout-btn { font-size: .72rem; min-height: 48px; }
+}
+/* P2 + V2: alvo de toque minimo de 44px nos botoes mais usados do
+   painel e da vitrine. */
+button.ghost, button.danger { min-height: 44px; padding: 10px 16px; }
+.banner-row .banner-actions button { min-height: 44px; padding: 10px 14px; }
+.toggle-password { width: 44px; height: 44px; right: 4px; }
+.switch-row input[type="checkbox"] {
+  width: 52px; height: 44px;
+  background:
+    linear-gradient(var(--surface-3), var(--surface-3))
+      center / calc(100% - 2px) 28px no-repeat,
+    linear-gradient(var(--border-2), var(--border-2))
+      center / 100% 30px no-repeat;
+  border: 0;
+}
+.switch-row input[type="checkbox"]::after { top: 11px; }
+.switch-row input[type="checkbox"]:checked {
+  background: linear-gradient(var(--purple), var(--purple))
+    center / 100% 30px no-repeat;
+}
+.check-row { min-height: 44px; align-items: center; }
+.check-row input[type="checkbox"] {
+  width: 24px; height: 24px; flex: 0 0 auto; margin: 0;
+  accent-color: var(--purple);
+}
+.qty-ctrl button { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+.detail-close, .detail-nav { width: 44px; height: 44px; }
+.cat-chips button { min-height: 44px; }
+.product-info .detail-link {
+  min-height: 44px; display: inline-flex; align-items: center;
+}
+.calendar-head button { width: 44px; height: 44px; }
+.calendar-grid .day { min-height: 44px; }
+.site-footer a, .footer-bottom a {
+  display: inline-block; padding: 10px 2px;
+}
+html .fg-faq summary, html .co-faq summary, html .fv-faq summary,
+html .esp-faq summary, html .mj-faq summary, html .mb-faq summary {
+  min-height: 44px; display: flex; align-items: center;
+}
+/* Ponto do carrossel continua pequeno no desenho, mas a area de
+   toque e 44px. */
+.carousel-dots { bottom: 2px; gap: 0; }
+.carousel-dot {
+  width: 44px; height: 44px; min-width: 44px; margin: 0;
+  background: transparent; border: 0; position: relative;
+}
+.carousel-dot::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  width: 10px; height: 10px; border-radius: 999px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(255,255,255,.5);
+  background: rgba(255,255,255,.35);
+}
+.carousel-dot.is-active { background: transparent; }
+.carousel-dot.is-active::after { background: #fff; }
+/* V4: piso de .75rem para texto informativo. */
+.site-brand .brand-name small { font-size: .75rem; letter-spacing: .08em; }
+.kora-partnership { font-size: .75rem; }
+.tx-kora { font-size: .75rem; }
+.calendar-grid .dow { font-size: .75rem; }
+.sold-out-badge, .size-hint, .product-no-photo small { font-size: .8rem; }
+.checkout-step-label small { font-size: .75rem; }
+html [class*="-news-info"] small { font-size: .75rem; }
+@media (max-width: 860px) {
+  .hero-kicker { font-size: .75rem; }
+}
+@media (max-width: 640px) {
+  .checkout-step-label small { display: block; font-size: .75rem; }
+}
+@media (max-width: 560px) {
+  .kora-partnership { font-size: .75rem; }
+}
+/* V1: com o botao do carrinho/resumo visivel, o WhatsApp sobe e
+   nao cobre o caminho de finalizar. */
+@media (prefers-reduced-motion: no-preference) {
+  .fg-whats-float, .avuado-whats-float, .co-whats-float,
+  .mj-float-wa, .mb-float-wa { transition: bottom .28s ease; }
+}
+body.has-float-fab .fg-whats-float,
+body.has-float-fab .avuado-whats-float,
+body.has-float-fab .co-whats-float,
+body.has-float-fab .mj-float-wa,
+body.has-float-fab .mb-float-wa {
+  bottom: calc(92px + env(safe-area-inset-bottom));
+}

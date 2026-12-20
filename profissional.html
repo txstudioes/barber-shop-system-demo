@@ -12,10 +12,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261220b">
-<script src="js/image-fallback.js?v=20261220b"></script>
+<link rel="stylesheet" href="css/style.css?v=20261220e">
+<script src="js/image-fallback.js?v=20261220e"></script>
 </head>
 <body>
+<a class="skip-link" href="#tabBody">Pular para o conteúdo</a>
 <div id="loginView" class="login-page">
   <div class="center-wrap">
     <div class="card login-card">
@@ -110,11 +111,11 @@
   <div class="main">
     <header class="topbar">
       <div class="titles">
-        <h1 id="areaTitle">Hoje</h1>
+        <h1 id="areaTitle" tabindex="-1">Hoje</h1>
         <small id="areaSub">Seu dia na empresa</small>
       </div>
     </header>
-    <main class="content" id="tabBody"></main>
+    <main class="content" id="tabBody" tabindex="-1"></main>
     <footer class="page-foot">
       <p>Kora · Suporte Kora:
         <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
@@ -139,7 +140,7 @@ window.__koraBootTimer = setTimeout(function () {
 }, 15000);
 </script>
 <script type="module">
-import { escapeHtml, formatBRL, formatDeliveryAddress } from './js/core.js?v=20261220b';
+import { escapeHtml, formatBRL, formatDeliveryAddress } from './js/core.js?v=20261220e';
 import {
   loadRealProfessional, realProfessionalLogin, realProfessionalRegister,
   realProfessionalVerifyMfa, realProfessionalLogout,
@@ -147,18 +148,18 @@ import {
   professionalSetProductStock, professionalBookAppointment,
   professionalCancelAppointment, professionalConfirmPickup,
   fetchAllCustomersForPdf, friendlyError,
-} from './js/real.js?v=20261220b';
-import { mountCaptcha } from './js/captcha.js?v=20261220b';
-import { mountPaymentPanel } from './js/payment.js?v=20261220b';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261220b';
-import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261220b';
+} from './js/real.js?v=20261220e';
+import { mountCaptcha } from './js/captcha.js?v=20261220e';
+import { mountPaymentPanel } from './js/payment.js?v=20261220e';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261220e';
+import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261220e';
 import {
   PROFESSIONAL_SESSION_KEY, requestPasswordReset,
   resolveRecoverySession, completePasswordRecovery,
-} from './js/supabase.js?v=20261220b';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261220b';
-import { applyCleanUrl } from './js/routes.js?v=20261220b';
-import { mountGlassNav } from './js/glass-nav.js?v=20261220b';
+} from './js/supabase.js?v=20261220e';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261220e';
+import { applyCleanUrl } from './js/routes.js?v=20261220e';
+import { mountGlassNav } from './js/glass-nav.js?v=20261220e';
 
 applyCleanUrl('profissional');
 const $ = id => document.getElementById(id);
@@ -389,6 +390,18 @@ $('logoutBtn').onclick = async () => {
   location.reload();
 };
 document.querySelectorAll('#sideNav button').forEach(btn => {
+
+// Estado vazio (auditoria UX 20/12/2026, P1): no celular o
+// formulario fica embaixo da lista; o botao do vazio rola ate ele
+// e foca o primeiro campo, sem depender de "ao lado".
+document.addEventListener('click', e => {
+  const btn = e.target.closest?.('[data-goto-form]');
+  if (!btn) return;
+  const form = btn.closest('.crud-grid')?.querySelector('.form-card');
+  if (!form) return;
+  form.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  form.querySelector('input, select, textarea, button')?.focus({ preventScroll: true });
+});
   btn.onclick = () => {
     currentTab = btn.dataset.tab;
     document.querySelectorAll('#sideNav button').forEach(x => {
@@ -397,6 +410,8 @@ document.querySelectorAll('#sideNav button').forEach(btn => {
       else x.removeAttribute('aria-current');
     });
     render();
+    // Foco no titulo ao trocar de aba (auditoria UX 20/12/2026, P15).
+    document.getElementById('areaTitle')?.focus({ preventScroll: true });
   };
 });
 mountGlassNav($('sideNav'));
@@ -451,7 +466,13 @@ function orderRow(o) {
 function bindActions(body) {
   body.querySelectorAll('[data-cancel]').forEach(btn => {
     btn.onclick = () => runOnce(btn, async () => {
-      if (!window.confirm('Desmarcar este horário?')) return;
+      const appt = db().appointments.find(a => a.id === btn.dataset.cancel);
+      const client = appt ? clientOf(appt) : null;
+      const label = appt
+        ? `o horário de ${client?.name || appt.clientName || 'cliente'} `
+          + `(${nameOf('services', appt.serviceId)} em ${dateLabel(appt.date)} às ${appt.time})`
+        : 'este horário';
+      if (!window.confirm(`Desmarcar ${label}?`)) return;
       try {
         await professionalCancelAppointment(shop().id, btn.dataset.cancel);
         await reload();
@@ -512,7 +533,7 @@ function renderAgenda(body) {
       <div class="section-head"><h2>Agenda</h2>
         <small>${upcoming.length} horário(s)</small></div>
       ${upcoming.length ? upcoming.map(appointmentRow).join('')
-        : '<div class="empty"><strong>Nenhum horário marcado</strong>Agende ao lado.</div>'}
+        : '<div class="empty"><strong>Nenhum horário marcado</strong>Agende no formulário desta tela.<button type="button" class="ghost empty-goto-form" data-goto-form>Agendar horário</button></div>'}
     </section>
     <section class="card form-card">
       <h2>Agendar horário</h2>
@@ -596,7 +617,7 @@ function renderClients(body) {
         <strong>${escapeHtml(c.name)}</strong><br>
         <small>${escapeHtml([c.email, c.phone].filter(Boolean).join(' · ')
           || 'Sem contato cadastrado')}</small></div></div>`).join('')
-        : '<div class="empty"><strong>Nenhum cliente ainda</strong>Cadastre ao lado.</div>'}
+        : '<div class="empty"><strong>Nenhum cliente ainda</strong>Cadastre no formulário desta tela.<button type="button" class="ghost empty-goto-form" data-goto-form>Cadastrar cliente</button></div>'}
     </section>
     <section class="card form-card">
       <h2>Cadastrar cliente</h2>
@@ -853,7 +874,7 @@ function renderCharge(body) {
           Confira o nome de quem recebe no banco antes de confirmar.</p>
         <div class="pix-qr">${qrSvg(payload,
           { title: 'QR Code Pix da loja' })}</div>
-        <label>Pix copia e cola</label>
+        <label for="pixPayload">Pix copia e cola</label>
         <textarea readonly rows="3" id="pixPayload">${escapeHtml(payload)}</textarea>
         <button type="button" class="ghost" id="copyPix">Copiar código Pix</button>
       </section>`;

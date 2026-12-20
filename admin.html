@@ -12,10 +12,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261220b">
-<script src="js/image-fallback.js?v=20261220b"></script>
+<link rel="stylesheet" href="css/style.css?v=20261220e">
+<script src="js/image-fallback.js?v=20261220e"></script>
 </head>
 <body>
+<a class="skip-link" href="#tabBody">Pular para o conteúdo</a>
 <div id="loginView" class="login-page">
   <div class="demo-tag hidden" id="modeTag">DEMONSTRAÇÃO - dados fictícios</div>
   <div class="center-wrap">
@@ -23,12 +24,27 @@
       <img class="kora-logo kora-logo-login" src="assets/brand/logo-kora.webp" width="708" height="264" alt="Kora Agenda" fetchpriority="high">
       <h1 style="margin-top:14px">Empresa</h1>
       <p class="sub">Entre com o e-mail e a senha da sua empresa.</p>
-      <label for="email">E-mail</label>
-      <input id="email" type="email" autocomplete="username" placeholder="seu@email.com">
-      <label for="password">Senha</label>
-      <input id="password" type="password" autocomplete="current-password">
-      <div class="captcha-slot" id="loginCaptcha"></div>
-      <button id="loginBtn">Entrar</button>
+      <form id="loginForm" novalidate>
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="username" placeholder="seu@email.com">
+        <label for="password">Senha</label>
+        <div class="password-wrap">
+          <input id="password" type="password" autocomplete="current-password" placeholder="Sua senha">
+          <button type="button" id="togglePassword" class="toggle-password"
+            aria-label="Mostrar senha" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+        <div class="captcha-slot" id="loginCaptcha"></div>
+        <button id="loginBtn" type="submit">Entrar na minha empresa</button>
+        <p class="split-master" style="margin-top:14px">
+          <a href="#" id="forgotLink">Esqueci minha senha</a></p>
+        <div class="msg" id="loginMsg" role="alert"></div>
+      </form>
       <form id="mfaForm" novalidate hidden>
         <p class="sub">Sua conta tem verificação em duas etapas. Digite o
           código de 6 dígitos do aplicativo autenticador.</p>
@@ -36,11 +52,10 @@
         <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code"
           maxlength="6" placeholder="000000">
         <button id="mfaBtn" type="submit">Confirmar código e entrar</button>
+        <p class="split-master" style="margin-top:14px">
+          <a href="#" id="mfaBack">Voltar para entrar</a></p>
         <div class="msg" id="mfaMsg" role="alert"></div>
       </form>
-      <p class="split-master" style="margin-top:14px">
-        <a href="#" id="forgotLink">Esqueci minha senha</a></p>
-      <div class="msg" id="loginMsg"></div>
       <form id="recoveryForm" novalidate hidden>
         <label for="recoveryEmail">E-mail da conta</label>
         <input id="recoveryEmail" type="email" autocomplete="username"
@@ -93,42 +108,17 @@
   <div class="main">
     <header class="topbar">
       <div class="titles">
-        <h1 id="areaTitle">Visão geral</h1>
+        <h1 id="areaTitle" tabindex="-1">Visão geral</h1>
         <small id="areaSub">Resumo da sua empresa</small>
+        <small class="topbar-shop" id="topbarShopName">Empresa</small>
       </div>
       <span class="demo-pill topbar-pill hidden" id="modePillTop">DEMONSTRAÇÃO</span>
-      <div class="search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input id="globalSearch" type="search" placeholder="Buscar cliente..." aria-label="Buscar cliente">
-      </div>
       <a class="btnlink hidden" id="backToMaster" href="painel">Voltar ao Kora Master</a>
       <a class="btnlink" id="openVitrine" target="_blank" rel="noopener">Ver minha vitrine</a>
     </header>
     <div class="sub-banner hidden" id="subscriptionBanner" role="alert"></div>
-    <main class="content" id="tabBody"></main>
+    <main class="content" id="tabBody" tabindex="-1"></main>
     <footer class="page-foot">
-      <div class="payment-fees-notice">
-        <strong>Taxas de pagamento, leia antes de vender</strong>
-        <p><strong>Pix direto na sua chave:</strong> o dinheiro vai direto
-          para a sua conta, sem taxa da Kora e sem taxa do Asaas. Seu banco
-          pode cobrar conforme o tipo da sua conta, principalmente conta
-          de empresa.</p>
-        <p><strong>Pagamento pelo site via Asaas:</strong> o Asaas desconta
-          a taxa dele antes de repassar, então o valor que cai na sua conta
-          é menor que o valor da venda. Isso não é desconto da Kora nem da
-          TX Studio.</p>
-        <p>Taxas padrão publicadas pelo Asaas em dezembro de 2026: Pix e
-          boleto de <strong>R$ 0,79 a R$ 1,99 por pagamento recebido</strong>,
-          conforme promoção de conta nova e contrato; cartão de débito
-          <strong>R$ 0,35 + 1,89%</strong>; cartão de crédito
-          <strong>R$ 0,49 + 1,99% a 4,29%</strong>, conforme o número de
-          parcelas e a promoção.</p>
-        <p>Exemplo: numa venda de R$ 100,00 no Pix pelo Asaas, você recebe
-          entre <strong>R$ 98,01 e R$ 99,21</strong>.</p>
-        <p>As taxas podem mudar e variam por contrato. Confira sempre a
-          taxa da sua conta no Asaas, em Menu do usuário &gt; Taxas, antes
-          de precificar.</p>
-      </div>
       <p>Kora · Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></p>
     </footer>
   </div>
@@ -197,8 +187,8 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf, formatDeliveryAddress, NICHE_MODELS,
-} from './js/core.js?v=20261220b';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261220b';
+} from './js/core.js?v=20261220e';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261220e';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
@@ -210,20 +200,20 @@ import {
   ownerCancelProfessionalInvite,
   professionalInviteUrl,
   parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261220b';
-import { mountCaptcha } from './js/captcha.js?v=20261220b';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261220b';
-import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261220b';
+} from './js/real.js?v=20261220e';
+import { mountCaptcha } from './js/captcha.js?v=20261220e';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261220e';
+import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261220e';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261220b';
-import { applyCleanUrl } from './js/routes.js?v=20261220b';
-import { mountGlassNav } from './js/glass-nav.js?v=20261220b';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261220b';
-import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261220b';
-import { normalizePixKey } from './js/pix.js?v=20261220b';
-import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261220b';
+} from './js/supabase.js?v=20261220e';
+import { applyCleanUrl } from './js/routes.js?v=20261220e';
+import { mountGlassNav } from './js/glass-nav.js?v=20261220e';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261220e';
+import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261220e';
+import { normalizePixKey } from './js/pix.js?v=20261220e';
+import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261220e';
 // Link de recuperacao que cair na empresa vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth (mesmo fluxo do
 // Master e da entrada).
@@ -279,7 +269,7 @@ try {
   const owner = demoModel ? null : await loadRealOwner();
   if (owner?.needsMfa) {
     pendingMfaFactor = owner.mfaFactorId;
-    $('mfaForm').hidden = false;
+    showLoginForm('mfaForm');
   }
   if (owner?.db) {
     db = owner.db;
@@ -322,7 +312,10 @@ if (!realMode) db = demoModel ? await loadFreshDemoDb()
   : hasRealSession() ? { shops: [], sessions: [] } : await loadDb();
 let currentTab = 'overview';
 let editingId = null;
-let clientFilter = '';
+// Agenda abre em hoje e proximos (auditoria UX 20/12/2026, P10):
+// passado e cancelado ficam recolhidos, nao na frente do dia.
+let agendaRange = 'proximos';
+let agendaBarberId = '';
 const AREAS = {
   overview: ['Visão geral', 'Resumo da sua empresa'],
   vitrine: ['Vitrine', 'Editar tudo que o cliente vê'],
@@ -333,7 +326,7 @@ const AREAS = {
   orders: ['Pedidos', 'Pedidos recebidos e status de entrega'],
   barbers: ['Profissionais', 'Quem atende e quem tem acesso de profissional'],
   club: ['Clube/Assinatura', 'Planos e assinantes'],
-  clients: ['Clientes', 'Nome, e-mail e telefone de quem tem conta e de quem você cadastrou'],
+  clients: ['Clientes', 'Baixe o PDF com nome, e-mail e telefone dos clientes da empresa'],
   hours: ['Horários', 'Funcionamento da empresa'],
   link: ['Link do cliente', 'O endereço da sua vitrine'],
   account: ['Configurações', 'Sua conta: e-mail, loja e senha'],
@@ -378,7 +371,7 @@ function showSyncBanner(text) {
     discard.type = 'button'; discard.className = 'danger';
     discard.textContent = 'Descartar pendentes e recarregar';
     discard.onclick = () => {
-      if (window.confirm('Descartar as alterações pendentes deste aparelho e recarregar a versão do banco?')) {
+      if (window.confirm('Descartar as alterações pendentes deste aparelho e recarregar a versão salva?')) {
         clearPendingSync();
         location.reload();
       }
@@ -421,7 +414,7 @@ function persistNow() {
       const offline = navigator.onLine === false;
       showSyncBanner(err?.code === 'SYNC_CONFLICT'
         ? `${friendlyError(err)}${stored ? ' Sua versão continua guardada neste aparelho.' : ''}`
-        : `Alterações pendentes: não consegui salvar no banco agora. `
+        : `Alterações pendentes: não consegui salvar agora. `
           + `${offline ? 'Você está sem internet. ' : ''}`
           + `${stored ? 'Elas ficaram guardadas neste aparelho e a Kora tenta de novo sozinha.' : 'Não feche esta tela: toque em Salvar alterações para tentar outra vez.'} `
           + `Detalhe: ${friendlyError(err)}`);
@@ -495,9 +488,9 @@ async function confirmMutation(backup) {
   }
 }
 const savedText = () => realMode
-  ? 'Salvo no banco.' : 'Salvo neste aparelho (demonstração).';
+  ? 'Salvo ✓' : 'Salvo neste aparelho (demonstração).';
 const saveErrorText = err => realMode
-  ? `Não salvou no banco: ${friendlyError(err)} A alteração foi desfeita `
+  ? `Não salvou: ${friendlyError(err)} A alteração foi desfeita `
     + 'nesta tela; confira a internet e tente de novo.'
   : 'Não consegui salvar neste aparelho. A alteração foi desfeita nesta tela.';
 
@@ -542,7 +535,7 @@ function adjustCount(key, delta) {
 // fechar a pagina com edicao suja pede confirmacao antes.
 let fieldBaseline = new Map();
 let extraDirty = false;
-const DIRTY_EXCLUDED = new Set(['productSearch', 'agendaBarber']);
+const DIRTY_EXCLUDED = new Set(['productSearch', 'agendaBarber', 'agendaRange']);
 function dirtyFields() {
   return [...document.querySelectorAll(
     '#tabBody input[id], #tabBody select[id], #tabBody textarea[id]')]
@@ -604,8 +597,8 @@ function paginationFooter(collection, label = 'Carregar mais') {
   const scope = loadedTotalNote(meta.loaded, total, meta.hasMore);
   if (!meta.hasMore) return scope
     ? `<p class="sub">${scope}.</p>`
-    : (meta.loaded ? `<p class="sub">${meta.loaded} item(ns) carregado(s).</p>` : '');
-  return `<div class="row"><span><small>${scope || `${meta.loaded} item(ns) carregado(s). Há mais no banco.`}</small></span>`
+    : (meta.loaded ? `<p class="sub">Mostrando ${meta.loaded} item(ns).</p>` : '');
+  return `<div class="row"><span><small>${scope || `mostrando ${meta.loaded} item(ns) · há mais`}</small></span>`
     + `<button type="button" class="ghost" data-load-more="${collection}">${label}</button></div>`
     + `<div class="msg" data-load-more-msg="${collection}" role="status"></div>`;
 }
@@ -650,7 +643,7 @@ let floatingSaveEditedWhileSaving = false;
 function drawFloatingSave() {
   const btn = $('floatingSaveVitrine');
   if (!btn) return;
-  const visible = currentTab === 'vitrine' && Boolean(floatingSaveHandler);
+  const visible = ['vitrine', 'products'].includes(currentTab) && Boolean(floatingSaveHandler);
   btn.classList.toggle('hidden', !visible);
   $('panel').classList.toggle('has-floating-save', visible);
   btn.classList.toggle('is-dirty', floatingSaveState === 'dirty');
@@ -683,7 +676,7 @@ function setFloatingSaveState(state) {
   drawFloatingSave();
 }
 function markFloatingSaveDirty() {
-  if (currentTab !== 'vitrine') return;
+  if (!['vitrine', 'products'].includes(currentTab)) return;
   if (floatingSaveState === 'saving') {
     floatingSaveEditedWhileSaving = true;
     return;
@@ -712,6 +705,7 @@ function enterPanel() {
   $('panel').classList.remove('hidden');
   const shop = adminShop(db, token);
   $('shopName').textContent = shop.name;
+  $('topbarShopName').textContent = shop.name;
   $('shopAvatar').textContent = (shop.name || 'K').trim().charAt(0).toUpperCase();
   $('openVitrine').href = shop.clientPath;
   $('backToMaster').classList.toggle('hidden', !viaMaster);
@@ -732,7 +726,7 @@ function enterPanel() {
   const warning = shop.subscription?.warning || '';
   if (pendingRestored && hasPendingSync(db, realSnap)) {
     showSyncBanner('Alterações pendentes guardadas neste aparelho. '
-      + 'Enviando para o banco...');
+      + 'Enviando suas alterações...');
     persistNow().catch(() => {});
   } else if (!$('subscriptionBanner').dataset.syncError) {
     $('subscriptionBanner').textContent = warning;
@@ -754,9 +748,34 @@ function goTab(tab) {
           ? 'auto' : 'smooth' });
   }
   render();
+  // Trocar de aba move o foco para o titulo da area (P15): leitor de
+  // tela anuncia onde chegou, em vez de cair no corpo da pagina.
+  $('areaTitle').focus({ preventScroll: true });
 }
 
-$('loginBtn').onclick = () => runOnce($('loginBtn'), async () => {
+// Login igual ao da entrada (auditoria UX 20/12/2026, P5/P6):
+// uma tela por vez (entrar, duas etapas ou recuperacao), olho na
+// senha e Enter pelo form.
+function showLoginForm(id) {
+  for (const f of ['loginForm', 'mfaForm', 'recoveryForm']) {
+    $(f).hidden = f !== id;
+  }
+}
+$('togglePassword').onclick = () => {
+  const input = $('password');
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  $('togglePassword').setAttribute('aria-pressed', String(show));
+  $('togglePassword').setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+  input.focus();
+};
+
+$('loginForm').onsubmit = e => {
+  e.preventDefault();
+  const btn = $('loginBtn');
+  const label = btn.textContent;
+  runOnce(btn, async () => {
+  btn.textContent = 'Entrando...';
   const m = $('loginMsg');
   const email = $('email').value;
   try {
@@ -779,7 +798,7 @@ $('loginBtn').onclick = () => runOnce($('loginBtn'), async () => {
       await realCompanyLogin(email, $('password').value, captchaToken);
     if (needsMfa) {
       pendingMfaFactor = mfaFactorId;
-      $('mfaForm').hidden = false;
+      showLoginForm('mfaForm');
       $('mfaCode').focus();
       return;
     }
@@ -789,8 +808,9 @@ $('loginBtn').onclick = () => runOnce($('loginBtn'), async () => {
   } catch (err) {
     m.textContent = friendlyError(err);
     m.className = 'msg err';
-  } finally { loginCaptcha.reset(); }
-});
+  } finally { loginCaptcha.reset(); btn.textContent = label; }
+  });
+};
 
 $('mfaForm').onsubmit = async e => {
   e.preventDefault();
@@ -813,13 +833,17 @@ $('forgotLink').onclick = e => {
   e.preventDefault();
   const email = $('email').value.trim();
   if (email && !isDemoEmail(email)) $('recoveryEmail').value = email;
-  $('recoveryForm').hidden = false;
+  showLoginForm('recoveryForm');
   ensureRecoveryCaptcha();
   $('recoveryEmail').focus();
 };
 $('recoveryBack').onclick = e => {
   e.preventDefault();
-  $('recoveryForm').hidden = true;
+  showLoginForm('loginForm');
+};
+$('mfaBack').onclick = e => {
+  e.preventDefault();
+  showLoginForm('loginForm');
 };
 $('recoveryForm').onsubmit = async e => {
   e.preventDefault();
@@ -859,39 +883,54 @@ $('logoutBtn').onclick = () => runOnce($('logoutBtn'), async () => {
 });
 
 document.querySelectorAll('#sideNav button').forEach(btn => btn.onclick = () => goTab(btn.dataset.tab));
+// Estado vazio (auditoria UX 20/12/2026, P1): no celular o
+// formulario fica embaixo da lista; o botao do vazio rola ate ele
+// e foca o primeiro campo, sem depender de "ao lado".
+document.addEventListener('click', e => {
+  const btn = e.target.closest?.('[data-goto-form]');
+  if (!btn) return;
+  const form = btn.closest('.crud-grid')?.querySelector('.form-card');
+  if (!form) return;
+  form.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+  form.querySelector('input, select, textarea, button')?.focus({ preventScroll: true });
+});
+
 // Pilula de vidro deslizante + aria-current no menu (item 2 do design).
 mountGlassNav($('sideNav'));
 $('backToMaster').addEventListener('click', event => {
   if (!confirmDiscardDirty()) event.preventDefault();
 });
 
-// Busca da barra superior: filtra os clientes da propria empresa.
-let clientSearchTimer = null;
-$('globalSearch').addEventListener('input', () => {
-  clientFilter = $('globalSearch').value.trim().toLowerCase();
-  if (currentTab !== 'clients') goTab('clients');
-  // Busca nao apaga cadastro de cliente digitado: o filtro vale na
-  // proxima abertura da aba enquanto houver edicao nao salva.
-  else if (!isFormDirty()) render();
-  if (!realMode) return;
-  clearTimeout(clientSearchTimer);
-  clientSearchTimer = setTimeout(async () => {
-    try {
-      await Promise.all([
-        searchRealCollection('clients', clientFilter),
-        searchRealCollection('accountCustomers', clientFilter),
-      ]);
-      if (currentTab === 'clients' && !isFormDirty()) render();
-    } catch (err) {
-      showSyncBanner(`Não consegui buscar clientes no banco: ${friendlyError(err)}`);
-    }
-  }, 500);
-});
-
 // Confirmacao de acao destrutiva sempre nomeando o item, para o dono
 // nao excluir/cancelar/bloquear o cadastro errado no toque.
 function confirmNamed(text) {
   return window.confirm(text);
+}
+// Desfazer temporario ao remover midia (auditoria UX 20/12/2026,
+// P14): toque errado em Remover foto/video/capa/logo/fundo nao apaga
+// de vez; a faixa fica 8s e devolve a midia no lugar. Nada e salvo
+// no banco ate o dono tocar em Salvar, como sempre.
+let mediaUndoTimer = null;
+function showMediaUndo(label, restore) {
+  let bar = $('mediaUndoBar');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'mediaUndoBar';
+    bar.className = 'media-undo hidden';
+    bar.setAttribute('role', 'status');
+    bar.innerHTML = '<span id="mediaUndoText"></span>'
+      + '<button type="button" class="ghost" id="mediaUndoBtn">Desfazer</button>';
+    document.body.appendChild(bar);
+  }
+  $('mediaUndoText').textContent = label;
+  bar.classList.remove('hidden');
+  clearTimeout(mediaUndoTimer);
+  mediaUndoTimer = setTimeout(() => bar.classList.add('hidden'), 8000);
+  $('mediaUndoBtn').onclick = () => {
+    clearTimeout(mediaUndoTimer);
+    bar.classList.add('hidden');
+    restore();
+  };
 }
 // Editar: depois de redesenhar, rola ate o formulario e foca o
 // primeiro campo (no celular o formulario fica abaixo da lista).
@@ -924,7 +963,8 @@ function apptRow(a) {
     <span class="who">
     <strong>${a.date.split('-').reverse().join('/')} às ${a.time} · ${escapeHtml(a.clientName)}</strong>
     <small>${escapeHtml(nameOf('services', a.serviceId))} com ${escapeHtml(nameOf('barbers', a.barberId))}
-    · ${escapeHtml(a.clientPhone)} · ${a.status}</small>
+    · ${escapeHtml(a.clientPhone)}</small>
+    <span class="sub-status appt-status appt-status-${escapeHtml(a.status)}">${escapeHtml({ confirmado: 'Confirmado', cancelado: 'Cancelado', concluido: 'Concluído' }[a.status] || a.status)}</span>
     ${(a.products || []).length ? `<small>Produtos junto: ${a.products.map(i =>
       `${i.qty}x ${escapeHtml(i.name)}${i.size ? ` (${escapeHtml(i.size)})` : ''}`).join(', ')}
       · ${formatBRL(a.productsTotalCents || 0)}</small>` : ''}
@@ -995,20 +1035,20 @@ function renderCrud(body, collection, title, fields, describe, filterFn = null) 
       : `<div class="empty"><strong>Nada por aqui ainda</strong>${
           filterFn && allItems.length
             ? 'Nenhum resultado para essa busca.'
-            : 'Cadastre o primeiro item no formulário ao lado.'}</div>`}
+            : `Cadastre o primeiro item no formulário desta tela.${btn.format('Ir para o formulário')}`}</div>`}
       ${paginationFooter(collection)}
     </section>
     <section class="card form-card">
       <h2>${editing ? 'Editar' : 'Adicionar'}</h2>
       ${fields.map(([f, label, type]) => type === 'image' ? `
-        <label>${label}</label>
+        <label for="file-${f}">${label}</label>
         <input type="file" id="file-${f}" accept="image/*">
         <input id="f-${f}" value="${escapeHtml(editing?.[f] ?? '')}" placeholder="ou cole o link https da imagem">
         <div id="preview-${f}">${editing?.[f] ? `<img class="thumb" loading="lazy" decoding="async" src="${escapeHtml(editing[f])}" alt="">` : ''}</div>`
-        : `<label>${label}</label><input id="f-${f}" value="${escapeHtml(editing?.[f] ?? '')}">`).join('')}
+        : `<label for="f-${f}">${label}</label><input id="f-${f}" value="${escapeHtml(editing?.[f] ?? '')}">`).join('')}
       <button id="saveBtn">${editing ? 'Salvar alterações' : 'Adicionar'}</button>
       ${editing ? '<button class="ghost" id="cancelEdit" style="margin-top:10px">Cancelar edição</button>' : ''}
-      <div class="msg" id="crudMsg"></div>
+      <div class="msg" id="crudMsg" role="status"></div>
     </section>
   </div>`;
   bindLoadMore(body);
@@ -1137,7 +1177,7 @@ function clientTotal(clients) {
   return Math.max(shopCounts().clients || 0, keys.size);
 }
 const clientTotalNote = () => (Number.isFinite(Number(shopCounts().clients))
-  ? 'total no banco' : 'carregados nesta tela');
+  ? 'total cadastrado' : 'mostrando nesta tela');
 function renderOverview(body) {
   const shop = adminShop(db, token);
   if (shop.mode === 'catalogo') return renderOverviewCatalog(body, shop);
@@ -1179,7 +1219,7 @@ function renderOverview(body) {
   // total cadastrado de profissionais/servicos vem de db.counts.
   const apptMeta = realMode ? pageMeta(db, shop.id, 'appointments') : null;
   const apptScope = apptMeta?.hasMore
-    ? ` · entre os ${appts.length} carregados` : '';
+    ? ` · entre os ${appts.length} mostrados` : '';
   const barbersAll = adminList(db, token, 'barbers');
   const servicesAll = adminList(db, token, 'services');
   const barberTotal = countTotal('barbers', barbersAll.length);
@@ -1191,11 +1231,11 @@ function renderOverview(body) {
       ${stat('Clientes', clientTotal(clients), clientTotalNote(), false, 2, 'empresa:clientes')}
       ${stat('Profissionais', barbers.length,
         barberTotal !== null
-          ? `ativos carregados · ${barberTotal} cadastrado(s) no banco`
+          ? `mostrando ${barbersAll.length} de ${barberTotal} cadastrado(s)`
           : 'ativos atendendo', false, 3, 'empresa:profissionais')}
       ${stat('Serviços', services.length,
         serviceTotal !== null
-          ? `ativos carregados · ${serviceTotal} cadastrado(s) no banco`
+          ? `mostrando ${servicesAll.length} de ${serviceTotal} cadastrado(s)`
           : 'ativos na vitrine', false, 4, 'empresa:servicos')}
     </div>
     <div class="overview-grid">
@@ -1257,7 +1297,7 @@ function renderOverviewCatalog(body, shop) {
   const soldOutTotal = productTotal !== null && availableTotal !== null
     ? Math.max(0, productTotal - availableTotal) : null;
   const scopeNote = (total, loaded, fallback) => (total !== null
-    ? `total no banco · ${loaded} carregado(s)` : fallback);
+    ? `mostrando ${loaded} nesta tela` : fallback);
   body.innerHTML = `<div class="dashboard">
     <div class="stat-grid">
       ${stat('Produtos no catálogo', productTotal ?? products.length,
@@ -1330,7 +1370,7 @@ function renderProducts(body) {
         })} · ${products.filter(p => p.available !== false).length} disponível(is) mostrado(s)</small></div>
       ${catalog ? '' : '<p class="sub">Estes produtos aparecem para o cliente no resumo do agendamento, para comprar junto do atendimento. Sem produto cadastrado, nada aparece.</p>'}
       ${realMode ? `<div class="row"><input id="productSearch" type="search"
-        placeholder="Buscar produto no banco..." aria-label="Buscar produto"
+        placeholder="Buscar produto..." aria-label="Buscar produto"
         value="${escapeHtml(pageMeta(db, shop.id, 'products').search || '')}">
         <button type="button" class="ghost" id="productSearchBtn">Buscar</button></div>` : ''}
       ${products.length ? `<div class="item-grid">${products.map(p => `
@@ -1345,36 +1385,46 @@ function renderProducts(body) {
             <button class="danger" data-del="${p.id}">Excluir</button>
           </div>
         </article>`).join('')}</div>`
-      : '<div class="empty"><strong>Nenhum produto ainda</strong>Cadastre o primeiro no formulário ao lado.</div>'}
+      : '<div class="empty"><strong>Nenhum produto ainda</strong>Cadastre o primeiro no formulário desta tela.<button type="button" class="ghost empty-goto-form" data-goto-form>Cadastrar produto</button></div>'}
       ${paginationFooter('products')}
     </section>
     <section class="card form-card">
       <h2>${editing ? 'Editar produto' : 'Adicionar produto'}</h2>
-      <label>Nome do produto</label>
-      <input id="pName" value="${escapeHtml(editing?.name ?? '')}">
-      <label>Preço (R$)</label>
-      <input id="pPrice" inputmode="decimal" placeholder="Ex.: 79,90"
+      <label for="pName">Nome do produto *</label>
+      <input id="pName" required aria-describedby="pNameError" value="${escapeHtml(editing?.name ?? '')}">
+      <small class="field-error" id="pNameError" role="alert"></small>
+      <label for="pPrice">Preço (R$) *</label>
+      <input id="pPrice" inputmode="decimal" placeholder="Ex.: 79,90" required
+        aria-describedby="pPriceHint pPriceError"
         value="${editing ? (editing.priceCents / 100).toFixed(2).replace('.', ',') : ''}">
-      <label>Quantidade em estoque (opcional; vazio = não controlar)</label>
+      <small id="pPriceHint">Preço 0 mostra “Consultar valor” na vitrine.</small>
+      <small class="field-error" id="pPriceError" role="alert"></small>
+      <label for="pStockQty">Quantidade em estoque (opcional; vazio = não controlar)</label>
       <input id="pStockQty" type="number" min="0" step="1" inputmode="numeric"
+        aria-describedby="pStockHint pStockError"
         value="${Number.isInteger(editing?.stockQty) ? editing.stockQty : ''}">
-      <label>Categoria</label>
+      <small id="pStockHint">Se preencher o estoque, ele manda na disponibilidade:
+        estoque 0 mostra esgotado. Deixando vazio, vale a caixa “Disponível” abaixo.</small>
+      <small class="field-error" id="pStockError" role="alert"></small>
+      <label for="pCategory">Categoria</label>
       <input id="pCategory" value="${escapeHtml(editing?.category ?? '')}" placeholder="Ex.: Vestidos">
-      <label>Tamanhos (separados por vírgula, opcional)</label>
+      <label for="pSizes">Tamanhos (separados por vírgula, opcional)</label>
       <input id="pSizes" value="${escapeHtml((editing?.sizes || []).join(', '))}" placeholder="Ex.: P, M, G">
-      <label>Descrição</label>
+      <label for="pDescription">Descrição</label>
       <textarea id="pDescription" rows="3">${escapeHtml(editing?.description ?? '')}</textarea>
-      <label>Fotos do produto (até 5; a primeira é a capa)</label>
-      <input type="file" id="pPhotoFiles" accept="image/*" multiple>
+      <label for="pPhotoFiles">Fotos do produto (até 5; a primeira é a capa)</label>
+      <input type="file" id="pPhotoFiles" accept="image/*" multiple aria-describedby="pPhotoStatus">
+      <div id="pPhotoStatus" role="status" aria-live="polite"></div>
       <div id="pPhotosPreview"></div>
-      <label>Vídeo do produto (1 vídeo, opcional)</label>
+      <label for="pVideoFile">Vídeo do produto (1 vídeo, opcional)</label>
       <input type="file" id="pVideoFile" accept="video/*">
-      <label>ou link do vídeo (https)</label>
+      <label for="pVideoUrl">ou link do vídeo (https)</label>
       <input id="pVideoUrl" placeholder="https://..." value="${escapeHtml(videoUrl.startsWith('data:') ? '' : videoUrl)}">
       <div id="pVideoPreview"></div>
-      <label class="check-row"><input type="checkbox" id="pAvailable"
+      <label class="check-row" for="pAvailable"><input type="checkbox" id="pAvailable"
         ${!editing || editing.available !== false ? 'checked' : ''}> Disponível para pedir
         (desmarque para mostrar como esgotado)</label>
+      <small id="pAvailableHint"></small>
       <button id="saveProduct">${editing ? 'Salvar alterações' : 'Adicionar produto'}</button>
       ${editing ? '<button class="ghost" id="cancelEdit" style="margin-top:10px">Cancelar edição</button>' : ''}
       <div class="msg" id="productMsg" role="alert"></div>
@@ -1382,6 +1432,59 @@ function renderProducts(body) {
   </div>`;
   const msg = (text, kind = 'err') => {
     const m = $('productMsg'); m.textContent = text; m.className = `msg ${kind}`;
+  };
+  // Erro junto do campo (P13): marca, explica embaixo e leva o foco
+  // ate ele, em vez de nascer longe do botao Salvar.
+  const fieldError = (id, text) => {
+    const input = $(id);
+    const err = $(`${id}Error`);
+    if (err) err.textContent = text;
+    if (input) {
+      input.setAttribute('aria-invalid', 'true');
+      input.scrollIntoView({ block: 'center',
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'auto' : 'smooth' });
+      input.focus({ preventScroll: true });
+    }
+    msg(text);
+    setFloatingSaveState('error');
+  };
+  ['pName', 'pPrice', 'pStockQty'].forEach(id => {
+    $(id).addEventListener('input', () => {
+      $(id).removeAttribute('aria-invalid');
+      const err = $(`${id}Error`);
+      if (err) err.textContent = '';
+    });
+  });
+  // Estoque preenchido manda na disponibilidade, na cara da dona:
+  // a caixa acompanha o numero e trava, sem surpresa ao salvar (P13).
+  const syncAvailableFromStock = () => {
+    const raw = $('pStockQty').value.trim();
+    const box = $('pAvailable');
+    if (raw === '') {
+      box.disabled = false;
+      $('pAvailableHint').textContent = '';
+    } else {
+      box.checked = Number(raw) > 0;
+      box.disabled = true;
+      $('pAvailableHint').textContent = Number(raw) > 0
+        ? 'Disponível porque o estoque acima está maior que zero.'
+        : 'Esgotado porque o estoque acima está em zero. Apague o estoque para marcar aqui.';
+    }
+  };
+  $('pStockQty').addEventListener('input', syncAvailableFromStock);
+  syncAvailableFromStock();
+  // Foto preparando (P12): miniatura de espera e Salvar travado ate
+  // terminar, para a foto nao "sumir" salvando no meio do caminho.
+  let mediaProcessing = 0;
+  const setMediaProcessing = delta => {
+    mediaProcessing = Math.max(0, mediaProcessing + delta);
+    const busy = mediaProcessing > 0;
+    $('saveProduct').disabled = busy;
+    const floating = $('floatingSaveVitrine');
+    if (floating) floating.disabled = busy;
+    $('pPhotoStatus').innerHTML = busy
+      ? '<small>Preparando foto... espere terminar para salvar.</small>' : '';
   };
   const drawPhotos = () => {
     $('pPhotosPreview').innerHTML = `
@@ -1391,9 +1494,17 @@ function renderProducts(body) {
           <img class="thumb" loading="lazy" decoding="async" src="${escapeHtml(ph)}" alt="Foto ${i + 1} do produto">
           ${i === 0 ? '<small>Capa</small>' : `<button type="button" class="ghost" data-cover="${i}">Usar como capa</button>`}
           <button type="button" class="ghost danger" data-remove-photo="${i}">Remover</button>
-        </span>`).join('')}</div>`;
+        </span>`).join('')}${mediaProcessing
+        ? '<span class="admin-media-item media-processing" aria-hidden="true"><small>Preparando foto...</small></span>'
+        : ''}</div>`;
     $('pPhotosPreview').querySelectorAll('[data-remove-photo]').forEach(el => el.onclick = () => {
-      photos.splice(Number(el.dataset.removePhoto), 1); extraDirty = true; drawPhotos();
+      const index = Number(el.dataset.removePhoto);
+      const [removed] = photos.splice(index, 1);
+      extraDirty = true; drawPhotos();
+      showMediaUndo('Foto removida do produto.', () => {
+        photos.splice(Math.min(index, photos.length), 0, removed);
+        extraDirty = true; drawPhotos();
+      });
     });
     $('pPhotosPreview').querySelectorAll('[data-cover]').forEach(el => el.onclick = () => {
       const [ph] = photos.splice(Number(el.dataset.cover), 1);
@@ -1407,7 +1518,15 @@ function renderProducts(body) {
       <button type="button" class="ghost danger" id="removeVideo">Remover vídeo</button>`
       : '<small>0/1 vídeo</small>';
     const rm = $('removeVideo');
-    if (rm) rm.onclick = () => { videoUrl = ''; $('pVideoUrl').value = ''; extraDirty = true; drawVideo(); };
+    if (rm) rm.onclick = () => {
+      const removedVideo = videoUrl;
+      const removedLink = $('pVideoUrl').value;
+      videoUrl = ''; $('pVideoUrl').value = ''; extraDirty = true; drawVideo();
+      showMediaUndo('Vídeo removido do produto.', () => {
+        videoUrl = removedVideo; $('pVideoUrl').value = removedLink;
+        extraDirty = true; drawVideo();
+      });
+    };
   };
   drawPhotos(); drawVideo();
   $('pPhotoFiles').onchange = async () => {
@@ -1418,13 +1537,29 @@ function renderProducts(body) {
       return;
     }
     const failed = [];
-    for (const file of files) {
-      try { photos.push(await readImage(file, 1200)); extraDirty = true; }
-      catch (e) { failed.push(file.name || 'foto'); }
+    const failedHeic = [];
+    setMediaProcessing(1);
+    drawPhotos();
+    try {
+      for (const file of files) {
+        try { photos.push(await readImage(file, 1200)); extraDirty = true; drawPhotos(); }
+        catch (e) {
+          const isHeic = /heic|heif/i.test(file.type || '')
+            || /\.(heic|heif)$/i.test(file.name || '');
+          (isHeic ? failedHeic : failed).push(file.name || 'foto');
+        }
+      }
+    } finally {
+      setMediaProcessing(-1);
     }
     $('pPhotoFiles').value = '';
     drawPhotos();
-    if (failed.length) {
+    if (failedHeic.length) {
+      msg(`Não consegui ler ${failedHeic.join(', ')}: parece foto HEIC do iPhone, `
+        + 'um formato que o navegador não abre. Envie a mesma foto em JPG ou PNG: '
+        + 'no iPhone, em Ajustes, Câmera, Formatos, escolha “Mais compatível” e tire a foto de novo, '
+        + 'ou compartilhe a foto e salve como JPG. Ela não foi adicionada.');
+    } else if (failed.length) {
       msg(`Não consegui ler ${failed.length === 1 ? 'esta foto' : 'estas fotos'}: ${failed.join(', ')}. ${failed.length === 1 ? 'Ela não foi adicionada.' : 'Elas não foram adicionadas.'} Tente JPG ou PNG.`);
     } else {
       const m = $('productMsg'); m.textContent = ''; m.className = 'msg';
@@ -1434,12 +1569,22 @@ function renderProducts(body) {
     const file = $('pVideoFile').files[0];
     if (!file) return;
     if (file.size > 8 * 1024 * 1024) {
-      msg('Vídeo grande demais para a demonstração (até 8 MB). Use um link https ou um vídeo menor.');
+      msg('Vídeo grande demais (até 8 MB). Use um link https ou um vídeo menor.');
       $('pVideoFile').value = '';
       return;
     }
+    setMediaProcessing(1);
+    $('pVideoPreview').innerHTML = '<small>Preparando vídeo... espere terminar para salvar.</small>';
     const reader = new FileReader();
-    reader.onload = () => { videoUrl = reader.result; $('pVideoUrl').value = ''; extraDirty = true; drawVideo(); };
+    reader.onload = () => {
+      setMediaProcessing(-1);
+      videoUrl = reader.result; $('pVideoUrl').value = ''; extraDirty = true; drawVideo();
+    };
+    reader.onerror = () => {
+      setMediaProcessing(-1);
+      drawVideo();
+      msg('Não consegui ler esse vídeo. Tente outro arquivo ou um link https.');
+    };
     reader.readAsDataURL(file);
   };
   $('pVideoUrl').onchange = () => {
@@ -1489,18 +1634,31 @@ function renderProducts(body) {
     if (!confirmDiscardDirty()) return;
     editingId = null; render();
   };
+  // Salvar flutuante tambem em Produtos (P13): formulario longo no
+  // celular, salvar sempre a mao, mesmo botao e mesma regra.
+  showFloatingSave(() => $('saveProduct')?.click());
+  body.querySelector('.form-card')?.addEventListener('input', markFloatingSaveDirty);
+  body.querySelector('.form-card')?.addEventListener('change', markFloatingSaveDirty);
   $('saveProduct').onclick = () => runOnce($('saveProduct'), async () => {
+    if (mediaProcessing > 0) {
+      msg('Espere a foto terminar de preparar para salvar.');
+      return;
+    }
+    if (!$('pName').value.trim()) {
+      fieldError('pName', 'Informe o nome do produto.');
+      return;
+    }
     // Mesmo parser do Master: 79,90, 79.90 e 1.299,90 valem certo.
     const priceCents = parsePriceInputCents($('pPrice').value);
     if (priceCents === null) {
-      msg('Confira o preço: use só números, ex.: 79,90 ou 79.90.');
+      fieldError('pPrice', 'Confira o preço: use só números, ex.: 79,90 ou 79.90. Preço 0 mostra “Consultar valor”.');
       return;
     }
     const stockRaw = $('pStockQty').value.trim();
     const stockQty = stockRaw === '' ? null : Number(stockRaw);
     if (stockQty !== null
         && (!Number.isInteger(stockQty) || stockQty < 0)) {
-      msg('Quantidade inválida: use um número inteiro a partir de zero, ou deixe vazio.');
+      fieldError('pStockQty', 'Quantidade inválida: use um número inteiro a partir de zero, ou deixe vazio.');
       return;
     }
     const linkVideo = $('pVideoUrl').value.trim();
@@ -1523,14 +1681,16 @@ function renderProducts(body) {
       });
     } catch (e) {
       revertUnconfirmed(backup);
-      msg({
-        NOME_INVALIDO: 'Informe o nome do produto.',
-        PRECO_INVALIDO: 'Confira o preço: use só números, ex.: 79,90 ou 79.90.',
-        IMAGEM_INVALIDA: 'Essa foto não foi aceita. Tente JPG ou PNG.',
-        LIMITE_FOTOS: 'Limite de 5 fotos por produto.',
-        LIMITE_VIDEO: 'Limite de 1 vídeo por produto.',
-        VIDEO_INVALIDO: 'Esse vídeo não foi aceito. Use link https ou arquivo de vídeo pequeno.',
-      }[e.message] || 'Não consegui salvar. Confira os dados.');
+      const byField = {
+        NOME_INVALIDO: ['pName', 'Informe o nome do produto.'],
+        PRECO_INVALIDO: ['pPrice', 'Confira o preço: use só números, ex.: 79,90 ou 79.90.'],
+        IMAGEM_INVALIDA: ['pPhotoFiles', 'Essa foto não foi aceita. Tente JPG ou PNG.'],
+        LIMITE_FOTOS: ['pPhotoFiles', 'Limite de 5 fotos por produto.'],
+        LIMITE_VIDEO: ['pVideoFile', 'Limite de 1 vídeo por produto.'],
+        VIDEO_INVALIDO: ['pVideoFile', 'Esse vídeo não foi aceito. Use link https ou arquivo de vídeo pequeno.'],
+      }[e.message];
+      if (byField) fieldError(byField[0], byField[1]);
+      else { msg('Não consegui salvar. Confira os dados.'); setFloatingSaveState('error'); }
       return;
     }
     const btn = $('saveProduct');
@@ -1541,8 +1701,10 @@ function renderProducts(body) {
     } catch (err) {
       btn.textContent = originalText;
       msg(saveErrorText(err));
+      setFloatingSaveState('error');
       return;
     }
+    setFloatingSaveState('saved');
     if (!editing) adjustCount('products', 1);
     adjustCount('productsAvailable',
       (nowAvailable ? 1 : 0) - (wasAvailable ? 1 : 0));
@@ -1692,32 +1854,32 @@ function renderVitrine(body) {
         <p class="sub">Foto de capa, logo e a chamada grande que o cliente vê
           assim que abre a sua página.</p>
         <div class="two-col">
-          <div><label>Foto de capa</label>
+          <div><label for="coverFile">Foto de capa</label>
             <input type="file" id="coverFile" accept="image/*">
             <div id="coverPreview"></div>
             <div class="msg" id="coverMsg" role="alert"></div></div>
-          <div><label>Logo</label>
+          <div><label for="logoFile">Logo</label>
             <input type="file" id="logoFile" accept="image/*">
             <div id="logoPreview"></div>
             <div class="msg" id="logoMsg" role="alert"></div></div>
         </div>
-        <label>Chamada grande (título do topo)</label>
+        <label for="vHeroTitle">Chamada grande (título do topo)</label>
         <input id="vHeroTitle" value="${escapeHtml(shop.heroTitle)}"
           placeholder="Ex.: Seu estilo, nossa paixão. (vazio usa o nome da empresa)">
-        <label>Tipo da empresa</label>
+        <label for="vMode">Tipo da empresa</label>
         <select id="vMode">
           <option value="agenda"${shop.mode !== 'catalogo' ? ' selected' : ''}>Agenda de serviços (agendamento em 4 passos)</option>
           <option value="catalogo"${shop.mode === 'catalogo' ? ' selected' : ''}>Loja / catálogo (produtos, carrinho e pedido no WhatsApp)</option>
         </select>
         <div class="two-col">
-          <div><label>Nome da empresa</label>
+          <div><label for="vName">Nome da empresa</label>
             <input id="vName" value="${escapeHtml(shop.name)}"></div>
-          <div><label>Segmento (ex.: Barbearia, Salão de beleza, Pet shop)</label>
+          <div><label for="vSegment">Segmento (ex.: Barbearia, Salão de beleza, Pet shop)</label>
             <input id="vSegment" value="${escapeHtml(shop.segment)}" placeholder="O que a sua empresa é"></div>
-          <div><label>Cidade (ajuda o cliente a te achar no Google)</label>
+          <div><label for="vCity">Cidade (ajuda o cliente a te achar no Google)</label>
             <input id="vCity" value="${escapeHtml(shop.city)}" placeholder="Ex.: Vila Velha, ES"></div>
         </div>
-        <label>Descrição da empresa</label>
+        <label for="vDescription">Descrição da empresa</label>
         <textarea id="vDescription" rows="3" placeholder="O que você oferece, para quem, e por que agendar com você.">${escapeHtml(shop.description)}</textarea>
       </section>
 
@@ -1734,11 +1896,11 @@ function renderVitrine(body) {
         <p class="sub">Um campo seu na vitrine: aviso, história, recado,
           o que você quiser escrever. Mostra ou esconde no interruptor
           "Texto livre" aqui em cima.</p>
-        <label>Título do texto</label>
+        <label for="vCustomTextTitle">Título do texto</label>
         <input id="vCustomTextTitle" maxlength="80"
           value="${escapeHtml(shop.customTextTitle || '')}"
           placeholder="Ex.: Recado da loja, Nossa história, Aviso importante">
-        <label>Texto</label>
+        <label for="vCustomText">Texto</label>
         <textarea id="vCustomText" rows="4" maxlength="1200"
           placeholder="Escreva aqui. Linha em branco separa os parágrafos.">${escapeHtml(shop.customText || '')}</textarea>
       </section>
@@ -1794,7 +1956,7 @@ function renderVitrine(body) {
           <input type="checkbox" id="vBackgroundEnabled"${backgroundEnabled ? ' checked' : ''}>
         </label>
         <div class="two-col">
-          <div><label>Enviar imagem do aparelho</label>
+          <div><label for="backgroundFile">Enviar imagem do aparelho</label>
             <input type="file" id="backgroundFile" accept="image/*"></div>
           <div><label for="vBackgroundUrl">Ou usar link https da imagem</label>
             <input id="vBackgroundUrl" type="url" inputmode="url"
@@ -1811,7 +1973,7 @@ function renderVitrine(body) {
           aria-describedby="backgroundIntensityHint">
         <small id="backgroundIntensityHint">0 deixa quase só branco/preto.
           100 mostra mais a imagem, mas a camada de leitura nunca some.</small>
-        <label>Conferir a prévia no tema</label>
+        <span class="field-label">Conferir a prévia no tema</span>
         <div class="position-picker" role="radiogroup" aria-label="Tema da prévia do fundo">
           <label class="position-option">
             <input type="radio" name="vBackgroundPreviewTheme" value="dark" checked>
@@ -1835,7 +1997,7 @@ function renderVitrine(body) {
             <small id="carouselStatus"></small></span>
           <input type="checkbox" id="vCarouselEnabled"${carouselEnabled ? ' checked' : ''}>
         </label>
-        <label>Posição do carrossel na vitrine</label>
+        <span class="field-label">Posição do carrossel na vitrine</span>
         <div class="position-picker" role="radiogroup" aria-label="Posição do carrossel">
           ${[['topo', 'Em cima', 'No topo da página'],
              ['meio', 'No meio', 'Depois dos destaques'],
@@ -1845,7 +2007,7 @@ function renderVitrine(body) {
             <span><strong>${label}</strong><small>${hint}</small></span>
           </label>`).join('')}
         </div>
-        <label>Como o carrossel se mexe</label>
+        <span class="field-label">Como o carrossel se mexe</span>
         <div class="position-picker" role="radiogroup" aria-label="Movimento do carrossel">
           ${[['automatico', 'Mexendo sozinho', 'As fotos deslizam sem parar'],
              ['clique', 'Só no clique', 'Parado, o cliente passa nas setas']].map(([value, label, hint]) => `
@@ -1855,7 +2017,7 @@ function renderVitrine(body) {
           </label>`).join('')}
         </div>
         <div id="bannersArea"></div>
-        <label>Adicionar banners (até ${MAX_CAROUSEL_BANNERS} fotos, sem vídeo)</label>
+        <label for="bannerFiles">Adicionar banners (até ${MAX_CAROUSEL_BANNERS} fotos, sem vídeo)</label>
         <input type="file" id="bannerFiles" accept="image/*" multiple>
         <small>A foto é ajustada sozinha para o tamanho do banner
           (16:9), sem esticar. Pode subir foto de qualquer tamanho.</small>
@@ -1865,9 +2027,9 @@ function renderVitrine(body) {
 
       <section class="card">
         <h2>Promoção em destaque</h2>
-        <label>Título da promoção</label>
+        <label for="vPromoTitle">Título da promoção</label>
         <input id="vPromoTitle" value="${escapeHtml(shop.promoTitle)}" placeholder="Ex.: Primeiro corte com condição especial">
-        <label>Texto da promoção</label>
+        <label for="vPromoText">Texto da promoção</label>
         <textarea id="vPromoText" rows="2" placeholder="Explique a promoção sem prometer o que não vai cumprir.">${escapeHtml(shop.promoText)}</textarea>
       </section>
 
@@ -1888,13 +2050,13 @@ function renderVitrine(body) {
       <section class="card">
         <h2>Contato</h2>
         <div class="two-col">
-          <div><label>WhatsApp da loja (opcional, com DDD)</label>
+          <div><label for="vWhats">WhatsApp da loja (opcional, com DDD)</label>
             <input id="vWhats" inputmode="tel" placeholder="Deixe vazio se não tiver" value="${escapeHtml(shop.whatsapp)}"></div>
-          <div><label>Instagram (opcional)</label>
+          <div><label for="vInstagram">Instagram (opcional)</label>
             <input id="vInstagram" placeholder="@suaempresa" value="${escapeHtml(shop.instagram ? '@' + shop.instagram : '')}"></div>
         </div>
         <button id="saveVitrine">Salvar vitrine</button>
-        <div class="msg" id="vitrineMsg"></div>
+        <div class="msg" id="vitrineMsg" role="status"></div>
       </section>
     </div>
 
@@ -1940,10 +2102,18 @@ function renderVitrine(body) {
          <button type="button" class="ghost" id="removeBackground">Remover imagem de fundo</button>` : '';
     const rb = $('removeBackground');
     if (rb) rb.onclick = () => {
+      const removed = backgroundImage;
+      const wasEnabled = backgroundEnabled;
       backgroundImage = '';
       backgroundEnabled = false;
       $('vBackgroundEnabled').checked = false;
       drawPreview();
+      showMediaUndo('Imagem de fundo removida.', () => {
+        backgroundImage = removed;
+        backgroundEnabled = wasEnabled;
+        $('vBackgroundEnabled').checked = wasEnabled;
+        drawPreview();
+      });
     };
     const showCover = visibility.cover !== false && cover;
     $('vitrinePreview').innerHTML = `
@@ -1978,8 +2148,14 @@ function renderVitrine(body) {
       sample.querySelector('.font-sample-text').textContent =
         $('vDescription').value || 'Assim ficam os textos da sua vitrine para quem compra ou agenda.';
     }
-    const rc = $('removeCover'); if (rc) rc.onclick = () => { cover = ''; drawPreview(); };
-    const rl = $('removeLogo'); if (rl) rl.onclick = () => { logo = ''; drawPreview(); };
+    const rc = $('removeCover'); if (rc) rc.onclick = () => {
+      const removed = cover; cover = ''; drawPreview();
+      showMediaUndo('Foto de capa removida.', () => { cover = removed; drawPreview(); });
+    };
+    const rl = $('removeLogo'); if (rl) rl.onclick = () => {
+      const removed = logo; logo = ''; drawPreview();
+      showMediaUndo('Logo removida.', () => { logo = removed; drawPreview(); });
+    };
   }
 
   function drawBanners() {
@@ -2346,6 +2522,7 @@ function renderVitrine(body) {
       await persistNow();
       const updated = adminShop(db, token);
       $('shopName').textContent = updated.name;
+      $('topbarShopName').textContent = updated.name;
       $('shopAvatar').textContent = (updated.name || 'K').trim().charAt(0).toUpperCase();
       $('openVitrine').href = updated.clientPath;
       if (floatingSaveEditedWhileSaving) {
@@ -2371,7 +2548,7 @@ function renderVitrine(body) {
         saveBtn.textContent = 'Salvar vitrine';
       }
       m.textContent = phase === 'banco'
-        ? `Não consegui salvar no banco: ${friendlyError(e)} Toque em Salvar alterações para tentar outra vez.`
+        ? `Não consegui salvar: ${friendlyError(e)} Toque em Salvar alterações para tentar outra vez.`
         : {
         NOME_INVALIDO: 'Informe o nome da empresa.',
         WHATSAPP_INVALIDO: 'WhatsApp inválido: confira o número com DDD ou deixe vazio.',
@@ -2439,7 +2616,9 @@ function renderPromoCodes(body) {
           noun: 'código(s)',
         })} · o cliente digita no carrinho ou no resumo do agendamento</small></div>
       ${promos.length ? promos.map(p => `
-        <article class="promo-card">
+        <article class="promo-card" data-order-card data-order-status-value="${o.status}"
+        data-order-search="${escapeHtml([o.customerName, o.customerPhone,
+          ...o.items.map(i => i.name)].filter(Boolean).join(' ').toLowerCase())}">
           <div class="promo-head">
             <span class="promo-code">${escapeHtml(p.code)}</span>
             <span class="demo-pill">${p.active ? 'Ativo' : 'Inativo'}</span>
@@ -2470,8 +2649,8 @@ function renderPromoCodes(body) {
           </div>
         </article>`).join('')
       : `<div class="empty"><strong>Nenhum código ainda</strong>
-          Crie o primeiro no formulário ao lado, por exemplo MARIA10 para uma
-          influenciadora ou um código relâmpago da sua loja.</div>`}
+          Crie o primeiro no formulário desta tela, por exemplo MARIA10 para uma
+          influenciadora ou um código relâmpago da sua loja.<button type="button" class="ghost empty-goto-form" data-goto-form>Criar código</button></div>`}
     </section>
     <section class="card form-card">
       <h2>${editing ? 'Editar código' : 'Criar código'}</h2>
@@ -2497,20 +2676,20 @@ function renderPromoCodes(body) {
       <label for="promoLimit">Limite de usos (opcional)</label>
       <input id="promoLimit" type="number" min="1" inputmode="numeric"
         placeholder="Sem limite" value="${editing?.usageLimit || ''}">
-      <label class="check-row"><input type="checkbox" id="promoOnePerCustomer"
+      <label class="check-row" for="promoOnePerCustomer"><input type="checkbox" id="promoOnePerCustomer"
         ${editing?.onePerCustomer ? 'checked' : ''}>
         <span>Um uso por cliente (vinculado à conta de quem compra)</span></label>
-      <label class="check-row"><input type="checkbox" id="promoFirstPurchase"
+      <label class="check-row" for="promoFirstPurchase"><input type="checkbox" id="promoFirstPurchase"
         ${editing?.firstPurchase ? 'checked' : ''}>
         <span>Só primeira compra (quem já comprou/agendou não usa)</span></label>
       <small class="sub">Código com qualquer uma dessas opções só funciona com o
         cliente logado na conta dele na vitrine.</small>
-      <label class="check-row"><input type="checkbox" id="promoActive"
+      <label class="check-row" for="promoActive"><input type="checkbox" id="promoActive"
         ${!editing || editing.active ? 'checked' : ''}>
         <span>Código ativo (o cliente consegue usar)</span></label>
       <button id="savePromo">${editing ? 'Salvar alterações' : 'Criar código'}</button>
       ${editing ? '<button class="ghost" id="cancelPromoEdit" style="margin-top:10px">Cancelar edição</button>' : ''}
-      <div class="msg" id="promoMsg"></div>
+      <div class="msg" id="promoMsg" role="status"></div>
     </section>
   </div>`;
   const syncValueLabel = () => {
@@ -2633,8 +2812,20 @@ function renderPromoCodes(body) {
 // os dela se houver). Dono muda o status: Recebido -> Preparando ->
 // Enviado -> Entregue. Ao marcar Enviado, o cliente ve o aviso de
 // destaque no perfil dele ao abrir a vitrine.
+let ordersSearch = '';
+let ordersStatusFilter = '';
 function renderOrders(body) {
   const orders = adminOrders(db, token);
+  // Total sem R$ 0,00 (G2): pedido so de "Consultar valor" mostra
+  // Consultar valor; misto mostra parcial + itens a consultar.
+  const orderTotalText = o => {
+    const unpriced = (o.items || []).some(i =>
+      !(i.priceCents > 0) && !(i.subtotalCents > 0));
+    if (!(o.totalCents > 0)) return 'Consultar valor';
+    return formatBRL(o.totalCents) + (unpriced ? ' + itens a consultar' : '');
+  };
+  const orderSubtotalText = o => o.subtotalCents > 0
+    ? formatBRL(o.subtotalCents) : 'Consultar valor';
   // Prazo e o configurado pela empresa (Configuracoes > Entrega e
   // frete); sem entrega ligada ou sem texto, nenhum prazo prometido.
   const shop = adminShop(db, token);
@@ -2654,6 +2845,18 @@ function renderOrders(body) {
         noun: 'pedido(s)',
       })}${estimate
         ? ` · prazo informado ao cliente: ${escapeHtml(estimate)}` : ''}</small></div>
+    ${orders.length ? `<div class="orders-filter">
+      <label for="ordersSearch">Buscar pedido</label>
+      <input id="ordersSearch" type="search" placeholder="Cliente, produto ou telefone"
+        value="${escapeHtml(ordersSearch)}" autocomplete="off">
+      <label for="ordersStatusFilter">Status</label>
+      <select id="ordersStatusFilter">
+        <option value="">Todos os status</option>
+        ${ORDER_STATUSES.map(st => `<option value="${st}"${st === ordersStatusFilter ? ' selected' : ''}>${ORDER_STATUS_LABELS[st]}</option>`).join('')}
+      </select>
+      <div class="empty hidden" id="ordersFilterEmpty"><strong>Nenhum pedido nesse filtro</strong>
+        Limpe a busca ou troque o status para ver os outros pedidos.</div>
+    </div>` : ''}
     ${orders.length ? orders.map(o => `
       <article class="promo-card">
         <div class="promo-head">
@@ -2667,14 +2870,14 @@ function renderOrders(body) {
           <span><span class="demo-pill">${escapeHtml(o.statusLabel)}</span>
           <span class="payment-status">${escapeHtml(paymentStatusLabel(o.paymentStatus || 'pendente'))}</span></span>
         </div>
-        <div class="row"><span><small>Subtotal ${formatBRL(o.subtotalCents)}
+        <div class="row"><span><small>Subtotal ${orderSubtotalText(o)}
           ${o.discountCents ? `· desconto de ${formatBRL(o.discountCents)}` : ''}
           ${o.fulfillmentType === 'entrega'
             ? `· frete ${o.deliveryFeeCents > 0
                 ? formatBRL(o.deliveryFeeCents) : 'grátis'}`
             : o.fulfillmentType === 'retirada' ? '· retirada na loja' : ''}
           · ${escapeHtml(o.delivery.label)}</small></span>
-          <strong>${formatBRL(o.totalCents)}</strong></div>
+          <strong>${orderTotalText(o)}</strong></div>
         ${o.fulfillmentType === 'entrega' && o.deliveryAddress ? `
         <div class="order-delivery">
           <strong>Entregar para ${escapeHtml(o.deliveryAddress.name || o.customerName || '')}</strong>
@@ -2686,11 +2889,12 @@ function renderOrders(body) {
           ${o.deliveryEstimateText
             ? `<small>Prazo informado: ${escapeHtml(o.deliveryEstimateText)}</small>` : ''}
         </div>` : ''}
-        <label for="orderStatus-${o.id}">Status do pedido (salva e só muda depois que o banco confirma)</label>
+        <label for="orderStatus-${o.id}">Status do pedido (só muda depois de salvar)</label>
         <select id="orderStatus-${o.id}" data-order-status="${o.id}">
           ${ORDER_STATUSES.map(st => `<option value="${st}"
             ${st === o.status ? 'selected' : ''}>${ORDER_STATUS_LABELS[st]}</option>`).join('')}
         </select>
+        <div class="msg" id="orderMsg-${o.id}" role="status"></div>
       </article>`).join('')
     : `<div class="empty"><strong>Nenhum pedido ainda</strong>
         Quando um cliente finalizar um pedido na vitrine, ele aparece aqui
@@ -2699,9 +2903,49 @@ function renderOrders(body) {
     <div class="msg" id="ordersMsg" role="status"></div>
   </section>`;
   bindLoadMore(body);
+  // Busca e filtro escondem cards na tela, sem redesenhar: o foco
+  // fica no campo enquanto a pessoa digita (P11).
+  const applyOrdersFilter = () => {
+    const term = ordersSearch.trim().toLowerCase();
+    let visible = 0;
+    body.querySelectorAll('[data-order-card]').forEach(card => {
+      const show = (!term || card.dataset.orderSearch.includes(term))
+        && (!ordersStatusFilter
+          || card.dataset.orderStatusValue === ordersStatusFilter);
+      card.classList.toggle('hidden', !show);
+      if (show) visible++;
+    });
+    $('ordersFilterEmpty')?.classList.toggle('hidden', visible > 0);
+  };
+  const searchEl = $('ordersSearch');
+  if (searchEl) searchEl.oninput = () => {
+    ordersSearch = searchEl.value;
+    applyOrdersFilter();
+  };
+  const filterEl = $('ordersStatusFilter');
+  if (filterEl) filterEl.onchange = () => {
+    ordersStatusFilter = filterEl.value;
+    applyOrdersFilter();
+  };
+  applyOrdersFilter();
   body.querySelectorAll('[data-order-status]').forEach(el => {
     let previous = el.value;
+    let skipConfirm = false;
     el.onchange = async () => {
+      const order = orders.find(o => o.id === el.dataset.orderStatus);
+      // Transicao final pede confirmacao nomeando o pedido (P11):
+      // toque errado nao marca Entregue um pedido que nem saiu.
+      if (el.value === 'entregue' && previous !== 'entregue' && !skipConfirm) {
+        const who = order?.customerName || 'cliente sem cadastro';
+        const what = order?.items.map(i => `${i.qty}x ${i.name}`).join(', ')
+          || 'este pedido';
+        if (!window.confirm(`Marcar como entregue o pedido de ${who} (${what})?`)) {
+          el.value = previous;
+          return;
+        }
+      }
+      skipConfirm = false;
+      const before = previous;
       const backup = mutationBackup(['orders']);
       el.disabled = true;
       try {
@@ -2709,18 +2953,31 @@ function renderOrders(body) {
         await confirmMutation(backup);
         previous = updated.status;
         render();
-        const m = $('ordersMsg');
+        // Mensagem junto do card alterado, com Desfazer (P11), nao
+        // no fim da lista longe do pedido.
+        const m = $(`orderMsg-${updated.id}`);
         if (m) {
-          m.textContent = (updated.status === 'enviado'
+          m.className = 'msg ok order-msg';
+          m.innerHTML = `<span>${escapeHtml((updated.status === 'enviado'
             ? 'Pedido marcado como enviado. O cliente vê o aviso no perfil dele. '
-            : `Status atualizado para ${updated.statusLabel}. `) + savedText();
-          m.className = 'msg ok';
+            : `Status atualizado para ${updated.statusLabel}. `) + savedText())}</span>`
+            + (before !== updated.status
+              ? ' <button type="button" class="ghost" data-undo-order-status>Desfazer</button>'
+              : '');
+          const undo = m.querySelector('[data-undo-order-status]');
+          if (undo) undo.onclick = () => {
+            const select = $(`orderStatus-${updated.id}`);
+            if (!select) return;
+            select.value = before;
+            select.dispatchEvent(new Event('change'));
+          };
+          m.scrollIntoView({ block: 'nearest' });
         }
       } catch (err) {
         // Erro: select volta ao status anterior, sem render de sucesso.
         el.value = previous;
         el.disabled = false;
-        const m = $('ordersMsg');
+        const m = $(`orderMsg-${el.dataset.orderStatus}`) || $('ordersMsg');
         if (m) { m.textContent = saveErrorText(err); m.className = 'msg err'; }
       }
     };
@@ -2757,11 +3014,11 @@ function renderPixSettings(shop) {
       para você, sem taxa da Kora. Depois de pagar, o cliente envia o
       comprovante pelo WhatsApp e você confirma manualmente. A chave
       só aparece na vitrine com a alavanca em Sim.</p>
-    <label>Tipo da chave</label><select id="pixKeyType">${types.map(([v,l]) =>
+    <label for="pixKeyType">Tipo da chave</label><select id="pixKeyType">${types.map(([v,l]) =>
       `<option value="${v}" ${shop.pixKeyType === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-    <label>Chave Pix</label><input id="pixKey" value="${escapeHtml(shop.pixKey || '')}" autocomplete="off" placeholder="Sua chave Pix">
-    <label>Nome de quem recebe</label><input id="pixReceiverName" value="${escapeHtml(shop.pixReceiverName || '')}" placeholder="Nome que aparece no banco">
-    <label>Cidade de quem recebe</label><input id="pixReceiverCity" value="${escapeHtml(shop.pixReceiverCity || '')}" placeholder="Ex.: Natal">
+    <label for="pixKey">Chave Pix</label><input id="pixKey" value="${escapeHtml(shop.pixKey || '')}" autocomplete="off" placeholder="Sua chave Pix">
+    <label for="pixReceiverName">Nome de quem recebe</label><input id="pixReceiverName" value="${escapeHtml(shop.pixReceiverName || '')}" placeholder="Nome que aparece no banco">
+    <label for="pixReceiverCity">Cidade de quem recebe</label><input id="pixReceiverCity" value="${escapeHtml(shop.pixReceiverCity || '')}" placeholder="Ex.: Natal">
     <p class="sub">Se a chave for CPF ou CNPJ, ela fica visível para quem for pagar. Prefere não mostrar documento? Use chave aleatória, e-mail ou telefone.</p>
     <label class="switch-row" for="sitePaymentOwnerEnabled">
       <span><strong>Pagamento pelo site (cartão, boleto e Pix via Asaas): receber?</strong>
@@ -2836,23 +3093,23 @@ function renderDeliverySettings(shop) {
     <p class="sub">Configure como o cliente recebe o pedido. Se deixar
       desligado, nada muda: o pedido segue combinando pelo WhatsApp,
       sem frete prometido na vitrine.</p>
-    <label class="check-row"><input type="checkbox" id="pickupEnabled"
+    <label class="check-row" for="pickupEnabled"><input type="checkbox" id="pickupEnabled"
       ${shop.pickupEnabled ? 'checked' : ''}> Retirada na loja</label>
-    <label>Onde/como retirar (opcional)</label>
+    <label for="pickupInfoText">Onde/como retirar (opcional)</label>
     <input id="pickupInfoText" value="${escapeHtml(shop.pickupInfoText || '')}"
       placeholder="Ex.: retirar na loja, seg a sáb das 9h às 18h">
-    <label class="check-row"><input type="checkbox" id="deliveryEnabled"
+    <label class="check-row" for="deliveryEnabled"><input type="checkbox" id="deliveryEnabled"
       ${shop.deliveryEnabled ? 'checked' : ''}> Entrega no endereço do cliente</label>
-    <label>Frete fixo (R$)</label>
+    <label for="deliveryFee">Frete fixo (R$)</label>
     <input id="deliveryFee" inputmode="decimal" placeholder="Ex.: 12,00 (0,00 = grátis sempre)"
       value="${money(shop.deliveryFeeCents)}">
-    <label>Frete grátis em pedidos a partir de (R$, opcional)</label>
+    <label for="freeShippingAbove">Frete grátis em pedidos a partir de (R$, opcional)</label>
     <input id="freeShippingAbove" inputmode="decimal" placeholder="Ex.: 199,00"
       value="${money(shop.freeShippingAboveCents)}">
-    <label>Prazo de entrega (texto para o cliente)</label>
+    <label for="deliveryEstimateText">Prazo de entrega (texto para o cliente)</label>
     <input id="deliveryEstimateText" value="${escapeHtml(shop.deliveryEstimateText || '')}"
       placeholder="Ex.: 2 a 5 dias úteis">
-    <label>Área atendida (texto para o cliente)</label>
+    <label for="deliveryAreaText">Área atendida (texto para o cliente)</label>
     <input id="deliveryAreaText" value="${escapeHtml(shop.deliveryAreaText || '')}"
       placeholder="Ex.: entregamos em Natal e região metropolitana">
     <p class="sub">No checkout, o cliente digita o CEP e a rua, bairro,
@@ -2915,25 +3172,25 @@ function renderAccountSettings(body) {
     + '<h2>Configurações da conta</h2>'
     + (realMode ? '' : '<p class="sub">DEMONSTRAÇÃO: conta de treino, '
       + 'a troca de senha aqui não muda nenhuma conta real.</p>')
-    + `<label>Nome da loja</label><input value="${escapeHtml(shop.name)}" readonly>`
-    + `<label for="recoveryEmail">E-mail da conta</label><input value="${escapeHtml(email)}" readonly autocomplete="username">`
-    + '<label for="password">Senha</label><input type="password" value="••••••••••" readonly '
+    + `<label for="accountShopName">Nome da loja</label><input id="accountShopName" value="${escapeHtml(shop.name)}" readonly>`
+    + `<label for="accountEmail">E-mail da conta</label><input id="accountEmail" value="${escapeHtml(email)}" readonly autocomplete="username">`
+    + '<label for="accountPasswordMask">Senha</label><input id="accountPasswordMask" type="password" value="••••••••••" readonly '
     + 'aria-label="Senha atual, oculta">'
     + '<p class="sub" style="margin-top:10px">Primeiro acesso com a senha '
     + 'inicial? Altere aqui para uma senha só sua.</p>'
     + '<hr class="settings-sep">'
     + '<button id="openChangePassword">Alterar senha</button>'
     + '<div id="changePasswordArea" class="hidden">'
-    + '<label>Senha atual</label><input id="pwCurrent" type="password" autocomplete="current-password">'
-    + '<label>Senha nova (pelo menos 10 caracteres)</label>'
+    + '<label for="pwCurrent">Senha atual</label><input id="pwCurrent" type="password" autocomplete="current-password">'
+    + '<label for="pwNext">Senha nova (pelo menos 10 caracteres)</label>'
     + '<input id="pwNext" type="password" autocomplete="new-password">'
-    + '<label>Confirmar senha nova</label>'
+    + '<label for="pwConfirm">Confirmar senha nova</label>'
     + '<input id="pwConfirm" type="password" autocomplete="new-password">'
-    + '<label>Código do autenticador (só se ativou duas etapas)</label>'
+    + '<label for="pwMfaCode">Código do autenticador (só se ativou duas etapas)</label>'
     + '<input id="pwMfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">'
     + '<div class="captcha-slot" id="pwCaptcha"></div>'
     + '<button id="savePassword">Salvar nova senha</button></div>'
-    + '<div class="msg" id="accountMsg"></div>'
+    + '<div class="msg" id="accountMsg" role="status"></div>'
     + '<hr class="settings-sep"><div id="deliverySettings"></div>'
     + '<hr class="settings-sep"><div id="pixSettings"></div>'
     + '<hr class="settings-sep"><div id="ownerPayment"></div>'
@@ -3040,7 +3297,7 @@ async function renderProfessionalAccess(area, shop, opts = {}) {
                     ? `<button type="button" class="ghost" data-prof-status="${person.id}|active">Reativar</button>` : ''}
                    <button type="button" class="ghost" data-prof-renew="${person.id}">Novo convite</button>`}
           </span></div>`).join('')
-        : '<div class="empty"><strong>Nenhum profissional com acesso ainda</strong>Crie o primeiro convite ao lado.</div>'}
+        : '<div class="empty"><strong>Nenhum profissional com acesso ainda</strong>Crie o primeiro convite no formulário desta tela.<button type="button" class="ghost empty-goto-form" data-goto-form>Convidar profissional</button></div>'}
       <div class="msg" id="professionalListMsg" role="status"></div>
     </section>
     <section class="card form-card">
@@ -3084,7 +3341,7 @@ async function renderProfessionalAccess(area, shop, opts = {}) {
   const showInvite = invite => {
     const link = professionalInviteUrl(invite.inviteToken, location.origin);
     $('professionalInviteResult').innerHTML = `
-      <label>Link do convite (vale 7 dias, mande para o profissional)</label>
+      <label for="professionalInviteLink">Link do convite (vale 7 dias, mande para o profissional)</label>
       <textarea readonly rows="3" id="professionalInviteLink">${escapeHtml(link)}</textarea>
       <button type="button" class="ghost" id="copyProfessionalInvite">Copiar link</button>`;
     $('copyProfessionalInvite').onclick = async () => {
@@ -3205,7 +3462,7 @@ async function renderProfessionalAccess(area, shop, opts = {}) {
 
 function render() {
   const body = $('tabBody');
-  if (currentTab !== 'vitrine') hideFloatingSave();
+  if (!['vitrine', 'products'].includes(currentTab)) hideFloatingSave();
   const [title, sub] = AREAS[currentTab] || AREAS.overview;
   $('areaTitle').textContent = title;
   $('areaSub').textContent = sub;
@@ -3218,10 +3475,39 @@ function render() {
       const barbers = adminList(db, token, 'barbers');
       const all = adminList(db, token, 'appointments')
         .sort((x, y) => `${x.date}${x.time}`.localeCompare(`${y.date}${y.time}`));
+      const todayIso = isoLocal(new Date());
+      const weekEnd = isoLocal(new Date(Date.now() + 6 * 86400000));
+      const inRange = a => agendaRange === 'todos' ? true
+        : a.status === 'cancelado' ? false
+        : agendaRange === 'hoje' ? a.date === todayIso
+        : agendaRange === 'semana' ? a.date >= todayIso && a.date <= weekEnd
+        : a.date >= todayIso;
+      const drawAgenda = () => {
+        const base = agendaBarberId
+          ? adminBarberAgenda(db, token, agendaBarberId)
+              .sort((x, y) => `${x.date}${x.time}`.localeCompare(`${y.date}${y.time}`))
+          : all;
+        const main = base.filter(inRange);
+        const archive = agendaRange === 'todos' ? []
+          : base.filter(a => a.date < todayIso || a.status === 'cancelado');
+        const emptyText = {
+          hoje: 'Nenhum agendamento para hoje.',
+          semana: 'Nenhum agendamento nos próximos 7 dias.',
+          proximos: 'Nenhum agendamento de hoje em diante.',
+          todos: 'Nenhum agendamento ainda.',
+        }[agendaRange];
+        $('agendaList').innerHTML = (main.length ? main.map(apptRow).join('')
+          : `<div class="empty"><strong>${emptyText}</strong>Quando um cliente agendar pela vitrine, aparece aqui.</div>`)
+          + (archive.length
+            ? `<details class="agenda-archive"><summary>Passados e cancelados (${archive.length})</summary>`
+              + archive.map(apptRow).join('') + '</details>'
+            : '');
+        bindCancels(body);
+      };
       body.innerHTML = '<section class="card">'
         + '<div class="section-head"><h2>Agendamentos</h2><small>'
         + listCountLabel({
-            shown: all.length, loaded: all.length,
+            shown: all.filter(inRange).length, loaded: all.length,
             totalFromBank: countTotal('appointments', all.length),
             hasMore: realMode
               && pageMeta(db, db.shops[0]?.id, 'appointments').hasMore,
@@ -3229,23 +3515,20 @@ function render() {
           })
         + '</small></div><div class="msg" id="apptMsg" role="status"></div>'
         + '<div class="toolbar">'
-        + '<div class="field"><label>Profissional</label><select id="agendaBarber">'
+        + '<div class="field"><label for="agendaRange">Período</label><select id="agendaRange">'
+        + [['proximos', 'Hoje e próximos'], ['hoje', 'Hoje'],
+           ['semana', 'Próximos 7 dias'], ['todos', 'Todos']]
+          .map(([v, label]) => `<option value="${v}"${agendaRange === v ? ' selected' : ''}>${label}</option>`).join('')
+        + '</select></div>'
+        + '<div class="field"><label for="agendaBarber">Profissional</label><select id="agendaBarber">'
         + '<option value="">Todos os profissionais</option>'
-        + barbers.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join('')
-        + '</select></div></div><div id="agendaList">'
-        + (all.length ? all.map(apptRow).join('')
-          : '<div class="empty"><strong>Nenhum agendamento ainda</strong>Quando um cliente agendar pela vitrine, aparece aqui.</div>')
-        + '</div>' + paginationFooter('appointments') + '</section>';
+        + barbers.map(b => `<option value="${b.id}"${agendaBarberId === b.id ? ' selected' : ''}>${escapeHtml(b.name)}</option>`).join('')
+        + '</select></div></div><div id="agendaList"></div>'
+        + paginationFooter('appointments') + '</section>';
       bindLoadMore(body);
-      bindCancels(body);
-      $('agendaBarber').onchange = () => {
-        const list = $('agendaBarber').value
-          ? adminBarberAgenda(db, token, $('agendaBarber').value) : all;
-        $('agendaList').innerHTML = list.length
-          ? list.map(apptRow).join('')
-          : '<div class="empty"><strong>Nada para esse profissional</strong>Nenhum agendamento encontrado.</div>';
-        bindCancels(body);
-      };
+      drawAgenda();
+      $('agendaRange').onchange = () => { agendaRange = $('agendaRange').value; drawAgenda(); };
+      $('agendaBarber').onchange = () => { agendaBarberId = $('agendaBarber').value; drawAgenda(); };
     }
 
     if (currentTab === 'products') renderProducts(body);
@@ -3366,12 +3649,12 @@ function render() {
             <small>${escapeHtml(nameOf('clubPlans', s.planId))} · ${escapeHtml(s.status)}</small></div>
             <span class="actions"><button class="danger" data-delsub="${s.id}">Remover</button></span></div>`).join('')
           : '<div class="empty"><strong>Nenhum assinante ainda</strong>Adicione o primeiro assinante abaixo.</div>')
-        + '<label>Cliente</label><select id="subClient">'
+        + '<label for="subClient">Cliente</label><select id="subClient">'
         + clients.map(c => `<option value="${c.id}">${escapeHtml(c.name)} · ${escapeHtml(c.phone)}</option>`).join('')
-        + '</select><label>Plano</label><select id="subPlan">'
+        + '</select><label for="subPlan">Plano</label><select id="subPlan">'
         + plans.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')
         + '</select><button id="addSub">Adicionar assinante</button>'
-        + '<div class="msg" id="clubMsg"></div></section>';
+        + '<div class="msg" id="clubMsg" role="status"></div></section>';
       renderCrud($('plansArea'), 'clubPlans', 'Planos do clube',
         [['name', 'Nome do plano'], ['description', 'Descrição'], ['priceInput', 'Preço (ex.: 50,00; vazio = Consultar valor)'], ['imageUrl', 'Imagem do plano (banner do clube)', 'image']],
         i => `${i.description || ''} · ${i.priceLabel || ''}`);
@@ -3430,10 +3713,10 @@ function render() {
         + '<button id="copyLink">Copiar link</button>'
         + `<a class="btnlink" href="${escapeHtml(shop.clientPath)}" target="_blank" rel="noopener">Abrir a vitrine do cliente</a></section>`
         + '<section class="card"><h2>Endereço da vitrine</h2>'
-        + `<label>Link (final do endereço)</label><input id="shopSlug" value="${escapeHtml(shop.slug)}">`
+        + `<label for="shopSlug">Link (final do endereço)</label><input id="shopSlug" value="${escapeHtml(shop.slug)}">`
         + '<p class="sub" style="margin-top:10px">Nome, foto, descrição, promoção, unidades e contato você edita na aba Vitrine.</p>'
         + '<button id="saveSlug">Salvar endereço</button>'
-        + '<div class="msg" id="shopMsg"></div></section></div>';
+        + '<div class="msg" id="shopMsg" role="status"></div></section></div>';
       $('copyLink').onclick = async () => {
         const m = $('shopMsg');
         try {
@@ -3497,7 +3780,7 @@ function render() {
         + '<div class="day-card"><strong>Domingo</strong>'
         + '<div class="times"><span>Fechado</span></div></div>'
         + '</div><button id="saveHours">Salvar horários</button>'
-        + '<div class="msg" id="hoursMsg"></div></section>';
+        + '<div class="msg" id="hoursMsg" role="status"></div></section>';
       $('saveHours').onclick = () => runOnce($('saveHours'), async () => {
         // Confere a semana inteira antes de gravar: um dia inválido
         // não grava os outros pela metade.

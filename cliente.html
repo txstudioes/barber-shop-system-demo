@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261220b">
-<script src="js/image-fallback.js?v=20261220b"></script>
+<link rel="stylesheet" href="css/style.css?v=20261220e">
+<script src="js/image-fallback.js?v=20261220e"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -56,7 +56,7 @@ try {
      'css/for-girls.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220b';
+      link.href = href + '?v=20261220e';
       document.head.appendChild(link);
     });
   }
@@ -69,7 +69,7 @@ try {
      'css/casa-olimpia.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220b';
+      link.href = href + '?v=20261220e';
       document.head.appendChild(link);
     });
   }
@@ -82,7 +82,7 @@ try {
      'css/farmvet.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220b';
+      link.href = href + '?v=20261220e';
       document.head.appendChild(link);
     });
   }
@@ -95,7 +95,7 @@ try {
      'css/espaco-simone-postal.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220b';
+      link.href = href + '?v=20261220e';
       document.head.appendChild(link);
     });
   }
@@ -108,7 +108,7 @@ try {
      'css/maison-julie-douceur.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220b';
+      link.href = href + '?v=20261220e';
       document.head.appendChild(link);
     });
   }
@@ -121,7 +121,7 @@ try {
      'css/meu-bem-imoveis.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220b';
+      link.href = href + '?v=20261220e';
       document.head.appendChild(link);
     });
   }
@@ -134,7 +134,7 @@ try {
      'css/avuado.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220b';
+      link.href = href + '?v=20261220e';
       document.head.appendChild(link);
     });
   }
@@ -148,6 +148,7 @@ try {
      agendamento de qualquer empresa vira resumo com quantas escolhas a
      pessoa ja fez. Escolher/adicionar nao rola a pagina; tocar nele
      leva ao carrinho ou ao passo de confirmacao. -->
+<div class="sr-only" id="srLive" aria-live="polite" role="status"></div>
 <a class="float-fab fab-hidden" id="floatFab" href="#" aria-hidden="true" tabindex="-1">
   <span class="float-fab-icon" id="floatFabIcon" aria-hidden="true"></span>
   <span class="float-fab-badge" id="floatFabBadge" aria-hidden="true"></span>
@@ -198,8 +199,9 @@ import {
   deliveryConfigOf, deliveryQuote, validateDeliveryAddress,
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
-} from './js/core.js?v=20261220b';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261220b';
+  normalizeWhatsAppDigits,
+} from './js/core.js?v=20261220e';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261220e';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -209,13 +211,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261220b';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261220b';
-import { mountCaptcha } from './js/captcha.js?v=20261220b';
+} from './js/real.js?v=20261220e';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261220e';
+import { mountCaptcha } from './js/captcha.js?v=20261220e';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261220b';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261220b';
+} from './js/payment.js?v=20261220e';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261220e';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -673,6 +675,14 @@ function initHeroCarousel() {
 // cor da empresa e nos temas claro/escuro: icone em SVG (sem emoji),
 // selo com a quantidade e entrada suave. So aparece quando ha algo
 // (item no carrinho ou escolha feita); esvaziar/desfazer esconde.
+// Anuncio para leitor de tela (auditoria UX 20/12/2026, V13):
+// "Adicionado" e quantidade nao sao so visuais.
+function announceSr(text) {
+  const el = document.getElementById('srLive');
+  if (!el) return;
+  el.textContent = '';
+  setTimeout(() => { el.textContent = text; }, 30);
+}
 const CART_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>';
 function setFloatFab({ icon, badge, label, href, visible, pulse = false }) {
   const fab = $('floatFab');
@@ -687,6 +697,8 @@ function setFloatFab({ icon, badge, label, href, visible, pulse = false }) {
   fab.href = href;
   fab.setAttribute('aria-label', label);
   fab.classList.toggle('fab-hidden', !visible);
+  // V1: WhatsApp flutuante sobe quando este botao aparece.
+  document.body.classList.toggle('has-float-fab', Boolean(visible));
   fab.setAttribute('aria-hidden', String(!visible));
   fab.tabIndex = visible ? 0 : -1;
   if (visible && pulse) {
@@ -825,8 +837,10 @@ const noPhotoHtml = (product, extraClass = '') => `
 // Preco zero no catalogo e Consultar valor (nunca R$ 0,00 na tela):
 // vale para qualquer loja que ainda nao confirmou o preco da peca.
 const priceText = cents => (Number(cents) > 0 ? formatBRL(cents) : 'Consultar valor');
-const whatsDigits = pub.whatsapp
-  ? (pub.whatsapp.length <= 11 ? `55${pub.whatsapp}` : pub.whatsapp) : '';
+// WhatsApp so existe com numero valido (V9): mesma validacao do
+// pedido/agendamento. Numero curto ou errado nao gera botao nenhum,
+// em vez de flutuante que abre conversa invalida.
+const whatsDigits = normalizeWhatsAppDigits(pub.whatsapp);
 // Identidade da empresa + parceria com a Kora (pedido do Lucas,
 // 14/12/2026): vale para TODAS as empresas, catalogo e agenda. O nome
 // da empresa fica bem visivel no topo e no resumo do pedido/agendamento,
@@ -840,11 +854,19 @@ const footerPartnershipHtml = () => `${partnershipHtml()}<span class="tx-kora">T
 // Suporte da Kora no rodape de toda vitrine (pedido do Lucas,
 // 15/12/2026): para empresas e clientes, discreto e clicavel, sem
 // substituir WhatsApp/Instagram/contato da empresa dona.
-const footerSupportHtml = () => `<span>Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></span>`;
+const footerSupportHtml = () => `<span>Pedido ou agendamento: fale com a loja${whatsDigits
+  ? ` pelo <a target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>`
+  : ' pelos canais dela nesta página'}</span>`
+  + `<span>Suporte do sistema Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></span>`;
 // Interruptores de visibilidade (15/12/2026): o nucleo ja nao expoe
 // bloco desligado; aqui a tela so monta o que esta ligado (sem secao
 // vazia, sem link para ancora que nao existe).
 const vis = pub.visibility || {};
+// Destaques disponiveis das lojas de catalogo (auditoria UX
+// 20/12/2026, V6): sem destaque, a secao nao nasce oca e os
+// atalhos para ela somem junto.
+const featuredProducts = (pub.products || [])
+  .filter(x => x.featured && x.available);
 const showBlock = key => vis[key] !== false;
 const bookingBlockedByVisibility = pub.mode !== 'catalogo'
   && showBlock('booking')
@@ -998,7 +1020,7 @@ const fgHeroHtml = () => !isForGirls ? '' : `
           <h1>${escapeHtml(pub.heroTitle || pub.name)}</h1>
           <p>${escapeHtml(pub.description || '')}</p>
           <div class="fg-hero-actions">
-            <a class="btnlink" href="#novidades">Ver novidades</a>
+            ${featuredProducts.length ? '<a class="btnlink" href="#novidades">Ver novidades</a>' : ''}
             <a class="btnlink ghostlink" href="#produtos">Ver catálogo</a>
             ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
             <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${fgInstagramUrl}">Instagram</a>
@@ -1029,17 +1051,18 @@ const fgHeroHtml = () => !isForGirls ? '' : `
 const fgTopHtml = () => !isForGirls ? '' : `
     <section class="site-section" aria-label="Categorias da For Girl's">
       <div class="fg-chips" role="group" aria-label="Categorias e ocasiões">
-        <a href="#novidades">Novidades da semana</a>
+        ${featuredProducts.length ? '<a href="#novidades">Novidades da semana</a>' : ''}
         ${['Jeans', 'Conjuntos', 'Macaquinhos', 'Crochê', 'Vestidos', 'Calçados'].map(c =>
           `<button type="button" data-cat="${c}" aria-pressed="false">${c}</button>`).join('')}
         <a href="#loja">Loja física</a>
       </div>
     </section>
+    ${featuredProducts.length ? `
     <section class="site-section" id="novidades" aria-label="Novidades da semana">
       <h2>Novidades da semana</h2>
       <p class="sub">Peça nova toda semana e pouco de cada modelo. Toque numa peça para ver cor, tamanho e detalhe. Quando acaba, acabou.</p>
       <div class="fg-news">
-        ${pub.products.filter(x => x.featured && x.available).map(x => `
+        ${featuredProducts.map(x => `
         <button type="button" class="fg-news-card" data-fg-detail="${x.id}"
           aria-label="Ver ${escapeHtml(x.name)}">
           ${x.photoUrl ? `<img src="${escapeHtml(x.photoUrl)}" alt="${escapeHtml(x.name)}" loading="lazy" decoding="async">` : ''}
@@ -1050,7 +1073,7 @@ const fgTopHtml = () => !isForGirls ? '' : `
           </span>
         </button>`).join('')}
       </div>
-    </section>
+    </section>` : ''}
     <section class="site-section" aria-label="Peça da semana">
       <div class="fg-week">
         <div class="atropos fg-atropos">
@@ -1184,7 +1207,7 @@ const coHeroHtml = () => !isCasaOlimpia ? '' : `
           <h1>${escapeHtml(pub.heroTitle || pub.name)}</h1>
           <p>${escapeHtml(pub.description || '')}</p>
           <div class="co-hero-actions">
-            <a class="btnlink" href="#destaques">Ver destaques</a>
+            ${featuredProducts.length ? '<a class="btnlink" href="#destaques">Ver destaques</a>' : ''}
             <a class="btnlink ghostlink" href="#produtos">Ver catálogo</a>
             ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
             <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${coInstagramUrl}">Instagram</a>
@@ -1215,17 +1238,18 @@ const coHeroHtml = () => !isCasaOlimpia ? '' : `
 const coTopHtml = () => !isCasaOlimpia ? '' : `
     <section class="site-section" aria-label="Categorias da Casa Olímpia Decoração">
       <div class="co-chips" role="group" aria-label="Categorias">
-        <a href="#destaques">Destaques</a>
+        ${featuredProducts.length ? '<a href="#destaques">Destaques</a>' : ''}
         ${['Natal', 'Vasos e plantas', 'Composições', 'Cantinhos'].map(c =>
           `<button type="button" data-cat="${c}" aria-pressed="false">${c}</button>`).join('')}
         <a href="#loja">Loja física</a>
       </div>
     </section>
+    ${featuredProducts.length ? `
     <section class="site-section" id="destaques" aria-label="Destaques da loja">
       <h2>Destaques da loja</h2>
       <p class="sub">Composições fotografadas por ela na loja, com carinho, curadoria e olhar atento. Toque numa peça para ver o detalhe e confirmar valor e disponibilidade com a loja.</p>
       <div class="co-news">
-        ${pub.products.filter(x => x.featured && x.available).map(x => `
+        ${featuredProducts.map(x => `
         <button type="button" class="co-news-card" data-co-detail="${x.id}"
           aria-label="Ver ${escapeHtml(x.name)}">
           ${x.photoUrl ? `<img src="${escapeHtml(x.photoUrl)}" alt="${escapeHtml(x.name)}" loading="lazy" decoding="async">` : ''}
@@ -1236,7 +1260,7 @@ const coTopHtml = () => !isCasaOlimpia ? '' : `
           </span>
         </button>`).join('')}
       </div>
-    </section>
+    </section>` : ''}
     <section class="site-section" aria-label="Composição em destaque">
       <div class="co-week">
         <div class="atropos co-atropos">
@@ -1767,7 +1791,7 @@ const mbHeroHtml = () => !isMeuBemImoveis ? '' : `
             <button type="button" class="btnlink mb-quick" data-cat="Comprar" aria-pressed="false">Comprar</button>
             <button type="button" class="btnlink ghostlink mb-quick" data-cat="Alugar" aria-pressed="false">Alugar</button>
             ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da imobiliária</a>` : ''}
-            <a class="btnlink ghostlink" href="#destaques">Ver destaques</a>
+            ${featuredProducts.length ? '<a class="btnlink ghostlink" href="#destaques">Ver destaques</a>' : ''}
           </div>
           <div class="mb-slogans">
             <span>Comprar · Alugar · Lançamentos</span>
@@ -1795,17 +1819,18 @@ const mbHeroHtml = () => !isMeuBemImoveis ? '' : `
 const mbTopHtml = () => !isMeuBemImoveis ? '' : `
     <section class="site-section" aria-label="Caminhos da Meu Bem Imóveis">
       <div class="mb-chips" role="group" aria-label="Categorias">
-        <a href="#destaques">Destaques</a>
+        ${featuredProducts.length ? '<a href="#destaques">Destaques</a>' : ''}
         ${['Comprar', 'Alugar', 'Lançamentos', 'Comercial'].map(c =>
           `<button type="button" data-cat="${c}" aria-pressed="false">${c}</button>`).join('')}
         <a href="#imobiliaria">A imobiliária</a>
       </div>
     </section>
+    ${featuredProducts.length ? `
     <section class="site-section" id="destaques" aria-label="Imóveis em destaque">
       <h2>Destaques da Meu Bem</h2>
       <p class="sub">Imóveis divulgados por ela no Instagram, do sobrado no São João Bosco à sala no Medical Center. Toque num imóvel para ver o detalhe, com o valor que ela publicou e a data. Disponibilidade de hoje ela confirma com você.</p>
       <div class="mb-news">
-        ${pub.products.filter(x => x.featured && x.available).map(x => `
+        ${featuredProducts.map(x => `
         <button type="button" class="mb-news-card" data-mb-detail="${x.id}"
           aria-label="Ver ${escapeHtml(x.name)}">
           ${x.photoUrl ? `<img src="${escapeHtml(x.photoUrl)}" alt="${escapeHtml(x.name)}" loading="lazy" decoding="async">` : ''}
@@ -1816,7 +1841,7 @@ const mbTopHtml = () => !isMeuBemImoveis ? '' : `
           </span>
         </button>`).join('')}
       </div>
-    </section>
+    </section>` : ''}
     <section class="site-section" aria-label="Imóvel em destaque">
       <div class="mb-highlight">
         <figure class="mb-highlight-card">
@@ -1948,7 +1973,7 @@ const mjHeroHtml = () => !isMaisonJulie ? '' : `
           <h1>${escapeHtml(pub.heroTitle || pub.name)}</h1>
           <p>${escapeHtml(pub.description || '')}</p>
           <div class="mj-hero-actions">
-            <a class="btnlink" href="#destaques">Ver destaques</a>
+            ${featuredProducts.length ? '<a class="btnlink" href="#destaques">Ver destaques</a>' : ''}
             <a class="btnlink ghostlink" href="#produtos">Ver cardápio</a>
             ${whatsDigits ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="https://wa.me/${whatsDigits}">WhatsApp da loja</a>` : ''}
             <a class="btnlink ghostlink" target="_blank" rel="noopener" href="${mjInstagramUrl}">Instagram</a>
@@ -1979,17 +2004,18 @@ const mjHeroHtml = () => !isMaisonJulie ? '' : `
 const mjTopHtml = () => !isMaisonJulie ? '' : `
     <section class="site-section" aria-label="Categorias da Maison Julie Douceur">
       <div class="mj-chips" role="group" aria-label="Categorias">
-        <a href="#destaques">Destaques</a>
+        ${featuredProducts.length ? '<a href="#destaques">Destaques</a>' : ''}
         ${['Combos', 'Doces e bolos', 'Salgados', 'Almoço', 'Cafés'].map(c =>
           `<button type="button" data-cat="${c}" aria-pressed="false">${c}</button>`).join('')}
         <a href="#loja">A casa</a>
       </div>
     </section>
+    ${featuredProducts.length ? `
     <section class="site-section" id="destaques" aria-label="Destaques da casa">
       <h2>Destaques da casa</h2>
       <p class="sub">Delícias fotografadas por ela na Maison, do combo da semana ao risoto de sábado. Toque num item para ver o detalhe e confirmar valor e disponibilidade com a loja.</p>
       <div class="mj-news">
-        ${pub.products.filter(x => x.featured && x.available).map(x => `
+        ${featuredProducts.map(x => `
         <button type="button" class="mj-news-card" data-mj-detail="${x.id}"
           aria-label="Ver ${escapeHtml(x.name)}">
           ${x.photoUrl ? `<img src="${escapeHtml(x.photoUrl)}" alt="${escapeHtml(x.name)}" loading="lazy" decoding="async">` : ''}
@@ -2000,7 +2026,7 @@ const mjTopHtml = () => !isMaisonJulie ? '' : `
           </span>
         </button>`).join('')}
       </div>
-    </section>
+    </section>` : ''}
     <section class="site-section" aria-label="Combo da semana">
       <div class="mj-week">
         <div class="atropos mj-atropos">
@@ -2274,10 +2300,49 @@ const companySummaryHtml = () => `
           </span>
         </div>`;
 // Apresentacao de segunda a sabado (15/12/2026): domingo fechado por
-// padrao e fora da lista; o calculo de disponibilidade segue no nucleo.
+// padrao e fora da lista. Domingo ABERTO no banco aparece (auditoria
+// UX 20/12/2026, V11), no fim da lista, igual ao calendario.
 const hoursSorted = [...pub.hours]
-  .filter(h => h.weekday >= 1 && h.weekday <= 6)
-  .sort((a, b) => a.weekday - b.weekday);
+  .filter(h => (h.weekday >= 1 && h.weekday <= 6)
+    || (h.weekday === 0 && h.open && h.close))
+  .sort((a, b) => (a.weekday || 7) - (b.weekday || 7));
+// Selo "aberto agora" (V11), calculado dos horarios reais da empresa
+// no relogio de quem abre a pagina. Sem horario cadastrado, sem selo:
+// nao inventa funcionamento.
+function openNowInfo(now = new Date()) {
+  const byWeekday = new Map(pub.hours.map(h => [h.weekday, h]));
+  if (![...byWeekday.values()].some(h => h.open && h.close)) return null;
+  const minutes = t => {
+    const [hh, mm] = String(t).split(':').map(Number);
+    return hh * 60 + (mm || 0);
+  };
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const todayHours = byWeekday.get(now.getDay());
+  if (todayHours?.open && todayHours?.close) {
+    const open = minutes(todayHours.open);
+    const close = minutes(todayHours.close);
+    const isOpen = close > open
+      ? nowMin >= open && nowMin < close
+      : nowMin >= open || nowMin < close;
+    if (isOpen) return { open: true, label: `Aberto agora · fecha às ${todayHours.close}` };
+    if (nowMin < open) return { open: false, label: `Fechado agora · abre hoje às ${todayHours.open}` };
+  }
+  for (let add = 1; add <= 7; add++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + add);
+    const h = byWeekday.get(day.getDay());
+    if (h?.open && h?.close) {
+      const when = add === 1 ? 'amanhã' : WEEKDAYS[day.getDay()].toLowerCase();
+      return { open: false, label: `Fechado agora · abre ${when} às ${h.open}` };
+    }
+  }
+  return null;
+}
+const openNowBadgeHtml = () => {
+  const info = openNowInfo();
+  return info
+    ? `<span class="open-now-badge${info.open ? ' is-open' : ''}">${escapeHtml(info.label)}</span>`
+    : '';
+};
 const hoursRows = hoursSorted.map(h => `
   <div class="row"><strong>${WEEKDAYS[h.weekday]}</strong>
     <span>${h.open && h.close ? `${h.open} às ${h.close}` : 'Fechado'}</span></div>`).join('');
@@ -2647,7 +2712,7 @@ function renderAccountModal(welcome = '') {
             `${i.qty}x ${escapeHtml(i.name)}${i.size ? ` (${escapeHtml(i.size)})` : ''}`).join(', ')}</strong>
             <small>${fmtDateTime(o.createdAt)}${o.promoCode
               ? ` · código ${escapeHtml(o.promoCode)}` : ''}</small></span>
-            <strong>${formatBRL(o.totalCents)}</strong></div>
+            <strong>${priceText(o.totalCents)}</strong></div>
           ${o.discountCents ? `<small>Subtotal ${formatBRL(o.subtotalCents)}
             · desconto de ${formatBRL(o.discountCents)}</small>` : ''}
           ${o.fulfillmentType === 'entrega' ? `<small>Entrega · frete ${
@@ -2721,6 +2786,11 @@ function renderAccountModal(welcome = '') {
     closeAccount();
   };
   body.querySelectorAll('[data-acc-cancel]').forEach(el => el.onclick = () => runOnce(el, async () => {
+    // Cancelar pede confirmacao nomeando o horario (V12): um toque
+    // errado nao cancela agendamento real.
+    const appt = appts.find(a => a.id === el.dataset.accCancel);
+    const when = appt ? `${appt.serviceName} em ${appt.date.split('-').reverse().join('/')} às ${appt.time}` : 'este agendamento';
+    if (!window.confirm(`Cancelar ${when}? O horário volta a ficar livre para outra pessoa.`)) return;
     try {
       if (realMode) {
         await realCancelAppointment(el.dataset.accCancel);
@@ -2819,7 +2889,36 @@ if (pub.mode === 'catalogo') {
   let promoInput = '';
   let appliedPromo = '';
   let promoMsg = '';
+  // Resultado do finalizar visivel (V7): a mensagem nasce junto do
+  // botao e a tela rola ate ela, sem a pessoa precisar cacar o aviso
+  // na caixa de cupom la em cima.
+  const scrollToCheckoutResult = () => {
+    const el = $('checkoutResult') || $('checkoutWhats');
+    el?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  };
   let promoMsgKind = '';
+  // Desfazer de 5s (V12): remover, diminuir ate sair e limpar o
+  // carrinho guardam o carrinho anterior; toque errado nao perde tudo.
+  let cartUndo = null;
+  let cartUndoTimer = null;
+  const armCartUndo = (label) => {
+    cartUndo = { cart: cart.map(i => ({ ...i })), label };
+    clearTimeout(cartUndoTimer);
+    const expire = () => {
+      if (!cartUndo) return;
+      // Nao redesenha no meio da digitacao (cupom/endereco): espera
+      // a pessoa sair do campo para a faixa sumir.
+      const active = document.activeElement;
+      if (active && $('cartArea')?.contains(active)
+          && ['INPUT', 'SELECT', 'TEXTAREA'].includes(active.tagName)) {
+        cartUndoTimer = setTimeout(expire, 5000);
+        return;
+      }
+      cartUndo = null;
+      renderCart();
+    };
+    cartUndoTimer = setTimeout(expire, 5000);
+  };
   let finalizedSignature = '';
   // { id, totalCents, totalKnown } do pedido REGISTRADO no banco:
   // totalCents vem da linha gravada, nunca da previa da tela.
@@ -2856,6 +2955,7 @@ if (pub.mode === 'catalogo') {
   // Retorno discreto ao adicionar: no botao compacto de icone vira um
   // check por um instante; no botao largo do detalhe, texto curto.
   function flashAdded(el, restoreHtml) {
+    announceSr('Adicionado ao carrinho.');
     const compact = el.classList.contains('add-icon-btn');
     el.innerHTML = compact ? ICONS.check : 'Adicionado ✓';
     el.classList.add('added');
@@ -2946,6 +3046,7 @@ if (pub.mode === 'catalogo') {
           <span class="detail-counter">${detailState.media + 1}/${media.length}</span>
           <div class="detail-thumbs">${media.map((m, i) =>
             `<button type="button" data-media="${i}" class="${i === detailState.media ? 'sel' : ''}"
+              aria-pressed="${i === detailState.media}"
               aria-label="${m.type === 'video' ? 'Vídeo' : `Foto ${i + 1}`} de ${escapeHtml(p.name)}">
               ${m.type === 'video'
                 ? '<span class="thumb-video">▶</span>'
@@ -2963,11 +3064,12 @@ if (pub.mode === 'catalogo') {
         ${p.sizes.length ? `<div class="detail-field"><span>Tamanho</span>
           <div class="size-chips">${p.sizes.map(sz =>
             `<button type="button" data-detail-size="${escapeHtml(sz)}"
-              class="${sz === detailState.size ? 'sel' : ''}">${escapeHtml(sz)}</button>`).join('')}</div></div>` : ''}
+              class="${sz === detailState.size ? 'sel' : ''}"
+              aria-pressed="${sz === detailState.size}">${escapeHtml(sz)}</button>`).join('')}</div></div>` : ''}
         <div class="detail-field"><span>Quantidade</span>
           <span class="qty-ctrl">
             <button type="button" data-detail-qty="-1" aria-label="Diminuir quantidade">−</button>
-            <strong>${detailState.qty}</strong>
+            <strong aria-live="polite" aria-label="Quantidade: ${detailState.qty}">${detailState.qty}</strong>
             <button type="button" data-detail-qty="1" aria-label="Aumentar quantidade">+</button>
           </span></div>
         ${p.available
@@ -3039,6 +3141,29 @@ if (pub.mode === 'catalogo') {
     });
   }
 
+  // Limpar busca/categoria e voltar ao catalogo completo (V5).
+  async function clearCatalogSearch() {
+    productSearch = '';
+    activeCategory = '';
+    const input = $('catalogSearch');
+    if (input) input.value = '';
+    document.querySelectorAll('[data-cat]').forEach(x => {
+      const selected = x.dataset.cat === '';
+      x.classList.toggle('sel', selected);
+      x.setAttribute('aria-pressed', String(selected));
+    });
+    $('catalogSearchClear')?.classList.add('hidden');
+    const searchMsg = $('catalogSearchMsg');
+    if (searchMsg) { searchMsg.textContent = ''; searchMsg.className = 'msg'; }
+    if (realMode) {
+      try {
+        await loadMoreRealCollection(db, 'products', pub.id,
+          { search: '' }, { public: true });
+        pub = publicShopBySlug(db, slug);
+      } catch { /* catalogo ja carregado continua na tela */ }
+    }
+    renderProducts();
+  }
   function renderProducts() {
     if (!$('productGrid')) return;
     const term = productSearch.trim().toLowerCase();
@@ -3047,7 +3172,13 @@ if (pub.mode === 'catalogo') {
       && (!term || [p.name, p.category, p.description]
         .join(' ').toLowerCase().includes(term)));
     $('productGrid').innerHTML = list.length ? list.map(productCard).join('')
-      : '<div class="empty"><strong>Nenhum produto nesta categoria</strong>Veja o catálogo completo.</div>';
+      : term
+        ? `<div class="empty"><strong>Nenhum produto para “${escapeHtml(productSearch.trim())}”</strong>Confira a escrita ou limpe a busca para ver o catálogo completo.<button type="button" class="ghost empty-goto-form" data-clear-search>Limpar busca</button></div>`
+        : activeCategory
+          ? `<div class="empty"><strong>Nenhum produto nesta categoria</strong>Veja o catálogo completo.<button type="button" class="ghost empty-goto-form" data-clear-search>Ver todos</button></div>`
+          : '<div class="empty"><strong>Nenhum produto ainda</strong>A loja ainda não cadastrou produtos nesta página.</div>';
+    $('productGrid').querySelectorAll('[data-clear-search]').forEach(el =>
+      el.onclick = () => clearCatalogSearch());
     $('productGrid').querySelectorAll('[data-add]').forEach(el => el.onclick = e => {
       // Adicionar direto, sem abrir o detalhe: o clique no botao nunca
       // sobe para o cartao (pedido do Lucas). O resto do cartao abre.
@@ -3195,18 +3326,37 @@ if (pub.mode === 'catalogo') {
     const cartWhatsappUrl = cartFinalized && whatsDigits
       ? `https://wa.me/${whatsDigits}?text=${encodeURIComponent([
           `Olá, ${pub.name}! Meu pedido ficou registrado pelo catálogo:`,
-          ...items.map(i => `- ${i.qty}x ${i.name}${i.size ? ` (tamanho ${i.size})` : ''}`),
-          registeredTotalCents !== null
-            ? `Total registrado: ${formatBRL(registeredTotalCents)}`
-            : 'Total registrado no sistema da loja.',
+          ...items.map(i => `- ${i.qty}x ${i.name}${i.size ? ` (tamanho ${i.size})` : ''}${i.priceCents > 0 ? '' : ' · a consultar'}`),
+          registeredTotalCents !== null && registeredTotalCents > 0
+            ? `Total registrado${items.some(i => !(i.priceCents > 0)) ? ' parcial' : ''}: ${formatBRL(registeredTotalCents)}${items.some(i => !(i.priceCents > 0)) ? ' + itens a consultar' : ''}`
+            : items.some(i => !(i.priceCents > 0))
+              ? 'Total: a consultar com a loja.'
+              : 'Total registrado no sistema da loja.',
         ].join('\n'))}`
       : order.whatsappUrl;
+    // Etapas honestas (V8): a conta entra na lista antes de ser
+    // exigida no clique final, e a etapa atual anda de verdade:
+    // revisar -> conta (se falta) -> finalizar -> pagar ou enviar.
     const cartSteps = realMode
-      ? checkoutStepsHtml(['Revisar pedido', 'Finalizar', 'Pagar ou enviar'],
-          cartFinalized ? 2 : 0)
-      : checkoutStepsHtml(['Revisar pedido', 'Enviar no WhatsApp'],
-          cartFinalized ? 1 : 0);
+      ? checkoutStepsHtml(
+          [['Revisar pedido', 'Confira itens e total'],
+           ['Entrar ou criar conta', customer ? 'Conta pronta' : 'Para registrar o pedido'],
+           ['Finalizar', 'Registra o pedido'],
+           ['Pagar ou enviar', 'Pix, site ou WhatsApp']],
+          cartFinalized ? 3 : 0,
+          false,
+          [cartFinalized, Boolean(customer) || cartFinalized, cartFinalized, false])
+      : checkoutStepsHtml(
+          [['Revisar pedido', 'Confira itens e total'],
+           ['Enviar no WhatsApp', 'Pedido pronto para enviar']],
+          cartFinalized ? 1 : 0,
+          false,
+          [cartFinalized, false]);
+    const cartUndoHtml = cartUndo ? `<div class="msg cart-undo" role="status">
+        <span>${escapeHtml(cartUndo.label)}</span>
+        <button type="button" class="ghost" id="undoCart">Desfazer</button></div>` : '';
     $('cartArea').innerHTML = items.length ? `
+      ${cartUndoHtml}
       ${cartSteps}
       ${items.map((i, idx) => `
         <div class="cart-row">
@@ -3215,7 +3365,7 @@ if (pub.mode === 'catalogo') {
           <span class="qty-ctrl">
             <button type="button" data-qty="${idx}|-1"
               aria-label="Diminuir quantidade de ${escapeHtml(i.name)}">−</button>
-            <strong aria-label="Quantidade: ${i.qty}">${i.qty}</strong>
+            <strong aria-live="polite" aria-label="Quantidade: ${i.qty}">${i.qty}</strong>
             <button type="button" data-qty="${idx}|1"
               aria-label="Aumentar quantidade de ${escapeHtml(i.name)}">+</button>
           </span>
@@ -3314,8 +3464,8 @@ if (pub.mode === 'catalogo') {
       <div class="checkout-summary" aria-label="Resumo do pedido">
         <div class="checkout-summary-line"><span>Itens</span>
           <strong>${items.reduce((n, i) => n + i.qty, 0)}</strong></div>
-        <div class="checkout-summary-line"><span>Subtotal</span>
-          <strong>${priceText(order.subtotalCents)}</strong></div>
+        <div class="checkout-summary-line"><span>${items.some(i => !(i.priceCents > 0)) && order.subtotalCents > 0 ? 'Subtotal parcial' : 'Subtotal'}</span>
+          <strong>${priceText(order.subtotalCents)}${items.some(i => !(i.priceCents > 0)) && order.subtotalCents > 0 ? ' + a consultar' : ''}</strong></div>
         ${order.promo && order.discountCents > 0 ? `
         <div class="checkout-summary-line discount">
           <span>Desconto (${escapeHtml(order.promo.code)})</span>
@@ -3330,13 +3480,13 @@ if (pub.mode === 'catalogo') {
         <div class="checkout-summary-line"><span>Retirada na loja</span>
           <strong>Sem frete</strong></div>` : ''}
         <div class="checkout-summary-line checkout-summary-total">
-          <span>Total do pedido</span>
+          <span>${items.some(i => !(i.priceCents > 0)) && order.subtotalCents > 0 ? 'Total parcial + itens a consultar' : 'Total do pedido'}</span>
           <strong aria-live="polite" aria-atomic="true">${order.subtotalCents > 0 ? escapeHtml(order.totalLabel) : 'Consultar valor'}</strong>
         </div>
         ${cartFinalized && finalizedOrder ? (registeredTotalCents !== null ? `
         <div class="checkout-summary-line checkout-summary-total">
-          <span>Total registrado no pedido</span>
-          <strong>${formatBRL(registeredTotalCents)}</strong>
+          <span>Total registrado no pedido${items.some(i => !(i.priceCents > 0)) && registeredTotalCents > 0 ? ' (parcial)' : ''}</span>
+          <strong>${registeredTotalCents > 0 ? formatBRL(registeredTotalCents) + (items.some(i => !(i.priceCents > 0)) ? ' + itens a consultar' : '') : 'Consultar valor'}</strong>
         </div>
         ${registeredTotalDiffers
           ? '<p class="sub summary-note">O preço foi atualizado desde que você abriu a página. O pagamento usa o total registrado acima, não o valor anterior da tela.</p>'
@@ -3362,10 +3512,12 @@ if (pub.mode === 'catalogo') {
           ? (whatsDigits
             ? 'Ao finalizar, o pedido fica registrado. Depois envie pelo WhatsApp da loja para combinar o pagamento.'
             : 'Ao finalizar, o pedido fica registrado e você acompanha pelo seu perfil. A loja não exibe WhatsApp nesta página e pode falar com você pelo número que você cadastrou para combinar o pagamento.')
-          : 'Ao finalizar, abrimos o WhatsApp da loja com o pedido pronto para enviar.'}</p>
+          : 'Ao finalizar, abrimos o WhatsApp da loja com o pedido pronto para enviar.'}${realMode && !customer && !cartFinalized
+        ? ' Para finalizar, você entra ou cria sua conta rapidinho na próxima etapa, sem perder o carrinho.' : ''}</p>
       <button type="button" class="cart-checkout checkout-submit" id="checkoutWhats" ${cartFinalized && realMode ? 'disabled aria-disabled="true"' : ''}>${cartFinalized && realMode
         ? (pixDirectEnabled() ? 'Pedido registrado · pague no Pix abaixo' : 'Pedido registrado')
-        : order.subtotalCents > 0 ? `Finalizar pedido · ${escapeHtml(order.totalLabel)}` : 'Finalizar pedido · Consultar valor'}</button>
+        : order.subtotalCents > 0 ? `Finalizar pedido · ${escapeHtml(order.totalLabel)}${items.some(i => !(i.priceCents > 0)) ? ' + a consultar' : ''}` : 'Finalizar pedido · Consultar valor'}</button>
+      ${promoMsg ? `<div class="msg ${promoMsgKind} checkout-result" id="checkoutResult" role="${promoMsgKind === 'err' ? 'alert' : 'status'}">${escapeHtml(promoMsg)}</div>` : ''}
       <div id="orderPaymentArea"></div>
       ${cartWhatsappUrl
         ? `<a class="btnlink ghostlink cart-checkout" target="_blank" rel="noopener" href="${escapeHtml(cartWhatsappUrl)}">${cartFinalized && pixDirectEnabled() ? 'Enviar comprovante pelo WhatsApp'
@@ -3374,7 +3526,7 @@ if (pub.mode === 'catalogo') {
           ? 'A loja ainda não cadastrou o WhatsApp para receber pedidos.'
           : 'A loja não exibe WhatsApp nesta página. Seu pedido fica registrado, você acompanha pelo seu perfil e a loja pode falar com você pelo número que você cadastrou.'}</p>`}
       <button type="button" class="ghost" id="clearCart">Limpar carrinho</button>`
-      : '<div class="empty"><strong>Seu carrinho está vazio</strong>Escolha um produto no catálogo para começar o pedido.</div>';
+      : `${cartUndoHtml}<div class="empty"><strong>Seu carrinho está vazio</strong>Escolha um produto no catálogo para começar o pedido.</div>`;
     // Pagamento do pedido registrado remonta em toda renderizacao
     // do carrinho: redesenhar a tela (configuracao fresca, promo,
     // quantidade) nao apaga o painel Asaas nem o QR do Pix. O valor
@@ -3405,11 +3557,22 @@ if (pub.mode === 'catalogo') {
         }
       }
     }
+    const undoBtn = $('undoCart');
+    if (undoBtn) undoBtn.onclick = () => {
+      if (!cartUndo) return;
+      cart = cartUndo.cart;
+      cartUndo = null;
+      clearTimeout(cartUndoTimer);
+      appliedPromo = ''; realPromoDiscount = null; promoMsg = '';
+      finalizedSignature = ''; finalizedOrder = null;
+      saveCart(); renderCart();
+    };
     $('cartArea').querySelectorAll('[data-qty]').forEach(el => el.onclick = () => {
       const [idx, delta] = el.dataset.qty.split('|').map(Number);
       const item = items[idx];
       const target = cart.find(i => i.productId === item.productId && (i.size || '') === (item.size || ''));
       if (target) {
+        if (delta < 0 && target.qty <= 1) armCartUndo(`${item.name} saiu do carrinho.`);
         target.qty += delta;
         if (target.qty < 1) cart = cart.filter(i => i !== target);
         target.qty = Math.min(10, target.qty);
@@ -3417,9 +3580,13 @@ if (pub.mode === 'catalogo') {
       appliedPromo = ''; realPromoDiscount = null; promoMsg = '';
       finalizedSignature = ''; finalizedOrder = null;
       saveCart(); renderCart();
+      announceSr(target && target.qty >= 1
+        ? `${item.name}: quantidade ${target.qty}.`
+        : `${item.name} saiu do carrinho.`);
     });
     $('cartArea').querySelectorAll('[data-remove]').forEach(el => el.onclick = () => {
       const item = items[Number(el.dataset.remove)];
+      armCartUndo(`${item.name} saiu do carrinho.`);
       cart = cart.filter(i => !(i.productId === item.productId && (i.size || '') === (item.size || '')));
       appliedPromo = ''; realPromoDiscount = null; promoMsg = '';
       finalizedSignature = ''; finalizedOrder = null;
@@ -3427,6 +3594,7 @@ if (pub.mode === 'catalogo') {
     });
     const clear = $('clearCart');
     if (clear) clear.onclick = () => {
+      armCartUndo('Carrinho limpo.');
       cart = []; appliedPromo = ''; promoInput = ''; promoMsg = '';
       finalizedSignature = ''; finalizedOrder = null;
       saveCart(); renderCart();
@@ -3575,6 +3743,7 @@ if (pub.mode === 'catalogo') {
           promoMsg = 'Entre ou crie sua conta para finalizar o pedido.';
           promoMsgKind = 'err';
           renderCart();
+          scrollToCheckoutResult();
           setTimeout(openAccount, 350);
           return;
         }
@@ -3619,9 +3788,11 @@ if (pub.mode === 'catalogo') {
               ? 'auto' : 'smooth',
             block: 'center',
           });
+          else scrollToCheckoutResult();
         } catch (err) {
           promoMsg = friendlyError(err); promoMsgKind = 'err';
           renderCart();
+          scrollToCheckoutResult();
         }
         return;
       }
@@ -3632,6 +3803,7 @@ if (pub.mode === 'catalogo') {
       if (!done.ok) {
         appliedPromo = ''; promoMsg = done.error; promoMsgKind = 'err';
         renderCart();
+        scrollToCheckoutResult();
         if (done.reason === 'precisa_entrar') setTimeout(openAccount, 350);
         return;
       }
@@ -3640,6 +3812,7 @@ if (pub.mode === 'catalogo') {
       promoMsg = 'Pedido pronto. Abrimos o WhatsApp da loja para você enviar.';
       promoMsgKind = 'ok';
       renderCart();
+      scrollToCheckoutResult();
       window.open(done.whatsappUrl, '_blank', 'noopener');
     });
     // Carrinho flutuante no canto: selo soma as unidades; tocar leva ao
@@ -3666,13 +3839,13 @@ if (pub.mode === 'catalogo') {
       ${headerBrandHtml()}
       <nav class="site-nav" aria-label="Navegação da vitrine">
         ${isMeuBemImoveis
-          ? '<a href="#inicio">Início</a><a href="#destaques">Destaques</a><a href="#produtos">Imóveis</a><a href="#imobiliaria">Imobiliária</a>'
+          ? `<a href="#inicio">Início</a>${featuredProducts.length ? '<a href="#destaques">Destaques</a>' : ''}<a href="#produtos">Imóveis</a><a href="#imobiliaria">Imobiliária</a>`
           : isMaisonJulie
-          ? '<a href="#inicio">Início</a><a href="#destaques">Destaques</a><a href="#produtos">Cardápio</a><a href="#loja">A casa</a>'
+          ? `<a href="#inicio">Início</a>${featuredProducts.length ? '<a href="#destaques">Destaques</a>' : ''}<a href="#produtos">Cardápio</a><a href="#loja">A casa</a>`
           : isCasaOlimpia
-          ? '<a href="#inicio">Início</a><a href="#destaques">Destaques</a><a href="#produtos">Catálogo</a><a href="#loja">Loja</a>'
+          ? `<a href="#inicio">Início</a>${featuredProducts.length ? '<a href="#destaques">Destaques</a>' : ''}<a href="#produtos">Catálogo</a><a href="#loja">Loja</a>`
           : isForGirls
-          ? '<a href="#inicio">Início</a><a href="#novidades">Novidades</a><a href="#produtos">Catálogo</a><a href="#loja">Loja</a>'
+          ? `<a href="#inicio">Início</a>${featuredProducts.length ? '<a href="#novidades">Novidades</a>' : ''}<a href="#produtos">Catálogo</a><a href="#loja">Loja</a>`
           : `<a href="#inicio">Início</a>${showBlock('catalog')
           ? '<a href="#produtos">Produtos</a><a href="#carrinho">Carrinho</a>' : ''}<a href="#contato">Contato</a>`}
       </nav>
@@ -3727,7 +3900,9 @@ if (pub.mode === 'catalogo') {
       </div>` : ''}
       ${realMode ? `<div class="row"><input id="catalogSearch" type="search"
         placeholder="Buscar produto..." aria-label="Buscar produto">
-        <button type="button" class="ghost" id="catalogSearchBtn">Buscar</button></div>` : ''}
+        <button type="button" class="ghost" id="catalogSearchBtn">Buscar</button>
+        <button type="button" class="ghost hidden" id="catalogSearchClear">Limpar busca</button></div>
+      <div class="msg" id="catalogSearchMsg" role="status"></div>` : ''}
       <div class="product-grid" id="productGrid"></div>
       <div id="catalogMore"></div>
     </section>
@@ -3859,7 +4034,7 @@ if (pub.mode === 'catalogo') {
     </div>` : ''}
     <div class="footer-bottom">
       <span>© ${new Date().getFullYear()} ${escapeHtml(pub.name)}. Todos os direitos reservados.</span>
-      <span class="footer-partnership">${footerPartnershipHtml()} · ${footerSupportHtml()} · <a href="privacidade">Privacidade</a> · <a href="./">Entrada</a></span>
+      <span class="footer-partnership">${footerPartnershipHtml()} · ${footerSupportHtml()} · <a href="privacidade">Privacidade</a> · <a href="./">Página inicial da Kora</a></span>
     </div>
   </footer>
   ${showBlock('catalog') ? `<div class="product-modal hidden" id="productModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
@@ -3903,14 +4078,39 @@ if (pub.mode === 'catalogo') {
     el.onclick = () => openDetail(el.dataset.mbDetail);
   });
   const catalogSearchBtn = $('catalogSearchBtn');
-  if (catalogSearchBtn) catalogSearchBtn.onclick = () => runOnce(catalogSearchBtn, async () => {
+  const runCatalogSearch = () => runOnce(catalogSearchBtn, async () => {
     productSearch = $('catalogSearch').value.trim();
     activeCategory = '';
-    await loadMoreRealCollection(db, 'products', pub.id,
-      { search: productSearch }, { public: true });
-    pub = publicShopBySlug(db, slug);
+    // Chips acompanham o reset da categoria (V5).
+    document.querySelectorAll('[data-cat]').forEach(x => {
+      const selected = x.dataset.cat === '';
+      x.classList.toggle('sel', selected);
+      x.setAttribute('aria-pressed', String(selected));
+    });
+    $('catalogSearchClear')?.classList.toggle('hidden', !productSearch);
+    const searchMsg = $('catalogSearchMsg');
+    try {
+      await loadMoreRealCollection(db, 'products', pub.id,
+        { search: productSearch }, { public: true });
+      pub = publicShopBySlug(db, slug);
+      if (searchMsg) { searchMsg.textContent = ''; searchMsg.className = 'msg'; }
+    } catch (err) {
+      if (searchMsg) {
+        searchMsg.textContent = `Não consegui buscar agora: ${friendlyError(err)} `
+          + 'Confira a internet e tente de novo.';
+        searchMsg.className = 'msg err';
+      }
+      return;
+    }
     renderProducts();
   });
+  if (catalogSearchBtn) {
+    catalogSearchBtn.onclick = runCatalogSearch;
+    $('catalogSearch').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); runCatalogSearch(); }
+    });
+    $('catalogSearchClear').onclick = () => clearCatalogSearch();
+  }
   bindThemeToggle();
   bindAccount();
   onCustomerChanged = () => {
@@ -3943,27 +4143,27 @@ if (pub.mode === 'catalogo') {
   // Kit premium so da For Girl's: import dinamico, outras lojas
   // nem baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isForGirls) {
-    import('./js/for-girls.js?v=20261220b')
+    import('./js/for-girls.js?v=20261220e')
       .then(m => m.initForGirlsPremium()).catch(() => {});
   }
   // Kit premium so da Casa Olimpia: import dinamico, outras
   // lojas nem baixam o arquivo. Falha de efeito nunca derruba
   // a vitrine.
   if (isCasaOlimpia) {
-    import('./js/casa-olimpia.js?v=20261220b')
+    import('./js/casa-olimpia.js?v=20261220e')
       .then(m => m.initCasaOlimpiaPremium()).catch(() => {});
   }
   // Kit premium so da Maison Julie Douceur: import dinamico,
   // outras lojas nem baixam o arquivo. Falha de efeito nunca
   // derruba a vitrine.
   if (isMaisonJulie) {
-    import('./js/maison-julie-douceur.js?v=20261220b')
+    import('./js/maison-julie-douceur.js?v=20261220e')
       .then(m => m.initMaisonJuliePremium()).catch(() => {});
   }
   // Kit premium so da Meu Bem Imoveis, padrao normal sem 3D:
   // import dinamico, outras lojas nem baixam o arquivo.
   if (isMeuBemImoveis) {
-    import('./js/meu-bem-imoveis.js?v=20261220b')
+    import('./js/meu-bem-imoveis.js?v=20261220e')
       .then(m => m.initMeuBemImoveisPremium()).catch(() => {});
   }
 } else {
@@ -4039,7 +4239,7 @@ $('page').innerHTML = `
             <p class="sub" style="margin:10px 0 0">Escolha o serviço, o profissional, o dia e o horário. Leva menos de um minuto.</p>
           </div>
           ${hoursNote() ? `<div class="booking-hours-note">${ICONS.clock}
-            <span>Atendimento<strong>${escapeHtml(hoursNote())}</strong></span></div>` : ''}
+            <span>Atendimento<strong>${escapeHtml(hoursNote())}</strong>${openNowBadgeHtml()}</span></div>` : ''}
         </div>
         <div class="steps-bar" id="stepsBar"></div>
         <div class="booking-grid">
@@ -4219,6 +4419,7 @@ $('page').innerHTML = `
         </article>` : contactHiddenCardHtml()}
         ${!isAvuado && hoursRows ? `<article class="contact-card">
           <h3>Horário de funcionamento</h3>
+          ${openNowBadgeHtml()}
           ${hoursRows}
         </article>` : ''}
       </div>
@@ -4262,12 +4463,13 @@ $('page').innerHTML = `
       </div>
       ${!isAvuado && !isFarmvet && !isEspacoSimonePostal && hoursSorted.length ? `<div>
         <h3>Horário de funcionamento</h3>
+        ${openNowBadgeHtml()}
         <ul>${hoursSorted.map(h => `<li>${WEEKDAYS[h.weekday]}: ${h.open && h.close ? `${h.open} às ${h.close}` : 'Fechado'}</li>`).join('')}</ul>
       </div>` : ''}
     </div>
     <div class="footer-bottom">
       <span>© ${new Date().getFullYear()} ${escapeHtml(pub.name)}. Todos os direitos reservados.</span>
-      <span class="footer-partnership">${footerPartnershipHtml()} · ${footerSupportHtml()} · <a href="privacidade">Privacidade</a> · <a href="./">Entrada</a></span>
+      <span class="footer-partnership">${footerPartnershipHtml()} · ${footerSupportHtml()} · <a href="privacidade">Privacidade</a> · <a href="./">Página inicial da Kora</a></span>
     </div>
   </footer>
   ${accountModalHtml()}
@@ -4289,20 +4491,20 @@ if (!showBlock('booking') || bookingBlockedByVisibility) {
   // Kit premium so da Avuado: import dinamico, outras lojas nem
   // baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isAvuado) {
-    import('./js/avuado.js?v=20261220b')
+    import('./js/avuado.js?v=20261220e')
       .then(m => m.initAvuadoPremium()).catch(() => {});
   }
   // Kit premium so da Farmvet: import dinamico, outras lojas
   // nem baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isFarmvet) {
-    import('./js/farmvet.js?v=20261220b')
+    import('./js/farmvet.js?v=20261220e')
       .then(m => m.initFarmvetPremium()).catch(() => {});
   }
   // Kit premium so do Espaco Simone Postal: import dinamico,
   // outras lojas nem baixam o arquivo. Falha de efeito nunca
   // derruba a vitrine.
   if (isEspacoSimonePostal) {
-    import('./js/espaco-simone-postal.js?v=20261220b')
+    import('./js/espaco-simone-postal.js?v=20261220e')
       .then(m => m.initEspacoSimonePostalPremium()).catch(() => {});
   }
 } else {
@@ -4312,8 +4514,18 @@ const today = new Date(); today.setHours(0, 0, 0, 0);
 let selectedServiceId = pub.services.find(s => s.active !== false)?.id || null;
 let selectedBarberId = pub.barbers[0]?.id || null;
 let selectedDate = isoLocal(today);
+{
+  // Hoje fechado nao nasce selecionado (V11): avanca ate o proximo
+  // dia com atendimento, dentro da semana.
+  const closedWeekdays = new Set(pub.hours.filter(h => !h.open).map(h => h.weekday));
+  for (let add = 0; add < 7 && closedWeekdays.has(new Date(
+    today.getFullYear(), today.getMonth(), today.getDate() + add).getDay()); add++) {
+    selectedDate = isoLocal(new Date(
+      today.getFullYear(), today.getMonth(), today.getDate() + add + 1));
+  }
+}
 let selectedTime = null;
-let cursor = new Date(today.getFullYear(), today.getMonth(), 1);
+let cursor = new Date(Number(selectedDate.slice(0, 4)), Number(selectedDate.slice(5, 7)) - 1, 1);
 const maxCursor = new Date(today.getFullYear(), today.getMonth() + 3, 1);
 // Escolhas que a pessoa fez com o dedo (os padroes pre-selecionados nao
 // contam): alimentam o botao flutuante de resumo, equivalente ao
@@ -4497,6 +4709,9 @@ function renderMyAppointments() {
       : '<p class="sub">Você ainda não tem agendamento nesta empresa.</p>'}
   </div>`;
   area.querySelectorAll('[data-cancel-appt]').forEach(el => el.onclick = async () => {
+    const appt = mine.find(a => a.id === el.dataset.cancelAppt);
+    const when = appt ? `${appt.serviceName} em ${dateLabel(appt.date)} às ${appt.time}` : 'este agendamento';
+    if (!window.confirm(`Cancelar ${when}? O horário volta a ficar livre para outra pessoa.`)) return;
     try {
       if (realMode) {
         await realCancelAppointment(el.dataset.cancelAppt);
@@ -4548,10 +4763,14 @@ if ($('bookingGoogle')) $('bookingGoogle').onclick = startGoogle;
 });
 
 function renderSteps() {
+  // Etapa so conclui apos o toque (V8): servico, profissional e data
+  // pre-selecionados nao nascem "concluidos" sem a pessoa escolher.
+  // A conta tambem aparece na lista antes de ser exigida no fim.
   const steps = [
-    ['Serviço', 'Escolha o serviço', Boolean(selectedServiceId)],
-    ['Profissional', 'Escolha o profissional', Boolean(selectedBarberId)],
+    ['Serviço', 'Escolha o serviço', bookingChoices.has('service')],
+    ['Profissional', 'Escolha o profissional', bookingChoices.has('barber')],
     ['Data e hora', 'Selecione data e horário', Boolean(selectedTime)],
+    ['Entrar ou criar conta', customer ? 'Conta pronta' : 'Para confirmar o agendamento', Boolean(customer)],
     ['Confirmar', 'Revise e confirme', false],
   ];
   const current = steps.findIndex(s => !s[2]);
@@ -4566,7 +4785,7 @@ function renderSteps() {
 
 function renderPicks() {
   $('serviceList').innerHTML = pub.services.length ? pub.services.map(s => `
-    <button type="button" class="pick${s.id === selectedServiceId ? ' sel' : ''}${s.active === false ? ' sold-out' : ''}" data-service="${s.id}"${s.active === false ? ' disabled aria-disabled="true"' : ''}>
+    <button type="button" class="pick${s.id === selectedServiceId ? ' sel' : ''}${s.active === false ? ' sold-out' : ''}" data-service="${s.id}" aria-pressed="${s.id === selectedServiceId}"${s.active === false ? ' disabled aria-disabled="true"' : ''}>
       <span class="pick-main"><strong>${clean(s.name)}</strong>
       <small>${s.active === false ? 'Indisponível' : `${s.durationMin} min`}</small></span>
       <span class="pick-price">${escapeHtml(s.priceLabel)}</span>
@@ -4578,7 +4797,7 @@ function renderPicks() {
         ? 'A empresa ainda não cadastrou os serviços.'
         : 'A empresa ocultou os serviços desta página.'}</small></div>`;
   $('barberList').innerHTML = pub.barbers.length ? pub.barbers.map(b => `
-    <button type="button" class="pick${b.id === selectedBarberId ? ' sel' : ''}" data-barber="${b.id}">
+    <button type="button" class="pick${b.id === selectedBarberId ? ' sel' : ''}" data-barber="${b.id}" aria-pressed="${b.id === selectedBarberId}">
       <span class="avatar">${escapeHtml(initials(b.name))}</span>
       <span class="pick-main"><strong>${escapeHtml(b.name)}</strong>
       <small>${escapeHtml(pub.segment || 'Profissional')}</small></span>
@@ -4617,7 +4836,8 @@ function renderCalendar() {
     const iso = isoLocal(date);
     const disabled = date < today || closedWeekdays.has(date.getDay());
     cells += `<button type="button" class="day${iso === selectedDate ? ' sel' : ''}${iso === isoLocal(today) ? ' today' : ''}"
-      data-day="${iso}" ${disabled ? 'disabled' : ''} aria-label="${dateLabel(iso)}">${day}</button>`;
+      data-day="${iso}" ${disabled ? 'disabled' : ''} aria-pressed="${iso === selectedDate}"
+      aria-label="${dateLabel(iso)}${disabled ? ', sem atendimento' : ''}">${day}</button>`;
   }
   $('calendarArea').innerHTML = `
     <div class="calendar-head">
@@ -4684,9 +4904,22 @@ function renderSlots() {
   } else {
     slots = publicAvailability(db, pub.id, selectedBarberId, selectedServiceId, selectedDate);
   }
-  $('slots').innerHTML = slots.length
-    ? slots.map(t => `<button type="button" class="slot${t === selectedTime ? ' sel' : ''}" data-t="${t}">${t}</button>`).join('')
-    : '<small>Nenhum horário livre nesse dia. Tente outra data.</small>';
+  if (!slots.length) {
+    const [yy, mm, dd] = selectedDate.split('-').map(Number);
+    const dayHours = pub.hours.find(h => h.weekday === new Date(yy, mm - 1, dd).getDay());
+    const now = new Date();
+    const closeMin = dayHours?.close
+      ? Number(dayHours.close.slice(0, 2)) * 60 + Number(dayHours.close.slice(3, 5)) : null;
+    const emptySlots = !dayHours?.open || !dayHours?.close
+      ? 'A empresa não atende nesse dia. Escolha outra data no calendário.'
+      : selectedDate === isoLocal(today) && closeMin !== null
+          && now.getHours() * 60 + now.getMinutes() >= closeMin
+        ? 'O atendimento de hoje já terminou. Escolha outra data no calendário.'
+        : 'Horários lotados nesse dia. Tente outra data.';
+    $('slots').innerHTML = `<small>${emptySlots}</small>`;
+    return;
+  }
+  $('slots').innerHTML = slots.map(t => `<button type="button" class="slot${t === selectedTime ? ' sel' : ''}" data-t="${t}" aria-pressed="${t === selectedTime}">${t}</button>`).join('');
   $('slots').querySelectorAll('[data-t]').forEach(el => el.onclick = () => {
     selectedTime = el.dataset.t;
     const isNew = !bookingChoices.has('time');
@@ -4732,7 +4965,7 @@ function renderBookingProducts() {
           <button type="button" class="ghost detail-link" data-bp-detail="${p.id}">Ver detalhes</button></span>
         <span class="qty-ctrl">
           <button type="button" data-bp-qty="${p.id}|-1" aria-label="Tirar ${escapeHtml(p.name)}">−</button>
-          <strong>${sel.qty}</strong>
+          <strong aria-live="polite" aria-label="Quantidade de ${escapeHtml(p.name)}: ${sel.qty}">${sel.qty}</strong>
           <button type="button" data-bp-qty="${p.id}|1" aria-label="Adicionar ${escapeHtml(p.name)}">+</button>
         </span>
       </div>`;
@@ -4822,11 +5055,12 @@ function renderBookingProductDetail() {
       ${prod.sizes.length ? `<div class="detail-field"><span>Tamanho</span>
         <div class="size-chips">${prod.sizes.map(sz =>
           `<button type="button" data-bp-detail-size="${escapeHtml(sz)}"
-            class="${sz === bpDetailState.size ? 'sel' : ''}">${escapeHtml(sz)}</button>`).join('')}</div></div>` : ''}
+            class="${sz === bpDetailState.size ? 'sel' : ''}"
+            aria-pressed="${sz === bpDetailState.size}">${escapeHtml(sz)}</button>`).join('')}</div></div>` : ''}
       <div class="detail-field"><span>Quantidade</span>
         <span class="qty-ctrl">
           <button type="button" data-bp-detail-qty="-1" aria-label="Diminuir quantidade">−</button>
-          <strong>${bpDetailState.qty}</strong>
+          <strong aria-live="polite" aria-label="Quantidade: ${bpDetailState.qty}">${bpDetailState.qty}</strong>
           <button type="button" data-bp-detail-qty="1" aria-label="Aumentar quantidade">+</button>
         </span></div>
       <button type="button" id="bpDetailAdd">Adicionar ao agendamento · ${formatBRL(prod.priceCents * bpDetailState.qty)}</button>
@@ -4870,6 +5104,7 @@ function renderBookingProductDetail() {
   $('bpDetailAdd').onclick = e => {
     addBookingExtra(prod.id, bpDetailState.size, bpDetailState.qty);
     e.currentTarget.textContent = 'Adicionado ✓';
+    announceSr('Adicionado ao agendamento.');
     setTimeout(closeBookingProductDetail, 650);
   };
   body.querySelectorAll('[data-bp-related-add]').forEach(el => el.onclick = ev => {
@@ -4923,22 +5158,29 @@ function renderSummary() {
     + line('Valor do serviço', s ? escapeHtml(s.priceLabel) : '-')
     + extras.items.map(i => line(
         `${i.qty}x ${clean(i.name)}${i.size ? ` (${escapeHtml(i.size)})` : ''}`,
-        formatBRL(i.subtotalCents))).join('')
+        priceText(i.subtotalCents))).join('')
     + (extras.items.length
-      ? line('Total dos produtos', extras.totalLabel,
+      ? line(extras.hasUnpricedItems && extras.totalCents > 0
+          ? 'Total parcial dos produtos' : 'Total dos produtos',
+          extras.totalLabel,
           serviceCents === null && !discountCents ? 'total' : '')
       : '')
     + (promo && discountCents > 0
       ? line(`Desconto (${escapeHtml(promo.code)})`, `−${formatBRL(discountCents)}`, 'discount')
       : '')
     + (serviceCents !== null && (extras.items.length || discountCents > 0)
-      ? line(discountCents > 0 ? 'Total final' : 'Total geral',
-          formatBRL(Math.max(0, serviceCents + extras.totalCents - discountCents)), 'total')
+      ? line((discountCents > 0 ? 'Total final' : 'Total geral')
+          + (extras.hasUnpricedItems ? ' parcial' : ''),
+          formatBRL(Math.max(0, serviceCents + extras.totalCents - discountCents))
+          + (extras.hasUnpricedItems ? ' + itens a consultar' : ''), 'total')
       : '')
     + (serviceCents === null && extras.items.length
       ? (discountCents > 0
         ? line('Total dos produtos com desconto',
-            formatBRL(Math.max(0, extras.totalCents - discountCents)), 'total')
+            extras.totalCents - discountCents > 0
+              ? formatBRL(Math.max(0, extras.totalCents - discountCents))
+                + (extras.hasUnpricedItems ? ' + itens a consultar' : '')
+              : 'Consultar valor', 'total')
         : '')
         + '<p class="sub summary-note">O valor do serviço é confirmado com a empresa; '
         + (promo

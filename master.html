@@ -12,8 +12,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261220b">
-<script src="js/image-fallback.js?v=20261220b"></script>
+<link rel="stylesheet" href="css/style.css?v=20261220e">
+<script src="js/image-fallback.js?v=20261220e"></script>
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
   .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
@@ -24,6 +24,7 @@
 </style>
 </head>
 <body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 <div class="demo-tag hidden" id="modeTag">DEMONSTRAÇÃO - dados fictícios</div>
 
 <div id="loginView">
@@ -37,12 +38,27 @@
         Entre com sua conta real de dono da Kora.</p>
       <p class="sub hidden" id="demoHint">DEMONSTRAÇÃO (conta fictícia,
         separada da conta real): master@kora.demo / demo-master-123.</p>
-      <label for="email">E-mail</label>
-      <input id="email" type="email" autocomplete="username" placeholder="seu@email.com">
-      <label for="password">Senha</label>
-      <input id="password" type="password" autocomplete="current-password">
-      <div class="captcha-slot" id="loginCaptcha"></div>
-      <button id="loginBtn">Entrar</button>
+      <form id="loginForm" novalidate>
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="username" placeholder="seu@email.com">
+        <label for="password">Senha</label>
+        <div class="password-wrap">
+          <input id="password" type="password" autocomplete="current-password" placeholder="Sua senha">
+          <button type="button" id="togglePassword" class="toggle-password"
+            aria-label="Mostrar senha" aria-pressed="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+        <div class="captcha-slot" id="loginCaptcha"></div>
+        <button id="loginBtn" type="submit">Entrar no Kora Master</button>
+        <p class="split-master" style="margin-top:14px">
+          <a href="#" id="forgotLink">Esqueci minha senha</a></p>
+        <div class="msg" id="loginMsg" role="alert"></div>
+      </form>
       <form id="mfaForm" novalidate hidden>
         <p class="sub">Sua conta tem verificação em duas etapas. Digite o
           código de 6 dígitos do aplicativo autenticador.</p>
@@ -50,11 +66,10 @@
         <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code"
           maxlength="6" placeholder="000000">
         <button id="mfaBtn" type="submit">Confirmar código e entrar</button>
+        <p class="split-master" style="margin-top:14px">
+          <a href="#" id="mfaBack">Voltar para entrar</a></p>
         <div class="msg" id="mfaMsg" role="alert"></div>
       </form>
-      <p class="split-master" style="margin-top:14px">
-        <a href="#" id="forgotLink">Esqueci minha senha</a></p>
-      <div class="msg" id="loginMsg"></div>
       <form id="recoveryForm" novalidate hidden>
         <label for="recoveryEmail">E-mail da conta</label>
         <input id="recoveryEmail" type="email" autocomplete="username"
@@ -96,13 +111,14 @@
   <div class="main">
     <header class="topbar">
       <div class="titles">
-        <h1 id="areaTitle">Visão do CEO</h1>
+        <h1 id="areaTitle" tabindex="-1">Visão do CEO</h1>
         <small id="areaSub">Faturamento, empresas e alertas da Kora</small>
+        <small class="topbar-shop">Kora Master · Painel do CEO</small>
       </div>
       <span class="demo-pill topbar-pill hidden" id="modePillTop">DEMONSTRAÇÃO</span>
     </header>
     <div class="sub-banner hidden" id="syncBanner" role="alert"></div>
-    <main class="content">
+    <main class="content" id="conteudo" tabindex="-1">
       <section id="tab-ceo" class="dashboard">
         <div class="stat-grid ceo-stat-grid" id="ceoStats"></div>
         <div class="overview-grid">
@@ -156,7 +172,7 @@
           </div>
           <div id="shops"></div>
           <div id="shopsMore"></div>
-          <div class="msg" id="shopsMsg"></div>
+          <div class="msg" id="shopsMsg" role="status"></div>
         </div>
       </section>
 
@@ -176,27 +192,27 @@
           </div>
           <div id="createFormWrap">
           <div class="form-grid">
-            <div><label>Nome da empresa</label>
+            <div><label for="newName">Nome da empresa</label>
               <input id="newName" placeholder="Empresa Exemplo"></div>
-            <div><label>Link do cliente (final do endereço)</label>
+            <div><label for="newSlug">Link do cliente (final do endereço)</label>
               <input id="newSlug" placeholder="empresa-exemplo"></div>
-            <div><label>E-mail de login do dono</label>
+            <div><label for="newEmail">E-mail de login do dono</label>
               <input id="newEmail" type="email" placeholder="dono@exemplo.local"></div>
-            <div><label>Senha inicial do dono (mínimo 8 caracteres)</label>
+            <div><label for="newPassword">Senha inicial do dono (mínimo 8 caracteres)</label>
               <input id="newPassword" type="password"></div>
-            <div><label>WhatsApp da loja (opcional, com DDD)</label>
+            <div><label for="newWhats">WhatsApp da loja (opcional, com DDD)</label>
               <input id="newWhats" inputmode="tel" placeholder="Deixe vazio se não tiver"></div>
-            <div><label>Segmento</label>
+            <div><label for="newSegment">Segmento</label>
               <input id="newSegment" placeholder="Barbearia, salão, pet shop..."></div>
-            <div><label>Cidade</label>
+            <div><label for="newCity">Cidade</label>
               <input id="newCity" placeholder="Cidade da empresa"></div>
-            <div><label>Plano da assinatura</label>
+            <div><label for="newPlan">Plano da assinatura</label>
               <input id="newPlan" placeholder="Mensal"></div>
-            <div><label>Mensalidade (R$/mês)</label>
+            <div><label for="newMonthly">Mensalidade (R$/mês)</label>
               <input id="newMonthly" inputmode="decimal" value="124,90">
               <small>Preço decidido da Kora: R$ 124,90/mês por empresa.
                 Permanente (presente) fica R$ 0.</small></div>
-            <div><label>Status da assinatura</label>
+            <div><label for="newStatus">Status da assinatura</label>
               <select id="newStatus">
                 <option value="ativa">Ativa</option>
                 <option value="teste">Teste</option>
@@ -205,11 +221,11 @@
                 <option value="cancelada">Cancelada</option>
                 <option value="permanente">Permanente (presente)</option>
               </select></div>
-            <div><label>Fim do teste (se for teste)</label>
+            <div><label for="newTrialEnds">Fim do teste (se for teste)</label>
               <input id="newTrialEnds" type="date"></div>
-            <div><label>Vencimento da assinatura</label>
+            <div><label for="newDue">Vencimento da assinatura</label>
               <input id="newDue" type="date"></div>
-            <div><label>Tipo da empresa</label>
+            <div><label for="newMode">Tipo da empresa</label>
               <select id="newMode">
                 <option value="agenda">Agenda de serviços</option>
                 <option value="catalogo">Loja / catálogo</option>
@@ -217,7 +233,7 @@
           </div>
           <button id="createBtn">Criar empresa</button>
           </div>
-          <div class="msg" id="createMsg"></div>
+          <div class="msg" id="createMsg" role="status"></div>
         </div>
       </section>
 
@@ -283,24 +299,24 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261220b';
-import { loadDb, saveDb } from './js/store.js?v=20261220b';
+} from './js/core.js?v=20261220e';
+import { loadDb, saveDb } from './js/store.js?v=20261220e';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError, realVerifyMfa,
   loadMoreRealAudit, loadMoreRealShops, pageMeta, mergeLoadedIntoSnapshot, hasPendingSync,
   serializePendingSync, parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261220b';
-import { mountCaptcha } from './js/captcha.js?v=20261220b';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261220b';
+} from './js/real.js?v=20261220e';
+import { mountCaptcha } from './js/captcha.js?v=20261220e';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261220e';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261220b';
-import { applyCleanUrl } from './js/routes.js?v=20261220b';
-import { mountGlassNav } from './js/glass-nav.js?v=20261220b';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261220b';
-import { loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261220b';
+} from './js/supabase.js?v=20261220e';
+import { applyCleanUrl } from './js/routes.js?v=20261220e';
+import { mountGlassNav } from './js/glass-nav.js?v=20261220e';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261220e';
+import { loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261220e';
 // Link de recuperacao que cair no Master vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth.
 if (parseRecoveryReturn(location.search, location.hash)) {
@@ -336,7 +352,7 @@ try {
   const master = await loadRealMaster();
   if (master?.needsMfa) {
     pendingMfaFactor = master.mfaFactorId;
-    $('mfaForm').hidden = false;
+    showLoginForm('mfaForm');
   }
   if (master?.db) {
     db = master.db;
@@ -403,7 +419,7 @@ function showSyncBanner(text) {
     discard.type = 'button'; discard.className = 'danger';
     discard.textContent = 'Descartar pendentes e recarregar';
     discard.onclick = () => {
-      if (window.confirm('Descartar as alterações pendentes deste aparelho e recarregar a versão do banco?')) {
+      if (window.confirm('Descartar as alterações pendentes deste aparelho e recarregar a versão salva?')) {
         clearPendingSync();
         location.reload();
       }
@@ -502,7 +518,7 @@ async function confirmMutation(backup) {
   }
 }
 const saveErrorText = err => realMode
-  ? `Não salvou no banco: ${friendlyError(err)} A alteração foi desfeita `
+  ? `Não salvou: ${friendlyError(err)} A alteração foi desfeita `
     + 'nesta tela; os campos continuam preenchidos para tentar de novo.'
   : 'Não consegui salvar neste aparelho. A alteração foi desfeita nesta tela.';
 
@@ -561,6 +577,13 @@ addEventListener('beforeunload', event => {
   }
 });
 function show(id, text, kind) { const m = $(id); m.textContent = text; m.className = `msg ${kind}`; }
+// Mensagem dentro do card da empresa (P16): o Lucas ve o resultado
+// onde clicou, sem cacar aviso no fim da lista. Se o card nao estiver
+// na tela (filtro), cai no aviso geral da aba.
+function showShopMsg(id, text, kind) {
+  if ($(`shopMsg-${id}`)) show(`shopMsg-${id}`, text, kind);
+  else show('shopsMsg', text, kind);
+}
 const ERRORS = {
   NAO_AUTORIZADO: 'Acesso não autorizado.',
   NOME_INVALIDO: 'Informe o nome da empresa.',
@@ -620,6 +643,8 @@ function selectTab(tab) {
   }
   $('areaTitle').textContent = TABS[tab][0];
   $('areaSub').textContent = TABS[tab][1];
+  // Foco no titulo ao trocar de aba (auditoria UX 20/12/2026, P15).
+  $('areaTitle').focus({ preventScroll: true });
 }
 document.querySelectorAll('#sideNav button').forEach(b =>
   b.onclick = () => selectTab(b.dataset.tab));
@@ -652,7 +677,7 @@ function renderCeo() {
   const loadedScope = shopsMeta?.hasMore
     ? ` · entre as ${o.totalShops} empresas carregadas` : '';
   const exactNote = key => (Number.isFinite(Number(db.counts?.totals?.[key]))
-    ? 'total no banco' : 'carregados nesta tela');
+    ? 'total cadastrado' : 'mostrando nesta tela');
   $('ceoStats').innerHTML =
     stat('Faturamento mensal', o.mrrCents,
       `${o.activeShops} empresa(s) ativa(s) pagando${loadedScope}`, true, 0, 'ceo:mrr', 'brl')
@@ -680,7 +705,7 @@ function renderCeo() {
     + (o.shopsWithoutCreatedAt
       ? `<p class="sub" style="margin-top:10px">${o.shopsWithoutCreatedAt} empresa(s) sem data de criação registrada, fora do gráfico.</p>` : '')
     + (shopsMeta?.hasMore
-      ? `<p class="sub" style="margin-top:10px">Gráfico das ${o.totalShops} empresas carregadas; há mais no banco.</p>` : '');
+      ? `<p class="sub" style="margin-top:10px">Gráfico das ${o.totalShops} empresas mostradas; há mais empresas.</p>` : '');
 
   const order = ['ativa', 'teste', 'atrasada', 'bloqueada', 'cancelada', 'teste_vencido', 'permanente'];
   $('revenueChart').innerHTML = barChart(
@@ -691,7 +716,7 @@ function renderCeo() {
     })), formatBRL)
     || '<p class="sub">Nenhuma empresa cadastrada ainda.</p>';
   if (shopsMeta?.hasMore) {
-    $('revenueChart').innerHTML += `<p class="sub" style="margin-top:10px">Soma das ${o.totalShops} empresas carregadas; há mais no banco.</p>`;
+    $('revenueChart').innerHTML += `<p class="sub" style="margin-top:10px">Soma das ${o.totalShops} empresas mostradas; há mais empresas.</p>`;
   }
 
   const alertList = (title, items, line) => items.length ? `
@@ -708,7 +733,7 @@ function renderCeo() {
   $('ceoAlerts').innerHTML = (alerts
     || '<p class="sub">Nenhum alerta agora: sem teste vencendo, atraso ou bloqueio.</p>')
     + (shopsMeta?.hasMore
-      ? `<p class="sub" style="margin-top:10px">Alertas das ${o.totalShops} empresas carregadas; há mais no banco.</p>` : '');
+      ? `<p class="sub" style="margin-top:10px">Alertas das ${o.totalShops} empresas mostradas; há mais empresas.</p>` : '');
 
   const t = masterTotals(db, token);
   $('ceoOps').innerHTML = [
@@ -758,34 +783,34 @@ function renderShops() {
       ${sub.dueAt ? ` · vencimento: ${fmtDate(sub.dueAt)}` : ''}<br>
       ${s.mode === 'catalogo' ? `loja/catálogo · ${s.products || 0} produtos` : `${s.professionals} profissionais`} · ${s.clients} clientes · ${s.orders} pedidos · ${s.appointments} agendamentos${realMode ? '' : ` · ${s.subscriptions} assinaturas no clube`}</small>
       <div class="form-grid">
-        <div><label>Status da assinatura</label>
+        <div><label for="sub-status-${s.id}">Status da assinatura</label>
           <select id="sub-status-${s.id}">
             ${['ativa', 'teste', 'atrasada', 'bloqueada', 'cancelada', 'permanente'].map(st =>
               `<option value="${st}"${sub.status === st ? ' selected' : ''}>${STATUS_LABEL[st]}</option>`).join('')}
           </select></div>
-        <div><label>Plano</label>
+        <div><label for="sub-plan-${s.id}">Plano</label>
           <input id="sub-plan-${s.id}" value="${escapeHtml(sub.plan)}" placeholder="Mensal"></div>
-        <div><label>Mensalidade (R$/mês)</label>
+        <div><label for="sub-monthly-${s.id}">Mensalidade (R$/mês)</label>
           <input id="sub-monthly-${s.id}" inputmode="decimal" value="${centsToInput(sub.monthlyCents)}"
             ${sub.permanent ? 'disabled' : ''}>
           <small id="sub-note-${s.id}">${sub.permanent ? 'Permanente (presente): mensalidade e datas ficam travadas em R$ 0 e sem vencimento.' : 'Editável, só o CEO muda.'}</small></div>
-        <div><label>Fim do teste</label>
+        <div><label for="sub-trial-${s.id}">Fim do teste</label>
           <input id="sub-trial-${s.id}" type="date" value="${sub.trialEndsAt || ''}"></div>
-        <div><label>Vencimento</label>
+        <div><label for="sub-due-${s.id}">Vencimento</label>
           <input id="sub-due-${s.id}" type="date" value="${sub.dueAt || ''}"></div>
       </div>
       ${realMode
         ? '<small>Senha do dono real só muda pelo “Esqueci a senha” do próprio dono, na entrada da empresa.</small>'
-        : `<label>Nova senha do dono</label>
+        : `<label for="reset-${s.id}">Nova senha do dono</label>
       <input type="password" id="reset-${s.id}" placeholder="mínimo 8 caracteres">`}
       ${mine
         ? `<button class="open-panel-btn" data-openpanel="${escapeHtml(s.slug)}">Abrir painel da ${escapeHtml(s.name)}</button>
            <small>Você também é dono desta empresa: abre já logado, sem pedir senha de novo.</small>`
         : `<small>Painel do dono é só de quem é dono desta empresa. Aqui você vê só a vitrine dela pelo link acima.</small>`}
       <button class="save-shop-btn" id="save-shop-${s.id}" data-subsave="${s.id}">Salvar alterações</button>
+      <div class="msg" id="shopMsg-${s.id}" role="status"></div>
     </div>
     <span class="actions">
-      <button class="ghost" data-subsave="${s.id}">Salvar assinatura</button>
       <button class="ghost" data-toggle="${s.id}" data-active="${s.active ? '0' : '1'}">${s.active ? 'Bloquear' : 'Reativar'}</button>
       ${realMode ? '' : `<button class="ghost" data-reset="${s.id}">Redefinir senha</button>`}
     </span></div>`;
@@ -860,7 +885,7 @@ function renderShops() {
     // Senha digitada aqui NAO vai junto com a assinatura: avisar em vez
     // de fingir que salvou tudo.
     if ($(`reset-${id}`)?.value) {
-      return show('shopsMsg', 'A nova senha do dono não salva junto com a assinatura. '
+      return showShopMsg(id, 'A nova senha do dono não salva junto com a assinatura. '
         + (realMode
           ? 'Senha de dono real só muda pelo “Esqueci a senha” do próprio dono. Apague o campo de senha e salve a assinatura.'
           : 'Use o botão Redefinir senha para a senha, e Salvar alterações para a assinatura.'), 'err');
@@ -877,7 +902,7 @@ function renderShops() {
     const monthlyCents = status === 'permanente'
       ? 0 : parseMonthlyToCents($(`sub-monthly-${id}`).value);
     if (monthlyCents === null) {
-      return show('shopsMsg', ERRORS.MENSALIDADE_INVALIDA, 'err');
+      return showShopMsg(id, ERRORS.MENSALIDADE_INVALIDA, 'err');
     }
     const bigBtn = $(`save-shop-${id}`);
     bigBtn.disabled = true; el.disabled = true;
@@ -893,15 +918,15 @@ function renderShops() {
       });
       await confirmMutation(backup);
       render();
-      show('shopsMsg', realMode
-        ? 'Alterações salvas no banco.'
+      showShopMsg(id, realMode
+        ? 'Alterações salvas ✓'
         : 'Alterações salvas neste aparelho (demonstração).', 'ok');
     } catch (e) {
       if (!ERRORS[e.message]) revertUnconfirmed(backup);
       bigBtn.disabled = false;
       bigBtn.textContent = 'Salvar alterações (não salvo)';
       bigBtn.classList.add('is-dirty');
-      show('shopsMsg', ERRORS[e.message] || saveErrorText(e), 'err');
+      showShopMsg(id, ERRORS[e.message] || saveErrorText(e), 'err');
     }
   }));
   document.querySelectorAll('[data-toggle]').forEach(el => el.onclick = () => runOnce(el, async () => {
@@ -920,18 +945,18 @@ function renderShops() {
       masterSetShopActive(db, token, el.dataset.toggle, el.dataset.active === '1');
       await confirmMutation(backup);
       render();
-      show('shopsMsg', realMode
-        ? 'Empresa atualizada e salva no banco.'
+      showShopMsg(el.dataset.toggle, realMode
+        ? 'Empresa atualizada e salva ✓'
         : 'Empresa atualizada neste aparelho (demonstração).', 'ok');
     } catch (e) {
       revertUnconfirmed(backup);
       el.disabled = false;
-      show('shopsMsg', saveErrorText(e), 'err');
+      showShopMsg(el.dataset.toggle, saveErrorText(e), 'err');
     }
   }));
   document.querySelectorAll('[data-reset]').forEach(el => el.onclick = () => runOnce(el, async () => {
     if (realMode) {
-      show('shopsMsg', 'Senha de dono real não muda por esta tela: o dono usa “Esqueci a senha” na entrada. Nada foi alterado.', 'err');
+      showShopMsg(el.dataset.reset, 'Senha de dono real não muda por esta tela: o dono usa “Esqueci a senha” na entrada. Nada foi alterado.', 'err');
       return;
     }
     const backup = mutationBackup(['users', 'auditLog']);
@@ -939,25 +964,41 @@ function renderShops() {
       await masterResetOwnerPassword(db, token, el.dataset.reset, $(`reset-${el.dataset.reset}`).value);
       await confirmMutation(backup);
       render();
-      show('shopsMsg', 'Senha do dono redefinida. Ele entra com a senha nova.', 'ok');
+      showShopMsg(el.dataset.reset, 'Senha do dono redefinida. Ele entra com a senha nova.', 'ok');
     } catch (e) {
       if (!ERRORS[e.message]) revertUnconfirmed(backup);
-      show('shopsMsg', ERRORS[e.message] || saveErrorText(e), 'err');
+      showShopMsg(id, ERRORS[e.message] || saveErrorText(e), 'err');
     }
   }));
 }
 
 function renderAudit() {
   const log = masterAuditLog(db, token);
+  const actionLabel = action => {
+    const known = {
+      criar_empresa: 'Criou empresa',
+      ativar_empresa: 'Reativou empresa',
+      desativar_empresa: 'Bloqueou empresa',
+      redefinir_senha_dono: 'Redefiniu a senha do dono',
+      reveal_customer_cpf: 'Revelou CPF de cliente',
+    };
+    if (known[action]) return known[action];
+    if (String(action).startsWith('assinatura_')) {
+      const st = String(action).slice('assinatura_'.length);
+      return `Assinatura: ${STATUS_LABEL[st] || st}`;
+    }
+    const words = String(action || '').replaceAll('_', ' ').trim();
+    return words ? words.charAt(0).toUpperCase() + words.slice(1) : 'Ação registrada';
+  };
   $('audit').innerHTML = log.length ? log.map(l =>
-    `<div class="row"><small>${escapeHtml(String(l.at || '').slice(0, 16).replace('T', ' '))} · ${escapeHtml(l.action)} · ${escapeHtml(l.details)}</small></div>`).join('')
+    `<div class="row"><small>${escapeHtml(String(l.at || '').slice(0, 16).replace('T', ' '))} · ${escapeHtml(actionLabel(l.action))}${l.details ? ` · ${escapeHtml(l.details)}` : ''}</small></div>`).join('')
     : '<p class="sub">Nenhuma ação master registrada ainda.</p>';
   const meta = realMode ? pageMeta(db, 'master', 'auditLog') : null;
   $('auditMore').innerHTML = meta?.hasMore
     ? `<div class="row"><span><small>${loadedTotalNote(meta.loaded, null, true)}.</small></span>`
       + '<button type="button" class="ghost" id="auditLoadMore">Carregar mais</button></div>'
       + '<div class="msg" id="auditMsg" role="status"></div>'
-    : (meta?.loaded ? `<p class="sub">${meta.loaded} registro(s) carregado(s).</p>` : '');
+    : (meta?.loaded ? `<p class="sub">Mostrando ${meta.loaded} registro(s).</p>` : '');
   const more = $('auditLoadMore');
   if (more) more.onclick = () => runOnce(more, async () => {
     more.textContent = 'Carregando...';
@@ -1013,6 +1054,9 @@ function enterPanel() {
   // senha para preencher a toa; o formulario e so da demonstracao.
   $('createRealNotice').classList.toggle('hidden', !realMode);
   $('createFormWrap').classList.toggle('hidden', realMode);
+  document.querySelector('#sideNav button[data-tab="create"]')
+    ?.classList.toggle('hidden', realMode);
+  if (realMode && currentMasterTab === 'create') currentMasterTab = 'shops';
   // Selo de modo so na demonstracao: Master real nao ve selo nenhum.
   $('modePillSide').classList.toggle('hidden', realMode);
   $('modePillTop').classList.toggle('hidden', realMode);
@@ -1023,7 +1067,29 @@ function enterPanel() {
   render();
 }
 
-$('loginBtn').onclick = () => runOnce($('loginBtn'), async () => {
+// Login igual ao da entrada (auditoria UX 20/12/2026, P5/P6):
+// uma tela por vez (entrar, duas etapas ou recuperacao), olho na
+// senha e Enter pelo form.
+function showLoginForm(id) {
+  for (const f of ['loginForm', 'mfaForm', 'recoveryForm']) {
+    $(f).hidden = f !== id;
+  }
+}
+$('togglePassword').onclick = () => {
+  const input = $('password');
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  $('togglePassword').setAttribute('aria-pressed', String(show));
+  $('togglePassword').setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+  input.focus();
+};
+
+$('loginForm').onsubmit = e => {
+  e.preventDefault();
+  const btn = $('loginBtn');
+  const label = btn.textContent;
+  runOnce(btn, async () => {
+  btn.textContent = 'Entrando...';
   const email = $('email').value;
   try {
     if (isDemoEmail(email)) {
@@ -1048,15 +1114,16 @@ $('loginBtn').onclick = () => runOnce($('loginBtn'), async () => {
     }
     if (needsMfa) {
       pendingMfaFactor = mfaFactorId;
-      $('mfaForm').hidden = false;
+      showLoginForm('mfaForm');
       $('mfaCode').focus();
       return;
     }
     location.reload();
   } catch (err) {
     show('loginMsg', friendlyError(err), 'err');
-  } finally { loginCaptcha.reset(); }
-});
+  } finally { loginCaptcha.reset(); btn.textContent = label; }
+  });
+};
 
 $('mfaForm').onsubmit = async e => {
   e.preventDefault();
@@ -1078,13 +1145,17 @@ $('forgotLink').onclick = e => {
   e.preventDefault();
   const email = $('email').value.trim();
   if (email && !isDemoEmail(email)) $('recoveryEmail').value = email;
-  $('recoveryForm').hidden = false;
+  showLoginForm('recoveryForm');
   ensureRecoveryCaptcha();
   $('recoveryEmail').focus();
 };
 $('recoveryBack').onclick = e => {
   e.preventDefault();
-  $('recoveryForm').hidden = true;
+  showLoginForm('loginForm');
+};
+$('mfaBack').onclick = e => {
+  e.preventDefault();
+  showLoginForm('loginForm');
 };
 $('recoveryForm').onsubmit = async e => {
   e.preventDefault();

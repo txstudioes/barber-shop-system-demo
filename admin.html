@@ -12,8 +12,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261220e">
-<script src="js/image-fallback.js?v=20261220e"></script>
+<link rel="stylesheet" href="css/style.css?v=20261220f">
+<script src="js/image-fallback.js?v=20261220f"></script>
 </head>
 <body>
 <a class="skip-link" href="#tabBody">Pular para o conteúdo</a>
@@ -187,8 +187,8 @@ import {
   adminPromoCodes, adminUpsertPromoCode, adminDeletePromoCode,
   adminOrders, adminSetOrderStatus, ORDER_STATUSES, ORDER_STATUS_LABELS,
   adminAccountCustomers, adminRevealCustomerCpf, formatDeliveryAddress, NICHE_MODELS,
-} from './js/core.js?v=20261220e';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261220e';
+} from './js/core.js?v=20261220f';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261220f';
 import {
   loadRealOwner, realCompanyLogin, syncRealOwner, snapshotDb,
   REAL_COMPANY_TOKEN, friendlyError, realChangeOwnerPassword, realVerifyMfa,
@@ -200,20 +200,20 @@ import {
   ownerCancelProfessionalInvite,
   professionalInviteUrl,
   parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261220e';
-import { mountCaptcha } from './js/captcha.js?v=20261220e';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261220e';
-import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261220e';
+} from './js/real.js?v=20261220f';
+import { mountCaptcha } from './js/captcha.js?v=20261220f';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261220f';
+import { mountOwnerPayment, paymentStatusLabel, paymentFeesNoticeHtml } from './js/payment.js?v=20261220f';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261220e';
-import { applyCleanUrl } from './js/routes.js?v=20261220e';
-import { mountGlassNav } from './js/glass-nav.js?v=20261220e';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261220e';
-import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261220e';
-import { normalizePixKey } from './js/pix.js?v=20261220e';
-import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261220e';
+} from './js/supabase.js?v=20261220f';
+import { applyCleanUrl } from './js/routes.js?v=20261220f';
+import { mountGlassNav } from './js/glass-nav.js?v=20261220f';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261220f';
+import { bankTotal, loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261220f';
+import { normalizePixKey } from './js/pix.js?v=20261220f';
+import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261220f';
 // Link de recuperacao que cair na empresa vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth (mesmo fluxo do
 // Master e da entrada).

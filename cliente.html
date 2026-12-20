@@ -27,8 +27,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261220e">
-<script src="js/image-fallback.js?v=20261220e"></script>
+<link rel="stylesheet" href="css/style.css?v=20261220f">
+<script src="js/image-fallback.js?v=20261220f"></script>
 <script>
 // Tema da vitrine escolhido pelo visitante (claro branco / escuro preto),
 // guardado no aparelho. Padrao: escuro, como sempre foi. Roda antes do
@@ -56,7 +56,7 @@ try {
      'css/for-girls.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220e';
+      link.href = href + '?v=20261220f';
       document.head.appendChild(link);
     });
   }
@@ -69,7 +69,7 @@ try {
      'css/casa-olimpia.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220e';
+      link.href = href + '?v=20261220f';
       document.head.appendChild(link);
     });
   }
@@ -82,7 +82,7 @@ try {
      'css/farmvet.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220e';
+      link.href = href + '?v=20261220f';
       document.head.appendChild(link);
     });
   }
@@ -95,7 +95,7 @@ try {
      'css/espaco-simone-postal.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220e';
+      link.href = href + '?v=20261220f';
       document.head.appendChild(link);
     });
   }
@@ -108,7 +108,7 @@ try {
      'css/maison-julie-douceur.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220e';
+      link.href = href + '?v=20261220f';
       document.head.appendChild(link);
     });
   }
@@ -121,7 +121,7 @@ try {
      'css/meu-bem-imoveis.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220e';
+      link.href = href + '?v=20261220f';
       document.head.appendChild(link);
     });
   }
@@ -134,7 +134,7 @@ try {
      'css/avuado.css'].forEach(function (href) {
       var link = document.createElement('link');
       link.rel = 'stylesheet';
-      link.href = href + '?v=20261220e';
+      link.href = href + '?v=20261220f';
       document.head.appendChild(link);
     });
   }
@@ -200,8 +200,8 @@ import {
   formatDeliveryAddress, viaCepUrl, parseViaCepResponse,
   fontById, googleFontsUrl, NICHE_MODEL_SLUGS, buildWhatsAppLink, backgroundOverlayOpacity,
   normalizeWhatsAppDigits,
-} from './js/core.js?v=20261220e';
-import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261220e';
+} from './js/core.js?v=20261220f';
+import { loadDb, loadFreshDemoDb, saveDb } from './js/store.js?v=20261220f';
 import {
   loadRealPublicShop, realCustomer, realCustomerRegister,
   realCustomerLogin, realCustomerLogout, realAvailability,
@@ -211,13 +211,13 @@ import {
   realPreviewPromo, realBook, realCreateOrder, realMyAppointments,
   realMyOrders, realMyPromoUses, realCancelAppointment, friendlyError,
   loadMoreRealCollection, pageMeta, loadRealPublicProductsByIds,
-} from './js/real.js?v=20261220e';
-import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261220e';
-import { mountCaptcha } from './js/captcha.js?v=20261220e';
+} from './js/real.js?v=20261220f';
+import { applyCleanUrl, resolveRoute, takeStoredRoute } from './js/routes.js?v=20261220f';
+import { mountCaptcha } from './js/captcha.js?v=20261220f';
 import {
   checkoutStepsHtml, mountPaymentPanel, paymentStatusLabel,
-} from './js/payment.js?v=20261220e';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261220e';
+} from './js/payment.js?v=20261220f';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261220f';
 
 const $ = id => document.getElementById(id);
 const busyButtons = new WeakSet();
@@ -4143,27 +4143,27 @@ if (pub.mode === 'catalogo') {
   // Kit premium so da For Girl's: import dinamico, outras lojas
   // nem baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isForGirls) {
-    import('./js/for-girls.js?v=20261220e')
+    import('./js/for-girls.js?v=20261220f')
       .then(m => m.initForGirlsPremium()).catch(() => {});
   }
   // Kit premium so da Casa Olimpia: import dinamico, outras
   // lojas nem baixam o arquivo. Falha de efeito nunca derruba
   // a vitrine.
   if (isCasaOlimpia) {
-    import('./js/casa-olimpia.js?v=20261220e')
+    import('./js/casa-olimpia.js?v=20261220f')
       .then(m => m.initCasaOlimpiaPremium()).catch(() => {});
   }
   // Kit premium so da Maison Julie Douceur: import dinamico,
   // outras lojas nem baixam o arquivo. Falha de efeito nunca
   // derruba a vitrine.
   if (isMaisonJulie) {
-    import('./js/maison-julie-douceur.js?v=20261220e')
+    import('./js/maison-julie-douceur.js?v=20261220f')
       .then(m => m.initMaisonJuliePremium()).catch(() => {});
   }
   // Kit premium so da Meu Bem Imoveis, padrao normal sem 3D:
   // import dinamico, outras lojas nem baixam o arquivo.
   if (isMeuBemImoveis) {
-    import('./js/meu-bem-imoveis.js?v=20261220e')
+    import('./js/meu-bem-imoveis.js?v=20261220f')
       .then(m => m.initMeuBemImoveisPremium()).catch(() => {});
   }
 } else {
@@ -4491,20 +4491,20 @@ if (!showBlock('booking') || bookingBlockedByVisibility) {
   // Kit premium so da Avuado: import dinamico, outras lojas nem
   // baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isAvuado) {
-    import('./js/avuado.js?v=20261220e')
+    import('./js/avuado.js?v=20261220f')
       .then(m => m.initAvuadoPremium()).catch(() => {});
   }
   // Kit premium so da Farmvet: import dinamico, outras lojas
   // nem baixam o arquivo. Falha de efeito nunca derruba a vitrine.
   if (isFarmvet) {
-    import('./js/farmvet.js?v=20261220e')
+    import('./js/farmvet.js?v=20261220f')
       .then(m => m.initFarmvetPremium()).catch(() => {});
   }
   // Kit premium so do Espaco Simone Postal: import dinamico,
   // outras lojas nem baixam o arquivo. Falha de efeito nunca
   // derruba a vitrine.
   if (isEspacoSimonePostal) {
-    import('./js/espaco-simone-postal.js?v=20261220e')
+    import('./js/espaco-simone-postal.js?v=20261220f')
       .then(m => m.initEspacoSimonePostalPremium()).catch(() => {});
   }
 } else {

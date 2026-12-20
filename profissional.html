@@ -12,8 +12,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261220e">
-<script src="js/image-fallback.js?v=20261220e"></script>
+<link rel="stylesheet" href="css/style.css?v=20261220f">
+<script src="js/image-fallback.js?v=20261220f"></script>
 </head>
 <body>
 <a class="skip-link" href="#tabBody">Pular para o conteúdo</a>
@@ -140,7 +140,7 @@ window.__koraBootTimer = setTimeout(function () {
 }, 15000);
 </script>
 <script type="module">
-import { escapeHtml, formatBRL, formatDeliveryAddress } from './js/core.js?v=20261220e';
+import { escapeHtml, formatBRL, formatDeliveryAddress } from './js/core.js?v=20261220f';
 import {
   loadRealProfessional, realProfessionalLogin, realProfessionalRegister,
   realProfessionalVerifyMfa, realProfessionalLogout,
@@ -148,18 +148,18 @@ import {
   professionalSetProductStock, professionalBookAppointment,
   professionalCancelAppointment, professionalConfirmPickup,
   fetchAllCustomersForPdf, friendlyError,
-} from './js/real.js?v=20261220e';
-import { mountCaptcha } from './js/captcha.js?v=20261220e';
-import { mountPaymentPanel } from './js/payment.js?v=20261220e';
-import { buildPixPayload, qrSvg } from './js/pix.js?v=20261220e';
-import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261220e';
+} from './js/real.js?v=20261220f';
+import { mountCaptcha } from './js/captcha.js?v=20261220f';
+import { mountPaymentPanel } from './js/payment.js?v=20261220f';
+import { buildPixPayload, qrSvg } from './js/pix.js?v=20261220f';
+import { buildClientsPdf, clientsPdfFilename } from './js/clientes-pdf.js?v=20261220f';
 import {
   PROFESSIONAL_SESSION_KEY, requestPasswordReset,
   resolveRecoverySession, completePasswordRecovery,
-} from './js/supabase.js?v=20261220e';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261220e';
-import { applyCleanUrl } from './js/routes.js?v=20261220e';
-import { mountGlassNav } from './js/glass-nav.js?v=20261220e';
+} from './js/supabase.js?v=20261220f';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261220f';
+import { applyCleanUrl } from './js/routes.js?v=20261220f';
+import { mountGlassNav } from './js/glass-nav.js?v=20261220f';
 
 applyCleanUrl('profissional');
 const $ = id => document.getElementById(id);

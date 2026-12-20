@@ -1,0 +1,413 @@
+/* Meu Bem Imoveis premium (20/12/2026): kit visual gateado
+   pelo slug meu-bem-imoveis. So carrega em
+   koraagenda.com.br/meu-bem-imoveis (cliente.html injeta).
+   Identidade dela, sem redesenhar: a foto de perfil e a logo
+   da imobiliaria, "meu bem IMOVEIS" em serifada creme sobre
+   forma organica vinho #80312C (medido da foto de perfil em
+   20/12/2026), com gorro de Natal da temporada. O laranja do
+   losango da bio e acento secundario, nao a cor principal.
+   Padrao premium normal das outras lojas da caca, sem 3D:
+   decisao do Lucas em 20/12/2026 depois de testar casinha e
+   predio clicavel. Hero com galeria Splide foto grande,
+   atalhos rapidos Comprar, Alugar e WhatsApp para quem tem
+   pressa, cards arredondados normais.
+   Paleta: vinho #80312C, vinho fundo #4A181F, creme #FBF3E7,
+   areia #F1E2CC, dourado #C9A227, laranja bio #E86A1E so em
+   detalhe, texto #38201F. Fontes Playfair Display e Inter.
+   Bibliotecas vendor: Splide, AOS, PhotoSwipe (MIT)
+   e icones Lucide (ISC), licencas em js/vendor/licenses/. */
+html.meu-bem-imoveis-premium {
+  --bg: #fbf3e7;
+  --bg-2: #f6e9d4;
+  --surface: #fffaf1;
+  --surface-2: #f8ecd9;
+  --surface-3: #f1e2cc;
+  --border: rgba(128, 49, 44, .20);
+  --border-2: rgba(128, 49, 44, .38);
+  --text: #38201f;
+  --muted: #75524d;
+  --faint: #97736c;
+  --hero-desc: #f3ddc8;
+  --header-bg: rgba(251, 243, 231, .96);
+  --radius: 26px;
+  --shadow: 0 18px 44px rgba(96, 36, 32, .16);
+  --mb-wine: #80312c;
+  --mb-wine-deep: #5e211e;
+  --mb-wine-bg: #4a181f;
+  --mb-cream: #fbf3e7;
+  --mb-sand: #f1e2cc;
+  --mb-gold: #c9a227;
+  --mb-orange: #e86a1e;
+  --vitrine-bg-overlay-color: 251 243 231;
+}
+html.meu-bem-imoveis-premium body {
+  background:
+    radial-gradient(900px 480px at 88% -6%, rgba(241, 226, 204, .9), transparent 62%),
+    radial-gradient(760px 520px at -10% 32%, rgba(201, 162, 39, .16), transparent 60%),
+    linear-gradient(180deg, #fbf3e7, #f6e9d4 55%, #fbf3e7);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+}
+html.meu-bem-imoveis-premium .theme-toggle { display: none; }
+
+.mb-announce {
+  background: linear-gradient(90deg, var(--mb-wine-bg), var(--mb-wine), var(--mb-wine-bg));
+  color: #fbeedd; text-align: center; font-weight: 800;
+  font-size: .86rem; letter-spacing: .02em; padding: 9px 14px;
+}
+
+html.meu-bem-imoveis-premium .site-header {
+  background: var(--header-bg);
+  border-bottom: 1px solid rgba(128, 49, 44, .30);
+  color: var(--mb-wine-deep);
+}
+html.meu-bem-imoveis-premium .site-brand img {
+  border-radius: 50%; border: 2px solid rgba(201, 162, 39, .65);
+  width: 46px; height: 46px; max-width: 46px; object-fit: cover;
+  background: var(--mb-wine);
+}
+html.meu-bem-imoveis-premium .brand-company {
+  font-family: var(--font-heading); font-size: 1.42rem; color: var(--mb-wine-deep);
+  white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.08;
+}
+@media (max-width: 640px) {
+  html.meu-bem-imoveis-premium .brand-company { font-size: 1.04rem; }
+  html.meu-bem-imoveis-premium .site-brand img { width: 40px; height: 40px; }
+}
+html.meu-bem-imoveis-premium .site-brand .brand-name small { color: var(--mb-wine); }
+html.meu-bem-imoveis-premium .site-nav a { color: var(--mb-wine-deep); }
+html.meu-bem-imoveis-premium .site-nav a:hover { border-bottom-color: var(--mb-gold); }
+html.meu-bem-imoveis-premium .account-btn {
+  border-radius: 999px; border: 1px solid rgba(128, 49, 44, .45);
+  background: #fffaf1; color: var(--mb-wine-deep);
+}
+html.meu-bem-imoveis-premium .kora-partnership { color: var(--mb-wine-deep); }
+
+/* Hero vinho profundo com galeria Splide foto grande,
+   igual as outras lojas da caca. Sem arco: retangulo
+   premium arredondado. */
+.mb-hero {
+  background:
+    radial-gradient(860px 440px at 88% -10%, rgba(201, 162, 39, .30), transparent 60%),
+    radial-gradient(700px 420px at -8% 110%, rgba(232, 106, 30, .20), transparent 60%),
+    linear-gradient(160deg, #5e211e, var(--mb-wine-bg) 62%, #381014);
+  color: #fbeedd; overflow: hidden;
+}
+.mb-hero-inner {
+  max-width: 1280px; margin: 0 auto;
+  padding: clamp(24px, 4vw, 48px) 28px clamp(34px, 5vw, 56px);
+  display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+  gap: clamp(22px, 4vw, 52px); align-items: center;
+}
+.mb-hero-copy .mb-kicker {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: #f0cf8a; font-weight: 800; font-size: .8rem;
+  letter-spacing: .16em; text-transform: uppercase;
+}
+.mb-hero-copy .mb-kicker svg { width: 17px; height: 17px; color: var(--mb-gold); }
+.mb-hero-copy h1 {
+  font-family: var(--font-heading); font-weight: 700;
+  font-size: clamp(2.7rem, 7vw, 4.8rem); line-height: 1.06;
+  color: #fff6e8; text-wrap: balance; margin-top: 12px;
+}
+.mb-hero-copy p { color: var(--hero-desc); margin-top: 14px; max-width: 48ch; font-size: 1.04rem; }
+.mb-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.mb-hero-actions .btnlink { margin: 0; }
+.mb-slogans { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 20px; }
+.mb-slogans span {
+  padding: 8px 13px; border-radius: 999px; font-size: .85rem; font-weight: 700;
+  color: #fbeedd; border: 1px solid rgba(240, 207, 138, .45);
+  background: rgba(255, 246, 232, .10);
+}
+html.meu-bem-imoveis-premium .btnlink {
+  border-radius: 999px; font-weight: 800;
+  background: linear-gradient(135deg, var(--mb-gold), #a8841c);
+  color: #381014; border: 1px solid rgba(201, 162, 39, .7);
+  box-shadow: 0 12px 28px rgba(201, 162, 39, .30);
+}
+html.meu-bem-imoveis-premium .btnlink:hover { filter: brightness(1.07); }
+html.meu-bem-imoveis-premium .btnlink.ghostlink {
+  background: rgba(255, 250, 241, .92); color: var(--mb-wine-deep);
+  border: 1px solid rgba(128, 49, 44, .45); box-shadow: none;
+}
+.mb-hero .btnlink.ghostlink {
+  background: rgba(255, 246, 232, .10); color: #fbeedd;
+  border: 1px solid rgba(240, 207, 138, .55);
+}
+
+.mb-hero .mb-splide { min-width: 0; }
+.mb-hero .mb-slide { aspect-ratio: 4 / 3.2; }
+.mb-hero-actions .mb-quick { width: auto; margin: 0; cursor: pointer; font: inherit; }
+.mb-hero-actions .mb-quick.sel { outline: 3px solid var(--mb-gold); outline-offset: 2px; }
+@media (max-width: 860px) {
+  .mb-hero-inner { grid-template-columns: 1fr; padding: 20px 16px 38px; }
+  .mb-hero .mb-slide { aspect-ratio: 4 / 3; }
+}
+.mb-aviso { max-width: 1280px; margin: 18px auto 0; padding: 0 28px; }
+.mb-aviso p {
+  border: 1px dashed rgba(128, 49, 44, .5); border-radius: 18px;
+  background: rgba(241, 226, 204, .6); color: var(--mb-wine-deep);
+  padding: 13px 17px; font-size: .92rem;
+}
+@media (max-width: 860px) { .mb-aviso { padding: 0 16px; } }
+
+html.meu-bem-imoveis-premium .site-section { padding-top: 44px; }
+html.meu-bem-imoveis-premium .site-section > h2 {
+  font-family: var(--font-heading); font-size: clamp(1.7rem, 4.6vw, 2.4rem);
+  color: var(--mb-wine-deep);
+}
+html.meu-bem-imoveis-premium .site-section > h2::after {
+  background: linear-gradient(90deg, var(--mb-wine), var(--mb-gold));
+  width: 64px; height: 4px; border-radius: 999px;
+}
+html.meu-bem-imoveis-premium .sub { color: var(--muted); }
+
+.mb-chips {
+  display: flex; gap: 10px; overflow-x: auto; padding: 4px 2px 10px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.mb-chips::-webkit-scrollbar { display: none; }
+.mb-chips a, .mb-chips button {
+  flex: 0 0 auto; width: auto; margin: 0; text-decoration: none;
+  padding: 11px 18px; border-radius: 999px; font-weight: 800; font-size: .92rem;
+  background: #fffaf1; color: var(--mb-wine-deep);
+  border: 1px solid rgba(128, 49, 44, .35);
+  box-shadow: 0 8px 20px rgba(96, 36, 32, .08);
+}
+.mb-chips a:hover, .mb-chips button:hover { background: var(--mb-sand); color: var(--mb-wine-deep); }
+.mb-chips button.sel {
+  background: linear-gradient(135deg, var(--mb-wine), var(--mb-wine-deep));
+  color: #fbeedd; border-color: transparent;
+}
+
+/* Destaques: fileira horizontal, foto grande */
+.mb-news {
+  display: grid; grid-auto-flow: column;
+  grid-auto-columns: minmax(230px, 280px);
+  gap: 16px; overflow-x: auto; padding: 6px 2px 14px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.mb-news::-webkit-scrollbar { display: none; }
+.mb-news-card {
+  border-radius: 26px; overflow: hidden; background: #fffaf1; cursor: pointer;
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 36px rgba(96, 36, 32, .12);
+  text-align: left; padding: 0; margin: 0; width: auto; color: var(--text);
+  font-weight: 400;
+}
+.mb-news-card:hover { background: #fffaf1; }
+.mb-news-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.mb-news-info { padding: 14px 16px 16px; display: grid; gap: 4px; }
+.mb-news-info small {
+  color: var(--mb-wine); font-weight: 800; letter-spacing: .08em;
+  text-transform: uppercase; font-size: .72rem;
+}
+.mb-news-info strong { font-size: 1rem; line-height: 1.25; }
+.mb-news-info .price { color: var(--mb-wine-deep); font-weight: 800; }
+
+/* Imovel destaque em card normal sobre areia dourada */
+.mb-highlight {
+  border-radius: 32px; overflow: hidden;
+  background:
+    radial-gradient(700px 380px at 90% 0%, rgba(201, 162, 39, .35), transparent 60%),
+    linear-gradient(160deg, #f8ecd9, var(--mb-sand));
+  color: var(--mb-wine-deep); padding: clamp(20px, 4vw, 40px);
+  display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+  gap: clamp(18px, 4vw, 44px); align-items: center;
+  box-shadow: 0 24px 54px rgba(96, 36, 32, .22);
+}
+.mb-highlight-card {
+  position: relative; border-radius: 28px; overflow: hidden;
+  aspect-ratio: 4 / 3.2; background: var(--mb-wine-deep);
+  border: 1px solid rgba(201, 162, 39, .55);
+  box-shadow: 0 28px 60px rgba(56, 16, 20, .38);
+  margin: 0;
+}
+.mb-highlight-card img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.mb-highlight-shade {
+  position: absolute; inset: 0;
+  background: linear-gradient(0deg, rgba(56, 16, 20, .92), transparent 55%);
+}
+.mb-highlight-badge {
+  position: absolute; top: 16px; left: 16px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 13px; border-radius: 999px; font-size: .78rem; font-weight: 800;
+  letter-spacing: .06em; text-transform: uppercase;
+  background: rgba(94, 33, 30, .95); color: #fbeedd;
+  border: 1px solid rgba(240, 207, 138, .65);
+}
+.mb-highlight-badge svg { width: 15px; height: 15px; }
+.mb-highlight-caption {
+  position: absolute; left: 20px; right: 20px; bottom: 20px; z-index: 3; color: #fbeedd;
+}
+.mb-highlight-caption strong {
+  display: block; font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 4.6vw, 2.1rem); line-height: 1.1;
+}
+.mb-highlight-caption small { color: #f0cf8a; font-size: .95rem; font-weight: 700; }
+.mb-highlight-copy h2 {
+  font-family: var(--font-heading); color: var(--mb-wine-deep);
+  font-size: clamp(1.8rem, 5vw, 2.7rem); line-height: 1.12; text-wrap: balance;
+}
+.mb-highlight-copy p { color: #6b443e; margin-top: 14px; max-width: 52ch; }
+.mb-highlight-copy .btnlink { margin-top: 22px; display: inline-flex; width: auto; }
+.mb-highlight-copy .mb-slogans span {
+  color: var(--mb-wine-deep); border-color: rgba(128, 49, 44, .4);
+  background: rgba(255, 250, 241, .85);
+}
+@media (max-width: 860px) {
+  .mb-highlight { grid-template-columns: 1fr; }
+  .mb-highlight-card { aspect-ratio: 4 / 3.6; }
+}
+
+/* Galeria Splide retangular premium */
+.mb-splide .splide__track { border-radius: 28px; }
+.mb-slide {
+  position: relative; border-radius: 28px; overflow: hidden;
+  aspect-ratio: 16 / 10; background: var(--mb-wine-deep);
+  border: 1px solid rgba(201, 162, 39, .45);
+  box-shadow: 0 24px 52px rgba(56, 16, 20, .28);
+}
+.mb-slide a { display: block; width: 100%; height: 100%; }
+.mb-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mb-slide figcaption {
+  position: absolute; left: 16px; bottom: 16px; z-index: 2;
+  padding: 9px 15px; border-radius: 999px; font-weight: 800; font-size: .9rem;
+  color: #fbeedd; background: rgba(56, 16, 20, .84);
+  border: 1px solid rgba(240, 207, 138, .55); backdrop-filter: blur(8px);
+}
+.mb-splide .splide__arrow {
+  background: rgba(255, 250, 241, .95); border: 1px solid rgba(128, 49, 44, .5);
+  width: 44px; height: 44px; opacity: 1;
+}
+.mb-splide .splide__arrow svg { fill: var(--mb-wine-deep); }
+.mb-splide .splide__pagination__page { background: rgba(128, 49, 44, .35); }
+.mb-splide .splide__pagination__page.is-active {
+  background: var(--mb-wine); transform: scale(1.25);
+}
+
+/* Catalogo: card arredondado normal, foto grande. */
+html.meu-bem-imoveis-premium .product-card {
+  border-radius: 26px; background: #fffaf1;
+  border: 1px solid var(--border);
+  box-shadow: 0 16px 36px rgba(96, 36, 32, .10);
+  position: relative; overflow: hidden;
+}
+html.meu-bem-imoveis-premium .product-info h3 { color: var(--text); }
+html.meu-bem-imoveis-premium .product-info .price {
+  color: #fbeedd; align-self: flex-start;
+  background: linear-gradient(135deg, var(--mb-wine), var(--mb-wine-deep));
+  padding: 7px 12px; border-radius: 999px; font-size: .82rem; font-weight: 800;
+  white-space: nowrap;
+}
+html.meu-bem-imoveis-premium .cat-chips {
+  flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+html.meu-bem-imoveis-premium .cat-chips::-webkit-scrollbar { display: none; }
+html.meu-bem-imoveis-premium .cat-chips button {
+  flex: 0 0 auto; border-radius: 999px; background: #fffaf1;
+  color: var(--mb-wine-deep); border: 1px solid rgba(128, 49, 44, .35);
+  font-weight: 700;
+}
+html.meu-bem-imoveis-premium .cat-chips button.sel {
+  background: linear-gradient(135deg, var(--mb-wine), var(--mb-wine-deep));
+  color: #fbeedd; border-color: transparent;
+}
+html.meu-bem-imoveis-premium .benefits-band,
+html.meu-bem-imoveis-premium .custom-text-card,
+html.meu-bem-imoveis-premium .contact-card,
+html.meu-bem-imoveis-premium .card {
+  background: #fffaf1; border: 1px solid var(--border);
+  border-radius: 26px; box-shadow: 0 16px 36px rgba(96, 36, 32, .10);
+}
+html.meu-bem-imoveis-premium .benefit svg { color: var(--mb-wine); }
+html.meu-bem-imoveis-premium .benefit strong { color: var(--mb-wine-deep); }
+
+.mb-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.mb-step {
+  background: #fffaf1; border: 1px solid var(--border); border-radius: 26px;
+  padding: 22px; box-shadow: 0 16px 36px rgba(96, 36, 32, .09);
+}
+.mb-step .mb-icon {
+  width: 46px; height: 46px; border-radius: 16px; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--mb-wine), var(--mb-wine-deep));
+  color: #fbeedd; margin-bottom: 14px;
+}
+.mb-step .mb-icon svg { width: 23px; height: 23px; }
+.mb-step strong { color: var(--mb-wine-deep); font-size: 1.05rem; }
+.mb-step p { color: var(--muted); margin-top: 8px; }
+@media (max-width: 820px) { .mb-steps { grid-template-columns: 1fr; } }
+.mb-feature {
+  display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+  gap: clamp(18px, 4vw, 40px); align-items: center;
+  padding: clamp(18px, 3.4vw, 34px); border-radius: 30px;
+  background: #fffaf1; border: 1px solid var(--border);
+  box-shadow: 0 20px 44px rgba(96, 36, 32, .11);
+}
+.mb-feature.reverse > .mb-feature-media { order: 2; }
+.mb-feature-media { border-radius: 24px; overflow: hidden; }
+.mb-feature-media img {
+  width: 100%; height: 100%; min-height: 280px; max-height: 520px;
+  object-fit: cover; display: block;
+}
+.mb-feature-copy .mb-kicker {
+  display: inline-flex; align-items: center; gap: 8px;
+  color: var(--mb-wine); font-weight: 800; font-size: .8rem;
+  letter-spacing: .16em; text-transform: uppercase;
+}
+.mb-feature-copy .mb-kicker svg { width: 17px; height: 17px; }
+.mb-feature-copy h2 {
+  font-family: var(--font-heading); color: var(--mb-wine-deep);
+  font-size: clamp(1.7rem, 4.8vw, 2.5rem); line-height: 1.14; margin-top: 10px;
+  text-wrap: balance;
+}
+.mb-feature-copy p { color: var(--muted); margin-top: 13px; }
+.mb-feature-copy .btnlink { margin-top: 20px; display: inline-flex; }
+.mb-feature-chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 18px; }
+.mb-feature-chips span {
+  padding: 8px 13px; border-radius: 999px; font-size: .86rem; font-weight: 700;
+  background: rgba(241, 226, 204, .8); color: var(--mb-wine-deep);
+  border: 1px solid rgba(128, 49, 44, .25);
+}
+@media (max-width: 820px) {
+  .mb-feature { grid-template-columns: 1fr; }
+  .mb-feature.reverse > .mb-feature-media { order: 0; }
+  .mb-feature-media img { min-height: 240px; max-height: 420px; }
+}
+.mb-faq details {
+  background: #fffaf1; border: 1px solid var(--border); border-radius: 20px;
+  padding: 16px 20px; margin-top: 12px;
+  box-shadow: 0 10px 26px rgba(96, 36, 32, .07);
+}
+.mb-faq summary { cursor: pointer; font-weight: 800; color: var(--mb-wine-deep); font-size: 1rem; }
+.mb-faq p { color: var(--muted); margin-top: 10px; }
+
+html.meu-bem-imoveis-premium .site-footer {
+  background: linear-gradient(180deg, var(--mb-wine-deep), var(--mb-wine-bg));
+  border-top: 1px solid rgba(240, 207, 138, .4);
+  color: #f3ddc8;
+}
+html.meu-bem-imoveis-premium .site-footer p,
+html.meu-bem-imoveis-premium .site-footer li,
+html.meu-bem-imoveis-premium .site-footer a { color: #f0d9c2; }
+html.meu-bem-imoveis-premium .footer-brand img {
+  border-radius: 50%; height: 40px; width: 40px; object-fit: cover;
+}
+.mb-credits { font-size: .76rem; color: #d9b48f; }
+
+.mb-float-wa {
+  position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 60; width: 46px; height: 46px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff;
+  background: #1faa55; border: 2px solid rgba(255, 255, 255, .8);
+  box-shadow: 0 14px 30px rgba(56, 16, 20, .4); text-decoration: none;
+}
+.mb-float-wa svg { width: 22px; height: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-chips, .mb-news { scroll-behavior: auto; }
+}

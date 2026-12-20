@@ -15,7 +15,7 @@ const DEMO_SLUGS = new Set(['demo-a','demo-b','barbearia-ra','modelo-loja','mode
 // Captura discreta (18/12/2026): empresa real em apresentacao a casa.
 // Previa de link bonita (OG com foto e slogan), mas noindex para nao
 // entrar no Google antes de fechar. Fora do sitemap tambem.
-const CAPTURE_SLUGS = new Set(['avuado', 'for-girls', 'casa-olimpia', 'farmvet', 'espaco-simone-postal', 'maison-julie-douceur']);
+const CAPTURE_SLUGS = new Set(['avuado', 'for-girls', 'casa-olimpia', 'farmvet', 'espaco-simone-postal', 'maison-julie-douceur', 'meu-bem-imoveis']);
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SECURITY_HEADERS = {
   'strict-transport-security': 'max-age=31536000; includeSubDomains',
@@ -102,6 +102,18 @@ export function shopSeo(shop, origin) {
         ? shop.cover_url
         : `${origin}/assets/brand/maison-julie-douceur-capa.webp`,
       canonical: `${origin}/maison-julie-douceur`,
+    };
+  }
+  if (shop.slug === 'meu-bem-imoveis') {
+    return {
+      title: 'Meu Bem Imóveis | Imobiliária em Porto Velho/RO',
+      description: 'Seu novo lar começa aqui. Comprar, alugar '
+        + 'e lançamentos em Porto Velho/RO, com mais de 200 negócios '
+        + 'realizados por ano.',
+      image: /^https:\/\//.test(shop.cover_url || '')
+        ? shop.cover_url
+        : `${origin}/assets/brand/meu-bem-imoveis-capa.webp`,
+      canonical: `${origin}/meu-bem-imoveis`,
     };
   }
   const catalog = shop.mode === 'catalogo';

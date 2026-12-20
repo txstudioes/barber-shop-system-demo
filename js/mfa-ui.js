@@ -6,7 +6,7 @@
 import {
   realMfaStatus, realEnrollMfa, realVerifyMfa, realUnenrollMfa,
   friendlyError,
-} from './real.js?v=20261219e';
+} from './real.js?v=20261220e';
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -39,9 +39,8 @@ async function render(element, notice = '') {
         autenticador.</p>
       ${status.needsMfa ? `<p class="sub">Esta sessão ainda não confirmou
         o código. Confirme para liberar ações sensíveis, como desligar.</p>
-        <label>Código do autenticador</label>
-        <input data-mfa-code inputmode="numeric" autocomplete="one-time-code"
-          maxlength="6" placeholder="000000">` : ''}
+        <label>Código do autenticador<input data-mfa-code inputmode="numeric" autocomplete="one-time-code"
+          maxlength="6" placeholder="000000"></label>` : ''}
       <button type="button" class="ghost danger" data-mfa-off>
         Desligar duas etapas</button>
       <div class="msg" data-mfa-msg role="status">${esc(notice)}</div>`;
@@ -87,9 +86,8 @@ async function render(element, notice = '') {
           <code class="mfa-secret">${esc(enroll.secret)}</code></p>` : ''}
         <p class="sub">2. Digite o código de 6 dígitos que o aplicativo
           mostrar. Só depois de confirmar é que fica ativado.</p>
-        <label>Código do autenticador</label>
-        <input data-mfa-code inputmode="numeric" autocomplete="one-time-code"
-          maxlength="6" placeholder="000000">
+        <label>Código do autenticador<input data-mfa-code inputmode="numeric" autocomplete="one-time-code"
+          maxlength="6" placeholder="000000"></label>
         <button type="button" data-mfa-confirm>Confirmar ativação</button>`;
       area.querySelector('[data-mfa-confirm]').onclick = async () => {
         try {

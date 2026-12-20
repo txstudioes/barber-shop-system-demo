@@ -1271,7 +1271,14 @@ export function validateProductItems(pub, rawItems) {
     item.subtotalCents = item.priceCents * item.qty;
     totalCents += item.subtotalCents;
   }
-  return { items, totalCents, totalLabel: formatBRL(totalCents) };
+  // Item "Consultar valor" (preco zero) nunca vira R$ 0,00: total so
+  // com itens a consultar e "Consultar valor"; misto e parcial
+  // (auditoria UX 20/12/2026, G2).
+  const hasUnpricedItems = items.some(i => !(i.priceCents > 0));
+  return { items, totalCents, hasUnpricedItems,
+    totalLabel: !hasUnpricedItems ? formatBRL(totalCents)
+      : totalCents > 0 ? `${formatBRL(totalCents)} + itens a consultar`
+        : 'Consultar valor' };
 }
 
 // Recomendacoes do detalhe, sempre ate 6 (decisao do Lucas em 14/12/2026):
@@ -1457,8 +1464,12 @@ export function buildCatalogOrder(pub, cartItems, promo = null, fulfillment = nu
       deliveryFeeCents: 0, fulfillmentType, promo: null };
   }
   const totalCents = productsTotalCents + deliveryFeeCents;
+  // Item "Consultar valor" (preco zero) nunca vira R$ 0,00 no WhatsApp:
+  // o dono recebe "a consultar" e o total vira parcial (auditoria UX
+  // 20/12/2026, item G2; as lojas de captura sao quase so consultar).
+  const hasUnpricedItems = items.some(i => !(i.priceCents > 0));
   const lines = items.map(i =>
-    `- ${i.qty}x ${oneLine(i.name)}${i.size ? ` (tamanho ${oneLine(i.size)})` : ''} · ${formatBRL(i.subtotalCents)}`);
+    `- ${i.qty}x ${oneLine(i.name)}${i.size ? ` (tamanho ${oneLine(i.size)})` : ''} · ${i.priceCents > 0 ? formatBRL(i.subtotalCents) : 'a consultar'}`);
   if (promo && discountCents > 0) {
     lines.push(`Subtotal: ${formatBRL(subtotalCents)}`);
     lines.push(`Código promocional ${oneLine(promo.code)}: -${formatBRL(discountCents)}`);
@@ -1481,11 +1492,15 @@ export function buildCatalogOrder(pub, cartItems, promo = null, fulfillment = nu
       + (deliveryCfg.pickupInfoText
         ? `: ${oneLine(deliveryCfg.pickupInfoText)}` : ''));
   }
+  const totalLine = !hasUnpricedItems
+    ? `Total: ${formatBRL(totalCents)}`
+    : totalCents > 0
+      ? `Total parcial: ${formatBRL(totalCents)} + itens a consultar`
+      : 'Total: a consultar';
   const text = [`Olá, ${oneLine(pub.name)}! Quero fazer um pedido pelo catálogo:`, ...lines,
-    `Total: ${formatBRL(totalCents)}`].join('\n');
-  let digits = String(pub.whatsapp || '').replace(/\D/g, '');
-  if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
-  const whatsappUrl = digits.length >= 12 && digits.length <= 13
+    totalLine].join('\n');
+  const digits = normalizeWhatsAppDigits(pub.whatsapp);
+  const whatsappUrl = digits
     ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}` : null;
   return {
     ok: true, items, subtotalCents, discountCents, totalCents,
@@ -1498,6 +1513,7 @@ export function buildCatalogOrder(pub, cartItems, promo = null, fulfillment = nu
     deliveryFeeLabel: deliveryFeeCents > 0
       ? formatBRL(deliveryFeeCents) : 'Grátis',
     totalLabel: formatBRL(totalCents), text, whatsappUrl,
+    hasUnpricedItems,
     promo: promo ? { ...promo, discountCents } : null,
   };
 }
@@ -3333,7 +3349,7 @@ export function publicShop(db, shopId) {
     // para a vitrine. Telefone de CLIENTE nunca entra aqui. Contato
     // desligado: nem o numero sai, nem link de WhatsApp e montado.
     whatsapp: vis.contact ? String(shop.whatsapp || '').replace(/\D/g, '') : '',
-    hasWhatsapp: vis.contact && Boolean(String(shop.whatsapp || '').replace(/\D/g, '')),
+    hasWhatsapp: vis.contact && Boolean(normalizeWhatsAppDigits(shop.whatsapp)),
     barbers: vis.professionals
       ? db.barbers.filter(b => b.shopId === shopId && b.active).map(b => ({ id: b.id, name: b.name }))
       : [],
@@ -3510,7 +3526,7 @@ export function buildSeo(pub, pageUrl = '') {
     image: image || undefined,
     logo: httpsImage(pub.logoImage) || undefined,
     slogan: pub.heroTitle || undefined,
-    telephone: pub.whatsapp ? `+${pub.whatsapp.length <= 11 ? '55' : ''}${pub.whatsapp}` : undefined,
+    telephone: normalizeWhatsAppDigits(pub.whatsapp) ? `+${normalizeWhatsAppDigits(pub.whatsapp)}` : undefined,
     sameAs: pub.instagram ? [`https://www.instagram.com/${pub.instagram}/`] : undefined,
     address: (street || locality)
       ? {
@@ -3552,12 +3568,21 @@ export function buildSeo(pub, pageUrl = '') {
   };
 }
 
+// Validacao unica do WhatsApp da loja (auditoria UX 20/12/2026, V9):
+// vitrine, pedido e agendamento usam a mesma regra. Numero com DDD
+// (10 ou 11 digitos) ganha o 55; fora de 12 a 13 digitos, nao e
+// WhatsApp valido e nenhum botao/link nasce dele.
+export function normalizeWhatsAppDigits(whatsapp) {
+  let digits = String(whatsapp || '').replace(/\D/g, '');
+  if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
+  return digits.length >= 12 && digits.length <= 13 ? digits : '';
+}
+
 // Link wa.me com resumo pre-preenchido para o WhatsApp da loja.
 // Sem WhatsApp cadastrado (ou invalido), retorna null e a tela so confirma.
 export function buildWhatsAppLink(whatsapp, summary) {
-  let digits = String(whatsapp || '').replace(/\D/g, '');
-  if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
-  if (digits.length < 12 || digits.length > 13) return null;
+  const digits = normalizeWhatsAppDigits(whatsapp);
+  if (!digits) return null;
   const dateBR = String(summary.date || '').split('-').reverse().join('/');
   // Nome com quebra de linha vira uma linha so (auditoria 15/12/2026,
   // B2): ninguem injeta linha falsa no resumo que a loja recebe.
@@ -3569,18 +3594,25 @@ export function buildWhatsAppLink(whatsapp, summary) {
     `Data: ${oneLine(dateBR)} às ${oneLine(summary.time)}`,
   ];
   const products = Array.isArray(summary.products) ? summary.products : [];
+  // Produto "Consultar valor" junto do agendamento tambem nao vira
+  // R$ 0,00 (G2): item e total dizem "a consultar"/parcial.
+  const unpricedProduct = i => !(i.priceCents > 0) && !(i.subtotalCents > 0);
+  const hasUnpricedProducts = products.some(unpricedProduct);
+  const partialSuffix = hasUnpricedProducts ? ' + itens a consultar' : '';
   if (products.length) {
     lines.push('Produtos para comprar junto:');
     for (const i of products) {
-      lines.push(`- ${i.qty}x ${oneLine(i.name)}${i.size ? ` (tamanho ${oneLine(i.size)})` : ''} · ${formatBRL(i.subtotalCents)}`);
+      lines.push(`- ${i.qty}x ${oneLine(i.name)}${i.size ? ` (tamanho ${oneLine(i.size)})` : ''} · ${unpricedProduct(i) ? 'a consultar' : formatBRL(i.subtotalCents)}`);
     }
-    lines.push(`Total dos produtos: ${formatBRL(summary.productsTotalCents || 0)}`);
+    lines.push((summary.productsTotalCents || 0) > 0
+      ? `Total ${hasUnpricedProducts ? 'parcial ' : ''}dos produtos: ${formatBRL(summary.productsTotalCents)}${partialSuffix}`
+      : 'Total dos produtos: a consultar');
     // Servico sem preco fechado ("Consultar valor") nao entra em total
     // inventado: os produtos vao a parte, como no resumo da tela.
     if (summary.servicePriceLabel) lines.push(`Serviço: ${oneLine(summary.servicePriceLabel)}`);
     if (summary.totalCents !== null && summary.totalCents !== undefined
       && !summary.promo) {
-      lines.push(`Total geral: ${formatBRL(summary.totalCents)}`);
+      lines.push(`Total geral${hasUnpricedProducts ? ' parcial' : ''}: ${formatBRL(summary.totalCents)}${partialSuffix}`);
     }
   }
   // Codigo promocional: a loja ve o codigo usado, o desconto e o total
@@ -3591,10 +3623,12 @@ export function buildWhatsAppLink(whatsapp, summary) {
     if (promo.applied && summary.discountCents > 0) {
       lines.push(`Código promocional ${oneLine(promo.code)}: -${formatBRL(summary.discountCents)}`);
       if (summary.totalCents !== null && summary.totalCents !== undefined) {
-        lines.push(`Total final: ${formatBRL(summary.totalCents)}`);
+        lines.push(`Total final${hasUnpricedProducts ? ' parcial' : ''}: ${formatBRL(summary.totalCents)}${partialSuffix}`);
       } else if (summary.productsFinalCents !== null
         && summary.productsFinalCents !== undefined) {
-        lines.push(`Total dos produtos com desconto: ${formatBRL(summary.productsFinalCents)}`);
+        lines.push(summary.productsFinalCents > 0
+          ? `Total dos produtos com desconto: ${formatBRL(summary.productsFinalCents)}${partialSuffix}`
+          : 'Total dos produtos com desconto: a consultar');
         lines.push('O valor do serviço é confirmado com a empresa; o desconto valeu sobre os produtos.');
       }
     } else {

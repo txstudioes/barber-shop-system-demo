@@ -15,8 +15,8 @@ import {
   COMPANY_SESSION_KEY, CUSTOMER_SESSION_KEY, PROFESSIONAL_SESSION_KEY,
   SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_URL, ensureSession, friendlyError,
-} from './supabase.js?v=20261219e';
-import { escapeHtml, formatBRL } from './core.js?v=20261219e';
+} from './supabase.js?v=20261220e';
+import { escapeHtml, formatBRL } from './core.js?v=20261220e';
 
 export const PAYMENT_METHODS = [
   { value: 'PIX', label: 'Pix', hint: 'QR Code e copia e cola' },
@@ -159,12 +159,10 @@ function chargeHtml(charge) {
     ? '<p class="payment-test">TESTE SANDBOX: nenhum dinheiro real é movimentado.</p>' : '';
   const pix = charge.pixPayload ? `
     ${charge.pixQrImage ? `<img class="payment-qr" data-img-fallback="note" alt="QR Code Pix" src="data:image/png;base64,${escapeHtml(charge.pixQrImage)}">` : ''}
-    <label>Pix copia e cola</label>
-    <textarea readonly rows="3" data-pix-payload>${escapeHtml(charge.pixPayload)}</textarea>
+    <label>Pix copia e cola<textarea readonly rows="3" data-pix-payload>${escapeHtml(charge.pixPayload)}</textarea></label>
     <button type="button" class="ghost" data-copy-pix>Copiar código Pix</button>` : '';
   const boleto = charge.boletoLine || charge.bankSlipUrl ? `
-    ${charge.boletoLine ? `<label>Linha digitável do boleto</label>
-      <textarea readonly rows="2" data-boleto-line>${escapeHtml(charge.boletoLine)}</textarea>
+    ${charge.boletoLine ? `<label>Linha digitável do boleto<textarea readonly rows="2" data-boleto-line>${escapeHtml(charge.boletoLine)}</textarea></label>
       <button type="button" class="ghost" data-copy-boleto>Copiar linha digitável</button>` : ''}
     ${charge.bankSlipUrl ? `<a class="btnlink ghostlink" target="_blank" rel="noopener" href="${escapeHtml(charge.bankSlipUrl)}">Abrir boleto em PDF</a>` : ''}` : '';
   const invoice = charge.invoiceUrl

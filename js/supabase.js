@@ -116,7 +116,21 @@ export function friendlyError(err) {
   if (/invalid input syntax for type integer/i.test(raw)) {
     return 'Quantidade inválida: escolha de 1 a 10 por item e tente de novo.';
   }
-  return raw || 'Algo deu errado. Tente de novo.';
+  // Regra do banco ja vem em portugues e e a explicacao para a
+  // pessoa: mantem. Qualquer outro texto nao mapeado (ingles
+  // tecnico, codigo interno) nao vai para a tela: detalhe so no
+  // console e mensagem generica em portugues com o que fazer.
+  if (raw && looksPortuguese(raw)) return raw;
+  if (raw) console.error('[kora] erro nao mapeado:', raw);
+  return 'Algo deu errado. Tente de novo. Se continuar, fale com '
+    + 'o suporte da Kora pelo e-mail suporte@koraagenda.com.br.';
+}
+
+// Portugues reconhecivel: acento ou palavra comum das mensagens de
+// regra do banco (que nem sempre vem acentuada).
+function looksPortuguese(text) {
+  if (/[à-öø-ÿ]/i.test(text)) return true;
+  return /\b(esse|essa|este|esta|voce|não|nao|ja|já|venceu|horario|horário|cliente|empresa|pedido|agendamento|senha|conta|codigo|código|estoque|produto|servico|serviço|indisponivel|indisponível|tente|confira|escolha|digite)\b/i.test(text);
 }
 
 async function parseResponse(res) {

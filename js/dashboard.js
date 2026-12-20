@@ -10,7 +10,7 @@
 // nunca bloqueia clique e nunca mostra numero inventado: sem dado
 // numerico, com menos movimento ou com a aba escondida, o cartao
 // nasce parado no valor final.
-import { escapeHtml, formatBRL } from './core.js?v=20261220b';
+import { escapeHtml, formatBRL } from './core.js?v=20261220e';
 
 // Contagem curta de proposito: entrada, nao espera. O atraso do
 // escalonamento entra por cartao (data-count-delay), tambem curto.
@@ -59,9 +59,9 @@ export function loadedTotalNote(loaded, totalFromBank, hasMore = false) {
   const loadedCount = Math.max(0, Math.trunc(Number(loaded) || 0));
   const total = bankTotal(totalFromBank, loadedCount);
   if (total !== null && total > loadedCount) {
-    return `${loadedCount} carregado(s) de ${total} no banco`;
+    return `mostrando ${loadedCount} de ${total}`;
   }
-  if (hasMore) return `${loadedCount} carregado(s) · há mais no banco`;
+  if (hasMore) return `mostrando ${loadedCount} · há mais`;
   return '';
 }
 
@@ -76,12 +76,10 @@ export function listCountLabel({
     Math.trunc(Number(loaded) || 0));
   const total = bankTotal(totalFromBank, loadedCount);
   if (total !== null && total > loadedCount) {
-    return `${shownCount} mostrado(s) · ${loadedCount} carregado(s) `
-      + `de ${total} ${noun} no banco`;
+    return `mostrando ${shownCount} de ${total} ${noun}`;
   }
   if (hasMore) {
-    return `${shownCount} mostrado(s) · ${loadedCount} carregado(s) `
-      + `· há mais ${noun} no banco`;
+    return `mostrando ${shownCount} · há mais ${noun}`;
   }
   if (shownCount !== loadedCount) {
     return `${shownCount} de ${loadedCount} ${noun}`;

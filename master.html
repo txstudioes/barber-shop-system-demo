@@ -12,8 +12,8 @@
 <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/brand/apple-touch-icon.png">
 <meta name="theme-color" content="#0b0b0f">
-<link rel="stylesheet" href="css/style.css?v=20261219e">
-<script src="js/image-fallback.js?v=20261219e"></script>
+<link rel="stylesheet" href="css/style.css?v=20261220b">
+<script src="js/image-fallback.js?v=20261220b"></script>
 <style>
   .save-shop-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 18px; }
   .open-panel-btn { width: 100%; padding: 16px 18px; font-size: 1.05rem; margin-top: 14px; }
@@ -283,24 +283,24 @@ import {
   login, logout, masterTotals, masterCeoOverview, masterListShops,
   masterCreateShop, masterSetShopActive, masterSetSubscription,
   masterResetOwnerPassword, masterAuditLog, escapeHtml, formatBRL,
-} from './js/core.js?v=20261219e';
-import { loadDb, saveDb } from './js/store.js?v=20261219e';
+} from './js/core.js?v=20261220b';
+import { loadDb, saveDb } from './js/store.js?v=20261220b';
 import {
   loadRealMaster, realCompanyLogin, syncRealMaster, snapshotDb,
   REAL_MASTER_TOKEN, MASTER_OPEN_SHOP_KEY, friendlyError, realVerifyMfa,
   loadMoreRealAudit, loadMoreRealShops, pageMeta, mergeLoadedIntoSnapshot, hasPendingSync,
   serializePendingSync, parsePendingSync, mergePendingSync, nextSyncDelay,
-} from './js/real.js?v=20261219e';
-import { mountCaptcha } from './js/captcha.js?v=20261219e';
-import { mountMfaSettings } from './js/mfa-ui.js?v=20261219e';
+} from './js/real.js?v=20261220b';
+import { mountCaptcha } from './js/captcha.js?v=20261220b';
+import { mountMfaSettings } from './js/mfa-ui.js?v=20261220b';
 import {
   isDemoEmail, signOut, COMPANY_SESSION_KEY, requestPasswordReset,
   parseRecoveryReturn,
-} from './js/supabase.js?v=20261219e';
-import { applyCleanUrl } from './js/routes.js?v=20261219e';
-import { mountGlassNav } from './js/glass-nav.js?v=20261219e';
-import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261219e';
-import { loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261219e';
+} from './js/supabase.js?v=20261220b';
+import { applyCleanUrl } from './js/routes.js?v=20261220b';
+import { mountGlassNav } from './js/glass-nav.js?v=20261220b';
+import { statCardHtml, animateDashboard } from './js/dashboard.js?v=20261220b';
+import { loadedTotalNote, listCountLabel } from './js/dashboard.js?v=20261220b';
 // Link de recuperacao que cair no Master vai para a entrada, onde a
 // senha nova e criada, sem perder hash/query do Auth.
 if (parseRecoveryReturn(location.search, location.hash)) {

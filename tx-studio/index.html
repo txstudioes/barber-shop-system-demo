@@ -19,7 +19,8 @@
 <meta name="twitter:description" content="Vitrine, catálogo, agendamento e pedido direto no WhatsApp." />
 <meta name="twitter:image" content="https://koraagenda.com.br/tx-studio/og-image.png" />
 <link rel="canonical" href="https://koraagenda.com.br/tx-studio/" />
-<link rel="icon" href="logo-kora.webp" type="image/webp" />
+<link rel="icon" href="logo-kora-k.webp" type="image/webp" />
+<link rel="apple-touch-icon" href="logo-kora-k.png" />
 <title>Kora — Vitrine, agenda e venda para pequenos negócios</title>
 <script type="application/ld+json">
 {"@context": "https://schema.org", "@type": "Organization", "name": "Kora", "description": "Vitrine personalizada e sistema de agenda, catálogo e venda para pequenos negócios.", "url": "https://koraagenda.com.br/tx-studio/", "logo": "https://koraagenda.com.br/tx-studio/logo-kora.webp", "address": {"@type": "PostalAddress", "addressLocality": "Serra", "addressRegion": "ES", "addressCountry": "BR"}, "sameAs": ["https://www.instagram.com/lctx_santos"], "makesOffer": [{"@type": "Offer", "name": "Implantação Kora", "priceSpecification": {"@type": "PriceSpecification", "price": "349.00", "priceCurrency": "BRL"}}, {"@type": "Offer", "name": "Plano Essencial", "priceSpecification": {"@type": "UnitPriceSpecification", "price": "124.90", "priceCurrency": "BRL", "unitText": "mês"}}, {"@type": "Offer", "name": "Plano Profissional", "priceSpecification": {"@type": "UnitPriceSpecification", "price": "179.90", "priceCurrency": "BRL", "unitText": "mês"}}, {"@type": "Offer", "name": "Plano Completo", "priceSpecification": {"@type": "UnitPriceSpecification", "price": "249.90", "priceCurrency": "BRL", "unitText": "mês"}}]}
@@ -92,7 +93,6 @@ button,[role="button"],a.btn{min-height:44px}
 
 /* hero visual - phones with parallax/tilt */
 .hero-visual{position:relative;display:flex;justify-content:center;align-items:center}
-.hero-video{position:relative;z-index:1;width:min(560px,100%);aspect-ratio:16/9;object-fit:cover;border-radius:24px;border:1px solid var(--line);box-shadow:var(--shadow-lg);background:#2e1065}
 .hero-visual::before{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:var(--accent-soft);top:50%;left:50%;transform:translate(-50%,-50%)}
 .phones{position:relative;width:min(420px,92vw);height:430px;transform-style:preserve-3d;transition:transform .35s ease}
 .phone-card{position:absolute;width:172px;border-radius:26px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-lg);overflow:hidden;will-change:transform}
@@ -281,13 +281,39 @@ footer{padding:28px 0 40px}
 .kora-frame{background:#0b0b0f;border:1px solid rgba(139,92,246,.45);border-radius:24px;padding:8px;box-shadow:0 24px 48px rgba(76,29,149,.30)}
 .kora-frame video,.kora-frame img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:center;border-radius:17px;background:#0b0b0f}
 .kora-video figcaption{margin-top:12px;text-align:center;font-size:.88rem;color:var(--muted)}
+
+/* correcao mobile 23/12: nada estoura a largura / texto cortado na direita */
+html,body{max-width:100%;overflow-x:hidden;overflow-x:clip}
+img,video,svg{max-width:100%}
+.wrap{width:100%}
+.hero-grid{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)}
+.steps,.works,.plans{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.hero-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:840px){.steps{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:920px){.works,.plans{grid-template-columns:minmax(0,1fr)}}
+.hero-grid>*,.steps>*,.works>*,.plans>*,.kora-card>*,.nav-in>*,.foot-in>*,.logo-row>*{min-width:0}
+h1,h2,h3,p,li,a,button,summary{overflow-wrap:break-word}
+.btn{max-width:100%;white-space:normal;text-align:center}
+.ctas .btn,.contact-ctas .btn{flex:1 1 220px;min-width:0}
+.contact-ctas{display:flex;flex-wrap:wrap;gap:12px;max-width:100%}
+.stats div{flex:1 1 140px;min-width:0}
+.opt{max-width:100%;white-space:normal}
+.plan li.garantia{margin:0}
+.marquee{width:100%;max-width:100%}
+.kora-elo{max-width:100%}
+.wordmark img{width:36px;height:36px;border-radius:10px;flex:none}
+.logo-row img{object-fit:cover;flex:none}
+.hero-visual{width:100%;min-width:0}
+.hero-vio{position:relative;z-index:1;width:min(520px,100%);height:auto;aspect-ratio:920/962;object-fit:cover;border-radius:24px;border:1px solid var(--line);box-shadow:var(--shadow-lg);background:#2e1065}
+@media(max-width:900px){.hero-vio{width:min(460px,100%)}}
+@media(max-width:480px){.wrap{padding:0 16px}.hero h1{font-size:clamp(2rem,11vw,2.6rem)}.lead{font-size:1.05rem}.kora-elo .ring{width:104px;height:104px}.logo-row{gap:14px}.nav-cta{padding:11px 14px}}
 </style>
 </head>
 <body>
 
 <nav class="nav">
   <div class="wrap nav-in">
-    <a class="wordmark" href="#topo"><i aria-hidden="true"></i>KORA<span></span></a>
+    <a class="wordmark" href="#topo"><img src="logo-kora-k.webp" alt="" width="36" height="36" aria-hidden="true" />KORA<span></span></a>
     <div class="nav-links">
       <a href="#exemplos">Exemplos</a><a href="#planos">Planos</a><a href="#planos">Sistema</a><a href="#monte">Monte o seu</a><a href="#perguntas">Perguntas</a>
     </div>
@@ -312,9 +338,7 @@ footer{padding:28px 0 40px}
       </div>
     </div>
     <div class="hero-visual">
-      <video class="hero-video" width="1280" height="720" autoplay muted loop playsinline preload="metadata" poster="tx-promo-poster.jpg" aria-label="Vídeo da Kora mostrando vitrines de pequenos negócios no computador e no celular">
-        <source src="tx-promo.mp4" type="video/mp4">
-      </video>
+      <img class="hero-vio" src="vio-kora.webp" width="920" height="962" alt="Vio, mascote da Kora, de braços cruzados" fetchpriority="high" decoding="async" />
     </div>
   </div>
 </header>
@@ -489,13 +513,13 @@ footer{padding:28px 0 40px}
     <h2 class="reveal">Bora tirar o seu negócio do <em>só Instagram?</em></h2>
     <p class="reveal">Me chama e conta o que você precisa. Para a conversa andar rápido, já manda na primeira mensagem:</p>
     <ul class="reveal"><li>O tipo do seu negócio e a sua cidade</li><li>O Instagram da loja</li><li>O que você quer no site: catálogo, agendamento, portfólio ou contato</li></ul>
-    <div class="reveal" style="display:flex;flex-wrap:wrap;gap:12px">
+    <div class="reveal contact-ctas">
       <a class="btn btn-accent" href="https://wa.me/5527997903469?text=Oi!%20Quero%20um%20site%20para%20o%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Chamar no WhatsApp</a>
       <a class="btn" style="background:#fff;color:#0a0a0e" href="https://www.instagram.com/lctx_santos" target="_blank" rel="noopener">Chamar no Instagram</a>
     </div>
     <p class="handle">Kora · Serra — Espírito Santo · <a href="https://www.instagram.com/lctx_santos" target="_blank" rel="noopener">@lctx_santos</a></p>
     <div class="logo-row reveal">
-      <img src="logo-kora.webp" alt="Logo da Kora" width="64" height="64" />
+      <img src="logo-kora-k.webp" alt="Logo K da Kora" width="64" height="64" />
       <p><strong>Kora</strong> — vitrine e sistema para pequenos negócios.<br />Um link só para o seu negócio, atualizado no mesmo endereço.</p>
     </div>
   </div>
@@ -522,10 +546,7 @@ var finePointer = window.matchMedia("(pointer: fine)").matches;
 var track=document.getElementById("marquee");
 track.innerHTML += track.innerHTML;
 
-/* ---- vídeo do hero: sem autoplay para quem pediu menos movimento ---- */
-var heroVideoEl=document.querySelector(".hero-video");
-if(heroVideoEl&&(reduced||(navigator.connection&&navigator.connection.saveData))){ heroVideoEl.removeAttribute("autoplay"); heroVideoEl.pause(); }
-/* Kora: sem video por enquanto (poster/logo); nada de preco velho na tela. */
+/* hero: imagem do Vio (sem video verde antigo) */
 
 /* ---- reveal: animação ligada à rolagem via CSS (animation-timeline) — sem JS escondendo conteúdo ---- */
 
@@ -540,17 +561,17 @@ function animateCount(el){
 var cio=new IntersectionObserver(function(entries){ entries.forEach(function(e){ if(e.isIntersecting){ animateCount(e.target); cio.unobserve(e.target); } }); },{threshold:.6});
 document.querySelectorAll("[data-count]").forEach(function(el){ if(reduced){el.textContent=el.getAttribute("data-count")} else cio.observe(el); });
 
-/* ---- hero video tilt ---- */
-var heroVideo=document.querySelector(".hero-video");
-if(heroVideo && finePointer && !reduced){
+/* ---- hero Vio tilt (so mouse fino) ---- */
+var heroVio=document.querySelector(".hero-vio");
+if(heroVio && finePointer && !reduced){
   var hero=document.querySelector(".hero");
-  heroVideo.style.transition="transform .35s ease";
+  heroVio.style.transition="transform .35s ease";
   hero.addEventListener("mousemove",function(ev){
     var r=hero.getBoundingClientRect();
     var x=(ev.clientX-r.left)/r.width-.5, y=(ev.clientY-r.top)/r.height-.5;
-    heroVideo.style.transform="perspective(1100px) rotateY("+(x*6)+"deg) rotateX("+(-y*5)+"deg)";
+    heroVio.style.transform="perspective(1100px) rotateY("+(x*6)+"deg) rotateX("+(-y*5)+"deg)";
   });
-  hero.addEventListener("mouseleave",function(){ heroVideo.style.transform=""; });
+  hero.addEventListener("mouseleave",function(){ heroVio.style.transform=""; });
 }
 
 /* ---- card 3D tilt (biblioteca) ---- */

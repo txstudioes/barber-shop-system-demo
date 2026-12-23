@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="TX Studio — Sites para pequenos negócios: vitrine, catálogo, agendamento e pedido direto no WhatsApp. Site Completo a partir de R$ 349, domínio incluído. Kora: sistema de agenda e catálogo afiliado à TX Studio, R$ 124,90/mês ou R$ 1.124,90/ano por empresa." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="TX Studio" />
+<meta property="og:title" content="TX Studio — Sites para pequenos negócios" />
+<meta property="og:description" content="Vitrine, catálogo, agendamento e pedido direto no WhatsApp. Site Completo a partir de R$ 349, domínio incluído. Kora: agenda e catálogo para pequenos negócios, afiliada à TX Studio." />
+<meta property="og:url" content="https://txstudioes.github.io/tx-studio/" />
+<meta property="og:image" content="https://txstudioes.github.io/tx-studio/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="TX Studio" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="TX Studio — Sites para pequenos negócios" />
+<meta name="twitter:description" content="Vitrine, catálogo, agendamento e pedido direto no WhatsApp." />
+<meta name="twitter:image" content="https://txstudioes.github.io/tx-studio/og-image.png" />
+<link rel="canonical" href="https://txstudioes.github.io/tx-studio/" />
+<link rel="icon" href="logo-tx-studio.webp" type="image/webp" />
+<title>TX Studio — Sites para pequenos negócios</title>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Organization","name":"TX Studio","description":"Sites para pequenos negócios: vitrine, catálogo, agendamento e pedido direto no WhatsApp. Site Completo a partir de R$ 349, domínio incluído.","url":"https://txstudioes.github.io/tx-studio/","logo":"https://txstudioes.github.io/tx-studio/logo-tx-studio.webp","address":{"@type":"PostalAddress","addressLocality":"Serra","addressRegion":"ES","addressCountry":"BR"},"sameAs":["https://www.instagram.com/lctx_santos"],"subOrganization":{"@type":"Organization","name":"Kora","description":"Sistema de agenda e catálogo para pequenos negócios, afiliado à TX Studio."},"makesOffer":[{"@type":"Offer","itemOffered":{"@type":"Service","name":"Site Completo","description":"Site completo para pequenos negócios com domínio próprio incluído: vitrine, catálogo ou agendamento, pedido no WhatsApp e painel do dono."},"priceSpecification":{"@type":"PriceSpecification","price":"349.00","priceCurrency":"BRL"}},{"@type":"Offer","itemOffered":{"@type":"SoftwareApplication","name":"Kora","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"Agenda e catálogo para pequenos negócios: vitrine própria de cada empresa, agendamento e pedido online, painel do dono, códigos promocionais e perfil do cliente."},"priceSpecification":[{"@type":"UnitPriceSpecification","price":"124.90","priceCurrency":"BRL","unitText":"mês"},{"@type":"UnitPriceSpecification","price":"1124.90","priceCurrency":"BRL","unitText":"ano"}]}]}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#f7f7f5; --bg2:#eeeeea; --surface:#ffffff; --surface2:#fcfcfb;
+  --ink:#0f0f12; --ink2:#3a3a40; --muted:#71717a; --line:#e4e2dd;
+  --accent:#047857; --accent2:#065f46; --accent-soft:#e7f6ef;
+  --dark:#052e22; --dark-ink:#fafaf8; --dark-muted:#a7c4b5;
+  --radius:20px; --radius-sm:14px;
+  --font-display:"Sora",system-ui,sans-serif;
+  --font-body:"Plus Jakarta Sans",system-ui,sans-serif;
+  --shadow:0 20px 50px rgba(15,15,18,.10);
+  --shadow-lg:0 30px 80px rgba(15,15,18,.16);
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0a0a0e; --bg2:#121218; --surface:#17171e; --surface2:#1c1c24; --ink:#fafaf8; --ink2:#d4d4d8; --muted:#a1a1aa; --line:#27272f; --accent:#10b981; --accent2:#059669; --accent-soft:#052e22; --shadow:0 20px 50px rgba(0,0,0,.45); --shadow-lg:0 30px 80px rgba(0,0,0,.55); }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+section[id],header[id]{scroll-margin-top:78px}
+@media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} *,*::before,*::after{animation:none!important;transition:none!important} .reveal{opacity:1!important;transform:none!important} .marquee-track{animation:scrollX 22s linear infinite!important} }
+body{margin:0;font-family:var(--font-body);background:var(--bg);color:var(--ink);line-height:1.6;-webkit-font-smoothing:antialiased;padding-bottom:calc(88px + env(safe-area-inset-bottom,0px));overflow-x:hidden}
+img{max-width:100%;display:block}
+a{color:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+button,[role="button"],a.btn{min-height:44px}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;gap:16px;min-height:64px}
+.wordmark{font-family:var(--font-display);font-weight:800;letter-spacing:-.02em;font-size:1.15rem;text-decoration:none;white-space:nowrap;display:flex;align-items:center;gap:9px}
+.wordmark i{width:9px;height:9px;border-radius:50%;background:var(--accent);display:block;flex:none}
+.wordmark span{color:var(--accent)}
+.nav-links{display:flex;gap:2px;margin-left:auto}
+.nav-links a{text-decoration:none;font-weight:600;font-size:.92rem;color:var(--ink2);padding:10px 12px;min-height:44px;display:inline-flex;align-items:center;border-radius:999px}
+.nav-links a:hover{background:var(--bg2);color:var(--ink)}
+.nav-cta{margin-left:6px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:700;font-size:.92rem;padding:11px 18px;min-height:44px;display:inline-flex;align-items:center;border-radius:999px;white-space:nowrap}
+.nav-cta:hover{background:var(--accent);color:#fff}
+@media(max-width:680px){.nav-links{display:none}.nav-cta{margin-left:auto}}
+
+/* hero */
+.hero{position:relative;padding:52px 0 70px;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;opacity:.35;mask-image:radial-gradient(ellipse 90% 70% at 50% 0%,#000 30%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 0%,#000 30%,transparent 75%);pointer-events:none}
+.hero-grid{position:relative;display:grid;grid-template-columns:1.08fr .92fr;gap:44px;align-items:center}
+@media(max-width:900px){.hero-grid{grid-template-columns:1fr;gap:40px}.hero{padding:36px 0 54px}}
+.badge{display:inline-flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:.83rem;font-weight:700;color:var(--ink2);box-shadow:0 4px 14px rgba(0,0,0,.05)}
+.badge b{width:7px;height:7px;border-radius:50%;background:#22c55e;display:block}
+.hero h1{font-family:var(--font-display);font-weight:800;font-size:clamp(2.35rem,5.6vw,3.7rem);line-height:1.02;letter-spacing:-.03em;margin:18px 0 18px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero h1 .line{display:block}
+.lead{font-size:1.13rem;color:var(--ink2);margin:0 0 28px;max-width:32em;line-height:1.65}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:14px 26px;border-radius:999px;border:0;cursor:pointer;font-family:var(--font-body);font-weight:800;font-size:1rem;text-decoration:none;transition:transform .18s ease,background .18s ease,box-shadow .18s ease}
+.btn:active{transform:scale(.98)}
+.btn-accent{background:var(--accent);color:#fff;box-shadow:0 12px 28px rgba(4,120,87,.32)}
+.btn-accent:hover{background:var(--accent2);transform:translateY(-2px)}
+@media (prefers-color-scheme: dark){.btn-accent,.plan-flag,.nav-cta:hover{color:#052e22}}
+.btn-ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+.btn-ghost:hover{background:var(--ink);color:var(--bg)}
+.stats{display:flex;flex-wrap:wrap;gap:12px 30px;margin-top:36px;padding-top:24px;border-top:1px solid var(--line)}
+.stats div{font-size:.92rem;color:var(--muted)}
+.stats strong{display:block;font-family:var(--font-display);font-size:1.35rem;color:var(--ink);letter-spacing:-.02em}
+.stats strong .num{font-variant-numeric:tabular-nums}
+
+/* hero visual - phones with parallax/tilt */
+.hero-visual{position:relative;display:flex;justify-content:center;align-items:center}
+.hero-video{position:relative;z-index:1;width:min(560px,100%);aspect-ratio:16/9;object-fit:cover;border-radius:24px;border:1px solid var(--line);box-shadow:var(--shadow-lg);background:#052e22}
+.hero-visual::before{content:"";position:absolute;width:340px;height:340px;border-radius:50%;background:var(--accent-soft);top:50%;left:50%;transform:translate(-50%,-50%)}
+.phones{position:relative;width:min(420px,92vw);height:430px;transform-style:preserve-3d;transition:transform .35s ease}
+.phone-card{position:absolute;width:172px;border-radius:26px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-lg);overflow:hidden;will-change:transform}
+.phone-card .ph-head{height:52px;display:flex;align-items:flex-end;padding:0 14px 10px;color:#fff;font-family:var(--font-display);font-weight:800;font-size:.82rem;line-height:1.2}
+.phone-card .ph-body{padding:12px 14px 16px;display:grid;gap:8px}
+.ph-bar{height:9px;border-radius:99px;background:var(--bg2)}
+.ph-bar.s{width:55%}
+.ph-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.ph-cell{height:38px;border-radius:9px;background:var(--bg2)}
+.ph-pill{height:24px;border-radius:99px;margin-top:4px}
+.phone-a{left:0;top:62px;z-index:2}
+.phone-b{right:0;top:42px;z-index:3}
+.phone-c{left:50%;transform:translateX(-50%);bottom:34px;top:auto;z-index:1;width:150px;opacity:.96}
+.float-chip{position:absolute;z-index:5;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:14px;padding:10px 14px;font-size:.84rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.float-chip small{display:block;font-weight:600;color:var(--muted);font-size:.76rem}
+.chip1{top:0;left:10px}
+.chip2{bottom:0;right:6px}
+@media(max-width:480px){.hero-visual{min-height:380px}.phones{height:392px}.phone-card{width:152px}.phone-c{width:132px}.chip1{left:2px}.chip2{right:0}}
+
+/* marquee */
+.marquee{background:var(--dark);color:var(--dark-ink);overflow:hidden;padding:18px 0}
+.marquee-track{display:flex;gap:0;width:max-content;animation:scrollX 22s linear infinite;will-change:transform}
+.marquee:hover .marquee-track{animation-play-state:paused}
+.marquee-track span{display:inline-flex;align-items:center;gap:22px;padding-right:22px;font-family:var(--font-display);font-weight:700;font-size:.95rem;white-space:nowrap}
+.marquee-track span::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+@keyframes scrollX{to{transform:translateX(-50%)}}
+
+/* sections */
+section.block{padding:72px 0}
+section.block.alt{background:var(--bg2)}
+.sec-head{max-width:660px;margin:0 auto 40px;text-align:center}
+.sec-head .kicker{display:inline-block;font-size:.8rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);margin-bottom:12px}
+.sec-head h2{font-family:var(--font-display);font-weight:800;font-size:clamp(1.65rem,3.6vw,2.3rem);line-height:1.12;letter-spacing:-.02em;margin:0 0 12px}
+.sec-head p{margin:0;color:var(--ink2);font-size:1.02rem}
+.sec-head p+p{margin-top:4px}
+
+/* reveal (animator skin) — conteúdo sempre visível; a animação é ligada à rolagem e nunca esconde a seção */
+.reveal{opacity:1}
+@supports (animation-timeline: view()){
+  .reveal{animation:revealRise linear both;animation-timeline:view();animation-range:entry 0% entry 75%}
+  .reveal.d1{animation-range:entry 8% entry 83%}
+  .reveal.d2{animation-range:entry 16% entry 91%}
+  @keyframes revealRise{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+}
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;position:relative}
+@media(max-width:840px){.steps{grid-template-columns:1fr}}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:28px 26px;transition:transform .25s ease,box-shadow .25s ease}
+.step:hover{transform:translateY(-5px);box-shadow:var(--shadow)}
+.step .num{width:48px;height:48px;border-radius:14px;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:1.25rem}
+.step h3{font-family:var(--font-display);font-weight:700;font-size:1.08rem;margin:16px 0 8px;letter-spacing:-.01em}
+.step p{margin:0;color:var(--ink2);font-size:.97rem}
+
+/* works */
+.works{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:920px){.works{grid-template-columns:1fr}}
+.work{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column;transition:transform .25s ease,box-shadow .25s ease;transform-style:preserve-3d;will-change:transform}
+.work:hover{box-shadow:var(--shadow-lg)}
+.work-visual{padding:28px 0 0;display:flex;justify-content:center;background:linear-gradient(180deg,var(--bg2),transparent)}
+.mini-phone{width:148px;height:212px;border:3px solid #1c1c1e;border-bottom:0;border-radius:20px 20px 0 0;background:#fff;overflow:hidden;box-shadow:0 12px 28px rgba(0,0,0,.18)}
+.mini-phone .notch{width:52px;height:6px;border-radius:3px;background:#1c1c1e;margin:8px auto 10px}
+.mini-phone .band{height:44px;margin-bottom:10px}
+.mini-phone .g2{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0 14px}
+.mini-phone .c{height:40px;border-radius:7px;background:#efedea}
+.mini-phone .row{display:flex;align-items:center;gap:8px;margin:0 14px 9px}
+.mini-phone .dot{width:26px;height:26px;border-radius:50%;flex:none}
+.mini-phone .b{height:9px;border-radius:4px;background:#e4e2de;flex:1}
+.mini-phone .pill{height:20px;border-radius:10px;margin:12px 14px 0}
+.work-body{padding:22px 24px 24px;display:flex;flex-direction:column;gap:8px;flex:1}
+.work-tag{font-size:.78rem;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+.work h3{font-family:var(--font-display);font-weight:800;font-size:1.22rem;margin:0;letter-spacing:-.01em}
+.work p{margin:0;color:var(--ink2);font-size:.96rem}
+.work-link{margin-top:auto;padding-top:14px;font-weight:800;color:var(--accent);text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.work-link:hover{text-decoration:underline}
+.work-demo{margin-top:auto;padding-top:14px;font-weight:600;color:var(--muted);font-size:.92rem}
+
+/* plans */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;align-items:stretch}
+@media(max-width:920px){.plans{grid-template-columns:1fr}}
+.plan{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:30px 26px;display:flex;flex-direction:column;transition:transform .25s ease,box-shadow .25s ease}
+.plan:hover{transform:translateY(-5px);box-shadow:var(--shadow)}
+.plan.featured{border:2px solid var(--accent);position:relative;box-shadow:var(--shadow)}
+@media(min-width:921px){.plan.featured{transform:translateY(-10px)}.plan.featured:hover{transform:translateY(-15px)}}
+.plan-flag{position:absolute;top:-14px;left:24px;background:var(--accent);color:#fff;font-size:.76rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:6px 13px;border-radius:999px}
+.plan h3{font-family:var(--font-display);font-weight:800;font-size:1.14rem;margin:0 0 4px}
+.plan .for{color:var(--muted);font-size:.93rem;margin:0 0 18px;min-height:2.6em}
+.plan .price{font-family:var(--font-display);margin:0 0 4px}
+.plan .price small{display:block;font-family:var(--font-body);font-weight:700;font-size:.8rem;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.plan .price strong{font-size:2.05rem;font-weight:800;letter-spacing:-.02em}
+.plan .deadline{font-size:.9rem;color:var(--muted);margin:0 0 18px}
+.plan ul{list-style:none;margin:0 0 24px;padding:0;display:grid;gap:10px}
+.plan li{display:flex;gap:9px;font-size:.96rem;color:var(--ink2);line-height:1.45}
+.plan li svg{flex:none;margin-top:3px}
+.plan li.no{color:var(--muted)}
+.plan .btn{margin-top:auto;width:100%}
+.plans-note{text-align:center;color:var(--muted);font-size:.95rem;margin:24px auto 0;max-width:640px}
+.plans.single{grid-template-columns:minmax(280px,560px);justify-content:center}
+.plan li.garantia{background:var(--accent-soft);border-radius:8px;padding:9px 11px;margin:0 -11px;font-weight:700;color:var(--ink)}
+
+/* builder */
+.builder{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:32px 28px;box-shadow:var(--shadow)}
+@media(max-width:560px){.builder{padding:24px 18px}}
+.progress{display:flex;gap:6px;margin-bottom:26px}
+.progress i{height:6px;border-radius:99px;background:var(--bg2);flex:1;transition:background .3s}
+.progress i.on{background:var(--accent)}
+.builder h3{font-family:var(--font-display);font-weight:700;font-size:1.02rem;margin:26px 0 12px}
+.builder h3:first-of-type{margin-top:0}
+.builder h3 span{color:var(--accent);margin-right:6px}
+.opt-group{display:flex;flex-wrap:wrap;gap:9px}
+.opt{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:11px 18px;min-height:46px;cursor:pointer;font-family:var(--font-body);font-weight:700;font-size:.95rem;transition:border-color .15s,background .15s,transform .15s}
+.opt:hover{border-color:var(--muted);transform:translateY(-1px)}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.builder-result{margin-top:30px;border-top:1px dashed var(--line);padding-top:24px;display:none}
+.builder-result.show{display:block;animation:pop .45s cubic-bezier(.22,1,.36,1)}
+@keyframes pop{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.rec{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:14px}
+.rec strong{font-family:var(--font-display);font-size:1.3rem;font-weight:800}
+.rec-price{color:var(--accent);font-weight:800;font-family:var(--font-display);font-size:1.15rem}
+.rec p{width:100%;margin:2px 0 0;color:var(--ink2);font-size:.96rem}
+.msg-box{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-size:.97rem;color:var(--ink2);white-space:pre-wrap;margin:0 0 16px;line-height:1.55}
+.result-ctas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn-wa{background:#147a3d;color:#fff}
+.btn-wa:hover{background:#0f6631}
+.copy-feedback{font-size:.9rem;font-weight:700;color:var(--accent);min-height:1.2em}
+
+/* faq */
+.faq{max-width:760px;margin:0 auto;display:grid;gap:12px}
+.faq details{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);overflow:hidden}
+.faq summary{cursor:pointer;font-weight:700;font-size:1.02rem;padding:18px 22px;min-height:52px;display:flex;align-items:center;list-style:none;gap:12px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";margin-left:auto;font-size:1.5rem;font-weight:400;color:var(--accent);line-height:1;transition:transform .25s}
+.faq details[open ] summary::after{transform:rotate(45deg)}
+.faq details p{margin:0;padding:0 22px 20px;color:var(--ink2);font-size:.97rem}
+
+/* contact */
+.contact{background:var(--dark);color:var(--dark-ink);padding:76px 0;position:relative;overflow:hidden}
+.contact h2{font-family:var(--font-display);font-weight:800;font-size:clamp(1.8rem,4.6vw,2.7rem);line-height:1.08;letter-spacing:-.02em;margin:0 0 14px;max-width:15em}
+.contact h2 em{font-style:normal;color:#34d399}
+.contact p{color:var(--dark-muted);max-width:36em;margin:0 0 8px}
+.contact ul{margin:16px 0 30px;padding-left:20px;display:grid;gap:7px}
+.contact .handle{margin-top:18px;font-size:.95rem;color:var(--dark-muted)}
+.contact .handle a{color:#fff;font-weight:700}
+.logo-row{display:flex;align-items:center;gap:18px;margin-top:36px;padding-top:28px;border-top:1px solid #0e3d2c}
+.logo-row img{width:64px;height:64px;border-radius:16px}
+.logo-row p{margin:0;font-size:.92rem}
+
+footer{padding:28px 0 40px}
+.foot-in{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;justify-content:space-between;color:var(--muted);font-size:.92rem}
+.foot-in a{overflow-wrap:anywhere;font-weight:700;text-decoration:none;padding:10px 2px;display:inline-block;min-height:40px}
+.foot-in a:hover{color:var(--accent)}
+.wa-float{position:fixed;right:16px;bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:55;width:58px;height:58px;border-radius:50%;background:#1faa55;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 14px 32px rgba(0,0,0,.28);text-decoration:none}
+.wa-float:hover{background:#178a44}
+
+/* kora (afiliada TX Studio) */
+.kora{--kora:#6d28d9;--kora2:#8b5cf6;--kora-soft:#f1eafd}
+@media (prefers-color-scheme: dark){.kora{--kora-soft:#221239}}
+.kora .kicker{color:var(--kora)}
+.kora-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:36px 32px;box-shadow:var(--shadow);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);grid-template-areas:"texto precos" "video video";gap:34px 40px;align-items:center}
+.kora-main{grid-area:texto;min-width:0}
+.kora-side{grid-area:precos;min-width:0}
+@media(max-width:860px){.kora-card{grid-template-columns:minmax(0,1fr);grid-template-areas:"texto" "video" "precos";padding:28px 22px;gap:28px}}
+.kora-elo{display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:20px}
+.kora-elo .ring{width:118px;height:118px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:800;font-size:1.02rem;text-align:center;line-height:1.15;padding:12px}
+.kora-elo .ring-tx{border:3px solid var(--accent);color:var(--accent);background:var(--accent-soft)}
+.kora-elo .ring-kora{border:3px solid var(--kora);color:var(--kora);background:var(--kora-soft);margin-left:-26px}
+.kora-elo .link-dot{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--kora));color:#fff;display:flex;align-items:center;justify-content:center;margin:0 -17px;z-index:2;flex:none;box-shadow:var(--shadow)}
+.kora-soon{display:inline-flex;align-items:center;gap:8px;background:var(--kora);color:#fff;border-radius:999px;padding:7px 14px;font-size:.82rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.kora h3{font-family:var(--font-display);font-weight:800;font-size:clamp(1.5rem,3.2vw,2rem);line-height:1.12;letter-spacing:-.02em;margin:16px 0 12px}
+.kora h3 em{font-style:normal;color:var(--kora)}
+.kora p{margin:0 0 14px;color:var(--ink2);font-size:1rem}
+.kora ul{list-style:none;margin:0 0 22px;padding:0;display:grid;gap:9px}
+.kora li{display:flex;gap:9px;font-size:.97rem;color:var(--ink2);line-height:1.45}
+.kora li svg{flex:none;margin-top:3px}
+.kora-prices{display:grid;grid-template-columns:minmax(0,340px);justify-content:center;gap:14px}
+@media(max-width:480px){.kora-prices{grid-template-columns:1fr}}
+.kora-price{border:2px solid var(--line);border-radius:var(--radius-sm);padding:20px}
+.kora-price.best{border-color:var(--kora);background:var(--kora-soft)}
+.kora-price small{display:block;font-weight:800;font-size:.78rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.kora-price.best small{color:var(--kora)}
+.kora-price strong{font-family:var(--font-display);font-size:1.85rem;font-weight:800;letter-spacing:-.02em}
+.kora-price span{display:block;color:var(--ink2);font-size:.92rem;margin-top:2px}
+.kora-note{font-size:.92rem;color:var(--muted);margin:16px 0 20px}
+.btn-kora{background:var(--kora);color:#fff;box-shadow:0 12px 28px rgba(109,40,217,.30)}
+.btn-kora:hover{background:#5b21b6;transform:translateY(-2px)}
+.kora-video{grid-area:video;margin:0;justify-self:center;width:min(880px,100%);min-width:0}
+.kora-frame{background:#0b0b0f;border:1px solid rgba(139,92,246,.45);border-radius:24px;padding:8px;box-shadow:0 24px 48px rgba(76,29,149,.30)}
+.kora-frame video,.kora-frame img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;object-position:center;border-radius:17px;background:#0b0b0f}
+.kora-video figcaption{margin-top:12px;text-align:center;font-size:.88rem;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="wordmark" href="#topo"><i aria-hidden="true"></i>TX<span>&nbsp;STUDIO</span></a>
+    <div class="nav-links">
+      <a href="#exemplos">Exemplos</a><a href="#planos">Planos</a><a href="#kora">Kora</a><a href="#monte">Monte o seu</a><a href="#perguntas">Perguntas</a>
+    </div>
+    <a class="nav-cta" href="#contato">Quero um site</a>
+  </div>
+</nav>
+
+<header class="hero" id="topo">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="badge"><b aria-hidden="true"></b> Sites para pequenos negócios · ES</span>
+      <h1><span class="line">Seu negócio</span><span class="line">merece um site</span><span class="line"><em>de verdade</em></span></h1>
+      <p class="lead">Crio sites para pequenos negócios: vitrine, catálogo, agendamento e pedido direto no WhatsApp. Bonito, rápido no celular e por um preço que cabe no bolso de quem está começando.</p>
+      <div class="ctas">
+        <a class="btn btn-accent" href="#monte">Montar meu pedido →</a>
+        <a class="btn btn-ghost" href="#exemplos">Ver exemplos</a>
+      </div>
+      <div class="stats">
+        <div><strong><span class="num" data-count="1">1</span> plano completo</strong>tudo que o seu negócio precisa</div>
+        <div><strong>Sem mensalidade</strong>para manter o site no ar</div>
+        <div><strong><span class="num" data-count="1">1</span> link só</strong>atualizado no mesmo endereço</div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <video class="hero-video" width="1280" height="720" autoplay muted loop playsinline preload="metadata" poster="tx-promo-poster.jpg" aria-label="Vídeo da TX Studio mostrando vitrines de pequenos negócios no computador e no celular">
+        <source src="tx-promo.mp4" type="video/mp4">
+      </video>
+    </div>
+  </div>
+</header>
+
+<div class="marquee" aria-hidden="true">
+  <div class="marquee-track" id="marquee">
+    <span>Barbearia</span><span>Salão de beleza</span><span>Loja de roupa</span><span>Doceria e bolo</span><span>Lanchonete e marmita</span><span>Estética</span><span>Prestador de serviço</span><span>Tatuador</span><span>Fotógrafo</span><span>Personal trainer</span><span>Pet shop</span><span>Portfólio</span>
+  </div>
+</div>
+
+<section class="block" id="como-funciona">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">Como funciona</span>
+      <h2>Três passos e o seu site está no ar</h2>
+      <p>Sem complicação e sem você precisar entender de tecnologia.</p>
+    </div>
+    <div class="steps">
+      <article class="step reveal"><div class="num">1</div><h3>Você conta o que precisa</h3><p>A gente conversa e você me diz o que o seu cliente precisa fazer no site: ver produtos, agendar horário, pedir pelo WhatsApp ou só entrar em contato.</p></article>
+      <article class="step reveal d1"><div class="num">2</div><h3>Eu monto com o seu material</h3><p>Você me passa fotos, preços e informações do negócio. Eu monto o site com o que é seu — não invento preço, foto, horário nem endereço.</p></article>
+      <article class="step reveal d2"><div class="num">3</div><h3>Você aprova e vai ao ar</h3><p>Você olha, pede os ajustes e aprova. O site entra no ar num link único, pronto para colocar na bio do Instagram e mandar para os clientes.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="exemplos">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">Portfólio</span>
+      <h2>Trabalhos e exemplos</h2>
+      <p>Dois sites no ar, feitos para negócios de verdade — entre e navegue como se fosse cliente. E uma demonstração do modelo de vitrine.</p>
+      <p style="font-size:.9rem;color:var(--muted)">No computador, passa o mouse nos cards: eles inclinam em 3D. No celular, rola a página e repara nas seções surgindo.</p>
+    </div>
+    <div class="works">
+      <article class="work reveal tilt">
+        <div class="work-visual" aria-hidden="true"><div class="mini-phone"><div class="notch"></div><div class="band" style="background:#9b0c0c"></div><div class="g2"><div class="c"></div><div class="c"></div><div class="c"></div><div class="c"></div></div><div class="pill" style="background:#9b0c0c"></div></div></div>
+        <div class="work-body"><span class="work-tag">Loja de moda feminina</span><h3>BHRISA</h3><p>Vitrine com catálogo, carrinho e pedido pelo WhatsApp. A dona tem um painel próprio para mudar produto, preço, promoção, foto e estoque sem depender de ninguém.</p><a class="work-link" href="https://koraagenda.com.br/bhrisa" target="_blank" rel="noopener">Visitar o site →</a></div>
+      </article>
+      <article class="work reveal d1 tilt">
+        <div class="work-visual" aria-hidden="true"><div class="mini-phone"><div class="notch"></div><div class="band" style="background:#141414"></div><div class="row"><div class="dot" style="background:#c9a227"></div><div class="b"></div></div><div class="row"><div class="dot" style="background:#c9a227"></div><div class="b"></div></div><div class="row"><div class="dot" style="background:#c9a227"></div><div class="b"></div></div><div class="pill" style="background:#c9a227"></div></div></div>
+        <div class="work-body"><span class="work-tag">Barbearia</span><h3>Marcos Barbearia</h3><p>Agendamento em etapas: o cliente escolhe os serviços, a data e o horário, e o pedido chega pronto para o barbeiro confirmar. Tem ainda área própria para ele mexer nos serviços.</p><a class="work-link" href="https://koraagenda.com.br/marcos-barbearia" target="_blank" rel="noopener">Visitar o site →</a></div>
+      </article>
+      <article class="work reveal d2 tilt">
+        <div class="work-visual" aria-hidden="true"><div class="mini-phone"><div class="notch"></div><div class="band" style="background:#e2799b"></div><div class="g2"><div class="c"></div><div class="c"></div><div class="c"></div><div class="c"></div></div><div class="pill" style="background:#e2799b"></div></div></div>
+        <div class="work-body"><span class="work-tag">Doceria</span><h3>Rainha da Fatia</h3><p>Demonstração de vitrine para doceria: catálogo de fatias com foto e preço, e pedido montado direto para o WhatsApp da loja. É o modelo do plano Site Completo, em versão de exemplo.</p><span class="work-demo">Versão de demonstração — peça para ver ao vivo na conversa.</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="planos">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">Investimento</span>
+      <h2>Um plano só, completo</h2>
+      <p>Preço fechado antes de começar, sem surpresa depois.</p>
+      <p>Site Completo a partir de R$ 349, domínio incluído, com o valor final fechado antes de começar. Se o seu site precisar de algo fora do plano, eu aviso o valor antes de começar. Nada muda sem você aprovar.</p>
+    </div>
+    <div class="plans single">
+      <article class="plan featured reveal">
+        <span class="plan-flag">Plano único</span>
+        <h3>Site Completo</h3><p class="for">Tudo que o seu negócio precisa, num site só.</p>
+        <p class="price"><small>A partir de</small><strong>R$ 349</strong></p><p class="deadline">Domínio próprio incluído no valor.</p><p class="deadline">Pronto em até 10 dias úteis após você enviar o material.</p>
+        <ul>
+          <li class="garantia"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>30 dias de correção de erros após a entrega, sem custo</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Página única, feita primeiro para o celular</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Domínio próprio incluído (tipo www.seunegocio.com.br), registrado no seu nome</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Catálogo ou galeria com as suas fotos</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Botão de WhatsApp que funciona em qualquer aparelho</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Agendamento em etapas: serviço, data e horário</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Ou catálogo com carrinho e pedido pelo WhatsApp</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Total e duração do atendimento calculados</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Área do dono com login e senha, para mudar preço, produto e serviço sozinho</li>
+        </ul>
+        <button class="btn btn-accent" type="button" id="btn-quero-plano">Quero esse plano</button>
+      </article>
+    </div>
+    <p class="plans-note reveal">Pagamento combinado antes de começar, com entrada para iniciar o trabalho e o restante na entrega. Parcelado em até 2x sem juros. Sem mensalidade para manter o site no ar; o domínio próprio já vem incluído no valor, registrado no seu nome, e a renovação anual dele custa cerca de R$ 40.</p>
+  </div>
+</section>
+
+<section class="block alt kora" id="kora">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">Sistema parceiro</span>
+      <h2>TX Studio + Kora, uma equipe só</h2>
+      <p>A Kora é o sistema afiliado à TX Studio. O site é nosso, o sistema é da nossa parceira, e a gente deixa tudo ligado para você.</p>
+    </div>
+    <div class="kora-card reveal">
+      <div class="kora-main">
+        <div class="kora-elo" aria-hidden="true">
+          <span class="ring ring-tx">TX<br />Studio</span>
+          <span class="link-dot"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M10 14a5 5 0 0 0 7.1 0l2.8-2.8a5 5 0 0 0-7-7.1L11.4 5.6"/><path d="M14 10a5 5 0 0 0-7.1 0L4.1 12.8a5 5 0 0 0 7 7.1l1.5-1.5"/></svg></span>
+          <span class="ring ring-kora">Kora</span>
+        </div>
+        <span class="kora-soon">Em validação</span>
+        <h3>Agenda e catálogo do seu negócio, <em>num sistema só</em></h3>
+        <p>A Kora cuida do dia a dia da sua empresa: cada negócio com a sua vitrine própria, o cliente agenda ou pede online, e você acompanha tudo pelo painel do dono.</p>
+        <p>Empresa parceira hospedada na Kora tem atendimento exclusivo, com suporte direto da nossa equipe pelo WhatsApp e pelo e-mail suporte@koraagenda.com.br. Sem promessa de 24 horas: fora do nosso horário de atendimento, a gente responde assim que voltar.</p>
+        <ul>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Vitrine própria da sua empresa, com a sua cor e as suas fotos</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Agendamento e pedido online, com confirmação pelo WhatsApp</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Painel do dono para mudar produto, serviço, preço e horário sozinho</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Códigos promocionais e perfil do cliente com últimas compras</li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8.5 6 12 14 3.5" fill="none" stroke="#6d28d9" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Segurança com login protegido e verificação em duas etapas, endereço próprio na Kora e vitrine com a cara da sua empresa</li>
+        </ul>
+      </div>
+      <figure class="kora-video">
+        <div class="kora-frame">
+          <img src="kora-promo-poster.jpg" width="720" height="405" alt="Kora, sistema de agenda e catálogo afiliado à TX Studio" loading="lazy">
+        </div>
+        <figcaption>Kora, sistema de agenda e catálogo afiliado à TX Studio</figcaption>
+      </figure>
+      <div class="kora-side">
+        <div class="kora-prices">
+          <div class="kora-price">
+            <small>Plano mensal</small>
+            <strong>R$ 124,90</strong>
+            <span>por mês, por empresa</span>
+          </div>
+          <div class="kora-price">
+            <small>Plano anual</small>
+            <strong>R$ 1.124,90</strong>
+            <span>por ano, por empresa</span>
+          </div>
+        </div>
+        <p class="kora-note">Fazendo a conta: 12 meses no plano mensal somam R$ 1.498,80; no anual você paga R$ 1.124,90 e economiza R$ 373,90, cerca de 3 meses de desconto. A Kora é uma assinatura do sistema, separada da construção do site. O Site Completo continua a partir de R$ 349, domínio incluído, sem mensalidade para manter o site no ar.</p>
+        <a class="btn btn-kora" href="https://wa.me/5527997903469?text=Oi!%20Quero%20saber%20quando%20a%20Kora%20abrir%20para%20novas%20empresas." target="_blank" rel="noopener">Quero saber quando abrir</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block" id="monte">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <span class="kicker">Monte o seu</span>
+      <h2>Monte o seu pedido</h2>
+      <p>Responda três perguntas rápidas e eu já deixo a mensagem pronta para enviar.</p>
+    </div>
+    <div class="builder reveal">
+      <div class="progress" aria-hidden="true"><i id="p1"></i><i id="p2"></i><i id="p3"></i></div>
+      <h3><span>01</span> Qual é o seu tipo de negócio?</h3>
+      <div class="opt-group" id="grp-tipo" role="group" aria-label="Tipo de negócio"></div>
+      <h3><span>02</span> O que o seu cliente precisa fazer no site?</h3>
+      <div class="opt-group" id="grp-objetivo" role="group" aria-label="Objetivo do site"></div>
+      <h3><span>03</span> Você quer mudar preço e produto sozinho depois?</h3>
+      <div class="opt-group" id="grp-edita" role="group" aria-label="Editar sozinho"></div>
+      <div class="builder-result" id="resultado" aria-live="polite">
+        <div class="rec"><span>Plano:</span><strong id="rec-nome"></strong><span class="rec-price" id="rec-preco"></span><p id="rec-motivo"></p></div>
+        <p class="msg-box" id="rec-msg"></p>
+        <div class="result-ctas">
+          <a class="btn btn-wa" id="btn-wa" href="#" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+          <button class="btn btn-ghost" type="button" id="btn-copiar">Copiar mensagem</button>
+          <span class="copy-feedback" id="copia-ok" role="status"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="block alt" id="perguntas">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="kicker">Dúvidas</span><h2>Perguntas frequentes</h2></div>
+    <div class="faq">
+      <details class="reveal"><summary>Quanto tempo leva para o site ficar pronto?</summary><p>O Site Completo fica pronto em até 10 dias úteis. O prazo começa a contar quando você me envia o material completo: fotos, preços e informações do negócio.</p></details>
+      <details class="reveal"><summary>Preciso ter fotos e preços prontos?</summary><p>Sim. Eu monto o site com o material do seu negócio — suas fotos, seus preços, seu endereço e seus horários. Sem esse material, o prazo anda mais devagar. Se algum preço ainda não estiver definido, o site mostra “Consultar valor” naquele item.</p></details>
+      <details class="reveal"><summary>O site funciona no celular?</summary><p>Sim. A maioria dos seus clientes vai entrar pelo celular, vindo do Instagram — então o site é feito pensando primeiro no celular, e funciona também no computador.</p></details>
+      <details class="reveal"><summary>E se eu quiser mudar um preço ou serviço depois?</summary><p>No plano Site Completo, você muda sozinho, na hora, pela sua área do dono. Se preferir, você me chama e eu faço a alteração para você, combinando o valor antes.</p></details>
+      <details class="reveal"><summary>O site é meu? O link muda depois?</summary><p>O site é do seu negócio e o link é um só: quando algo muda, atualiza no mesmo endereço, sem você precisar trocar o link da bio nem avisar os clientes.</p></details>
+      <details class="reveal"><summary>Preciso pagar mensalidade?</summary><p>Para o site, não: você paga só a criação, e o domínio próprio (tipo www.seunegocio.com.br) já vem incluído no valor, registrado no seu nome. Depois do primeiro ano, a renovação do domínio custa cerca de R$ 40 por ano. A Kora, nosso sistema de agenda e catálogo, é uma assinatura separada e opcional de R$ 124,90 por mês ou R$ 1.124,90 por ano, com economia de R$ 373,90 sobre 12 meses no mensal (cerca de 3 meses de desconto), por empresa.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="contact" id="contato">
+  <div class="wrap">
+    <h2 class="reveal">Bora tirar o seu negócio do <em>só Instagram?</em></h2>
+    <p class="reveal">Me chama e conta o que você precisa. Para a conversa andar rápido, já manda na primeira mensagem:</p>
+    <ul class="reveal"><li>O tipo do seu negócio e a sua cidade</li><li>O Instagram da loja</li><li>O que você quer no site: catálogo, agendamento, portfólio ou contato</li></ul>
+    <div class="reveal" style="display:flex;flex-wrap:wrap;gap:12px">
+      <a class="btn btn-accent" href="https://wa.me/5527997903469?text=Oi!%20Quero%20um%20site%20para%20o%20meu%20neg%C3%B3cio." target="_blank" rel="noopener">Chamar no WhatsApp</a>
+      <a class="btn" style="background:#fff;color:#0a0a0e" href="https://www.instagram.com/lctx_santos" target="_blank" rel="noopener">Chamar no Instagram</a>
+    </div>
+    <p class="handle">TX Studio · Serra — Espírito Santo · <a href="https://www.instagram.com/lctx_santos" target="_blank" rel="noopener">@lctx_santos</a></p>
+    <div class="logo-row reveal">
+      <img src="logo-tx-studio.webp" alt="Logo da TX Studio" width="64" height="64" />
+      <p><strong>TX Studio</strong> — sites para pequenos negócios.<br />Um link só para o seu negócio, atualizado no mesmo endereço.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-in">
+    <span><strong>TX Studio</strong> — sites para pequenos negócios</span>
+    <span><a href="#exemplos">Exemplos</a> · <a href="#planos">Planos</a> · <a href="#kora">Kora</a> · <a href="#monte">Monte o seu</a> · <a href="#perguntas">Perguntas</a> · Suporte Kora: <a class="support-email" href="mailto:suporte@koraagenda.com.br">suporte@koraagenda.com.br</a></span>
+  </div>
+</footer>
+
+<a class="wa-float" href="https://wa.me/5527997903469?text=Oi!%20Quero%20um%20site%20para%20o%20meu%20neg%C3%B3cio." target="_blank" rel="noopener" aria-label="Chamar no WhatsApp">
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>
+</a>
+
+<script>
+(function(){
+"use strict";
+var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var finePointer = window.matchMedia("(pointer: fine)").matches;
+
+/* ---- marquee: duplicate for seamless loop ---- */
+var track=document.getElementById("marquee");
+track.innerHTML += track.innerHTML;
+
+/* ---- vídeo do hero: sem autoplay para quem pediu menos movimento ---- */
+var heroVideoEl=document.querySelector(".hero-video");
+if(heroVideoEl&&(reduced||(navigator.connection&&navigator.connection.saveData))){ heroVideoEl.removeAttribute("autoplay"); heroVideoEl.pause(); }
+/* Kora: sem video por enquanto (poster/logo); nada de preco velho na tela. */
+
+/* ---- reveal: animação ligada à rolagem via CSS (animation-timeline) — sem JS escondendo conteúdo ---- */
+
+/* ---- counters ---- */
+function animateCount(el){
+  var target=parseInt(el.getAttribute("data-count"),10)||0;
+  if(reduced){ el.textContent=target; return; }
+  var start=null;
+  function tick(ts){ if(!start)start=ts; var p=Math.min((ts-start)/650,1); var eased=1-Math.pow(1-p,3); el.textContent=Math.round(target*eased); if(p<1) requestAnimationFrame(tick); else el.textContent=target; }
+  requestAnimationFrame(tick);
+}
+var cio=new IntersectionObserver(function(entries){ entries.forEach(function(e){ if(e.isIntersecting){ animateCount(e.target); cio.unobserve(e.target); } }); },{threshold:.6});
+document.querySelectorAll("[data-count]").forEach(function(el){ if(reduced){el.textContent=el.getAttribute("data-count")} else cio.observe(el); });
+
+/* ---- hero video tilt ---- */
+var heroVideo=document.querySelector(".hero-video");
+if(heroVideo && finePointer && !reduced){
+  var hero=document.querySelector(".hero");
+  heroVideo.style.transition="transform .35s ease";
+  hero.addEventListener("mousemove",function(ev){
+    var r=hero.getBoundingClientRect();
+    var x=(ev.clientX-r.left)/r.width-.5, y=(ev.clientY-r.top)/r.height-.5;
+    heroVideo.style.transform="perspective(1100px) rotateY("+(x*6)+"deg) rotateX("+(-y*5)+"deg)";
+  });
+  hero.addEventListener("mouseleave",function(){ heroVideo.style.transform=""; });
+}
+
+/* ---- card 3D tilt (biblioteca) ---- */
+if(finePointer && !reduced){
+  document.querySelectorAll(".tilt").forEach(function(card){
+    card.addEventListener("mousemove",function(ev){
+      var r=card.getBoundingClientRect();
+      var x=(ev.clientX-r.left)/r.width-.5, y=(ev.clientY-r.top)/r.height-.5;
+      card.style.transform="perspective(900px) rotateY("+(x*7)+"deg) rotateX("+(-y*7)+"deg) translateY(-5px)";
+    });
+    card.addEventListener("mouseleave",function(){ card.style.transform=""; });
+  });
+}
+
+/* ---- builder (mesma lógica do site atual) ---- */
+var TIPOS=["Barbearia ou salão","Loja","Doceria ou comida","Estética ou beleza","Prestador de serviço","Portfólio / trabalho criativo","Outro negócio"];
+var OBJETIVOS=[
+  {id:"catalogo",label:"Ver produtos e preços",frase:"mostrar meus produtos e preços"},
+  {id:"agendamento",label:"Agendar horário",frase:"o cliente agendar horário"},
+  {id:"pedido",label:"Montar pedido no WhatsApp",frase:"o cliente montar o pedido e chamar no WhatsApp"},
+  {id:"contato",label:"Só ser achado e chamado",frase:"ser achado e chamado no WhatsApp"}
+];
+var EDITA=[{id:"sim",label:"Sim, quero editar sozinho"},{id:"nao",label:"Não, pode deixar com você"}];
+var PLANO={nome:"Site Completo",preco:"a partir de R$ 349, domínio incluído"};
+var state={tipo:null,objetivo:null,edita:null};
+
+function buildGroup(elId,items,key,labelFn){
+  var group=document.getElementById(elId);
+  items.forEach(function(item){
+    var btn=document.createElement("button");
+    btn.type="button"; btn.className="opt"; btn.textContent=labelFn(item); btn.setAttribute("aria-pressed","false");
+    btn.addEventListener("click",function(){
+      state[key]=item;
+      group.querySelectorAll(".opt").forEach(function(b){b.setAttribute("aria-pressed","false")});
+      btn.setAttribute("aria-pressed","true"); update();
+    });
+    group.appendChild(btn);
+  });
+}
+buildGroup("grp-tipo",TIPOS,"tipo",function(t){return t});
+buildGroup("grp-objetivo",OBJETIVOS,"objetivo",function(o){return o.label});
+buildGroup("grp-edita",EDITA,"edita",function(e){return e.label});
+
+function motivoTexto(){
+  if(state.edita&&state.edita.id==="nao")return "Um plano só, com tudo: vitrine, agendamento ou pedido, e eu cuido das mudanças de preço e produto para você, combinando o valor antes.";
+  return "Um plano só, com tudo: vitrine, agendamento ou pedido, e painel do dono para você mudar preço e produto sozinho.";
+}
+function artigo(tipo){ if(tipo.indexOf("loja")===0||tipo.indexOf("doceria")===0||tipo.indexOf("barbearia")===0||tipo.indexOf("estética")===0)return "uma"; return "um"; }
+
+function update(){
+  document.getElementById("p1").classList.toggle("on",!!state.tipo);
+  document.getElementById("p2").classList.toggle("on",!!state.objetivo);
+  document.getElementById("p3").classList.toggle("on",!!state.edita);
+  var box=document.getElementById("resultado");
+  if(!state.tipo||!state.objetivo||!state.edita){ box.classList.remove("show"); return; }
+  var p=PLANO;
+  document.getElementById("rec-nome").textContent=p.nome;
+  document.getElementById("rec-preco").textContent=p.preco;
+  document.getElementById("rec-motivo").textContent=motivoTexto();
+  var tipoTxt=state.tipo?state.tipo.toLowerCase():"um negócio";
+  var objTxt=state.objetivo?state.objetivo.frase:"receber clientes pelo site";
+  var msg="Oi! Tenho "+artigo(tipoTxt)+" "+tipoTxt+" e quero um site para "+objTxt+"."+(state.edita&&state.edita.id==="sim"?" Quero poder mudar preços e produtos sozinho depois.":"")+"\nMe interessei pelo plano "+p.nome+" ("+p.preco+"). Pode me passar os próximos passos?"+"\nCidade: ______\nInstagram da loja: @______";
+  document.getElementById("rec-msg").textContent=msg;
+  document.getElementById("btn-wa").href="https://wa.me/5527997903469?text="+encodeURIComponent(msg);
+  document.getElementById("copia-ok").textContent="";
+  box.classList.add("show");
+}
+document.getElementById("btn-quero-plano").addEventListener("click",function(){
+  var texto="Oi! Me interessei pelo plano Site Completo (a partir de R$ 349, domínio incluído). Pode me passar os próximos passos?";
+  window.open("https://wa.me/5527997903469?text="+encodeURIComponent(texto),"_blank");
+});
+document.getElementById("btn-copiar").addEventListener("click",function(){
+  var text=document.getElementById("rec-msg").textContent;
+  var ok=document.getElementById("copia-ok");
+  function done(){ ok.textContent="Mensagem copiada — agora é só colar na conversa."; }
+  if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done,function(){fallbackCopy(text);done();}); } else { fallbackCopy(text); done(); }
+});
+function fallbackCopy(text){
+  var ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+  document.body.appendChild(ta); ta.select(); try{document.execCommand("copy")}catch(e){} document.body.removeChild(ta);
+}
+})();
+</script>
+</body>
+</html>

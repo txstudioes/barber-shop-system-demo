@@ -1,0 +1,159 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AURELA — MODELO Kora</title><meta name="robots" content="noindex"><style>:root{--bg:#f6efe6;--surface:#ffffff;--text:#2b1d12;--muted:#7a6753;--accent:#c2611b;--on:#ffffff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--text)}
+.serif h1,.serif h2,.serif .brand{font-family:Georgia,'Times New Roman',serif}
+.demo-bar{position:sticky;top:0;z-index:60;background:#6d28d9;color:#fff;text-align:center;padding:9px 14px;font-weight:800;font-size:13px;letter-spacing:.04em}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:18px 5vw;border-bottom:1px solid color-mix(in srgb,var(--text) 14%,transparent)}
+.brand{font-size:28px;font-weight:900;letter-spacing:.06em}.brand small{display:block;font-size:11px;letter-spacing:.18em;color:var(--muted);font-weight:700}
+nav{display:flex;flex-wrap:wrap;gap:8px}nav button,.chip{background:transparent;color:var(--text);border:1px solid color-mix(in srgb,var(--text) 25%,transparent);padding:10px 15px;border-radius:999px;font-weight:700;cursor:pointer;min-height:44px}
+nav button:hover,.chip.on{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.btn{background:var(--accent);color:var(--on);border:0;padding:13px 20px;border-radius:999px;font-weight:900;cursor:pointer;min-height:48px;font-size:15px}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid color-mix(in srgb,var(--text) 30%,transparent)}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:34px;align-items:center;padding:56px 5vw 40px;max-width:1280px;margin:auto}
+.eyebrow{color:var(--accent);font-weight:900;letter-spacing:.16em;font-size:12px;text-transform:uppercase}
+h1{font-size:clamp(40px,6.2vw,76px);line-height:.98;margin:14px 0}h2{font-size:clamp(28px,4vw,44px);margin:0 0 8px}
+.lead{color:var(--muted);font-size:18px;line-height:1.55;max-width:560px}.hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.hero-img{width:100%;height:min(520px,62vw);object-fit:cover;object-position:top;border-radius:26px;border:1px solid color-mix(in srgb,var(--text) 18%,transparent)}
+.perks{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:10px 5vw 34px;max-width:1280px;margin:auto}
+.perk{background:var(--surface);border:1px solid color-mix(in srgb,var(--text) 12%,transparent);border-radius:18px;padding:18px}.perk b{display:block;margin-bottom:5px}.perk span{color:var(--muted);font-size:14px;line-height:1.45}
+section.block{padding:34px 5vw 54px;max-width:1280px;margin:auto}.chips{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{background:var(--surface);border:1px solid color-mix(in srgb,var(--text) 12%,transparent);border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
+.ph{height:170px;display:grid;place-items:center;font-size:58px;font-weight:900;color:var(--on);background:linear-gradient(140deg,var(--accent),color-mix(in srgb,var(--accent) 35%,var(--bg)))}
+.card-body{padding:18px;display:flex;flex-direction:column;gap:7px;flex:1}.cat{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:900}
+.card h3{margin:0;font-size:19px}.desc{color:var(--muted);font-size:14px;line-height:1.5;flex:1}.price{font-size:20px;font-weight:900}.fake{font-size:11px;color:var(--muted)}
+.card .btn{width:100%}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.step{background:var(--surface);border-radius:20px;padding:22px;border:1px solid color-mix(in srgb,var(--text) 12%,transparent)}
+.step i{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--accent);color:var(--on);font-style:normal;font-weight:900;margin-bottom:12px}
+footer{padding:34px 5vw;border-top:1px solid color-mix(in srgb,var(--text) 14%,transparent);color:var(--muted);line-height:1.6}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:80;display:none;align-items:flex-end;justify-content:center}
+.overlay.open{display:flex}.sheet{background:var(--bg);color:var(--text);width:min(680px,100%);max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding:26px}
+@media(min-width:760px){.overlay{align-items:center}.sheet{border-radius:26px}}
+.sheet h3{font-size:28px;margin:4px 0}.close{float:right;background:transparent;border:1px solid color-mix(in srgb,var(--text) 30%,transparent);color:var(--text);width:44px;height:44px;border-radius:50%;font-size:18px;cursor:pointer}
+.opts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.opt{padding:11px 16px;border-radius:999px;border:1px solid color-mix(in srgb,var(--text) 30%,transparent);background:transparent;color:var(--text);font-weight:800;cursor:pointer;min-height:44px}.opt.on{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.qty{display:flex;align-items:center;gap:14px;margin:16px 0}.qty button{width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:var(--on);font-size:20px;font-weight:900;cursor:pointer}
+.line{display:flex;justify-content:space-between;gap:14px;padding:13px 0;border-bottom:1px solid color-mix(in srgb,var(--text) 14%,transparent)}
+.notice{background:#6d28d9;color:#fff;border-radius:16px;padding:16px;line-height:1.55;font-weight:700;margin:16px 0}
+input{width:100%;padding:14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--text) 28%,transparent);background:var(--surface);color:var(--text);margin:8px 0 14px;font-size:16px}
+.panel{position:fixed;inset:0;z-index:90;background:var(--bg);color:var(--text);overflow:auto;display:none}.panel.open{display:block}
+.panel-in{max-width:1180px;margin:auto;padding:26px 5vw 60px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:22px 0}
+.stat{background:var(--surface);border:1px solid color-mix(in srgb,var(--text) 12%,transparent);border-radius:18px;padding:18px}.stat b{font-size:28px;display:block}.stat span{color:var(--muted);font-size:13px}
+table{width:100%;border-collapse:collapse;background:var(--surface);border-radius:16px;overflow:hidden}th,td{text-align:left;padding:13px 14px;border-bottom:1px solid color-mix(in srgb,var(--text) 10%,transparent);font-size:14px}
+.pill{display:inline-block;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--accent) 22%,transparent);font-weight:800;font-size:12px}
+[disabled]{opacity:.45;cursor:not-allowed!important}.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);background:#111;color:#fff;padding:14px 20px;border-radius:999px;font-weight:800;z-index:120;transition:.3s;max-width:92vw;text-align:center}.toast.show{transform:translate(-50%,0)}
+@media(max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.perks{grid-template-columns:repeat(2,1fr)}.how{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:680px){.hero{grid-template-columns:1fr;padding-top:34px}.hero-img{height:340px}nav{order:3;width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px}nav button{white-space:nowrap}.grid{grid-template-columns:1fr 1fr;gap:10px}.ph{height:120px;font-size:42px}.card-body{padding:13px}.card h3{font-size:16px}.price{font-size:17px}}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.perks{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}h1{font-size:40px}}
+</style></head>
+<body class="serif">
+<div class="demo-bar">MODELO / DEMONSTRAÇÃO KORA — loja fictícia, dados fictícios, nada pode ser comprado ou editado aqui</div>
+<header><div class="brand">AURELA<small>Moda brasileira — MODELO</small></div><nav><button onclick="filterCat('Acessórios',document.querySelectorAll('.chip')[1])">Acessórios</button><button onclick="filterCat('Calças',document.querySelectorAll('.chip')[2])">Calças</button><button onclick="filterCat('Camisetas',document.querySelectorAll('.chip')[3])">Camisetas</button><button onclick="filterCat('Conjuntos',document.querySelectorAll('.chip')[4])">Conjuntos</button><button onclick="filterCat('Hoodies',document.querySelectorAll('.chip')[5])">Hoodies</button><button onclick="filterCat('Jaquetas',document.querySelectorAll('.chip')[6])">Jaquetas</button></nav>
+<div class="actions"><button class="btn ghost" onclick="openPanel()">Painel do dono (demo)</button>
+<button class="btn" onclick="openCart()">Sacola (<span id="cart-count">0</span>)</button>
+</div></header>
+<main>
+<section class="hero"><div><div class="eyebrow">Vitrine personalizada Kora • Modelo demonstrativo</div>
+<h1>O trench que nunca sai de moda.</h1><p class="lead">Peças premium, modelagem atemporal e uma vitrine elegante com a identidade da sua loja.</p>
+<div class="hero-cta"><button class="btn" onclick="document.getElementById('catalogo').scrollIntoView({behavior:'smooth'})">Ver produtos</button>
+<button class="btn ghost" onclick="openPanel()">Ver painel do dono</button></div>
+<p class="fake" style="margin-top:16px">Este é um modelo: sua loja real teria sua logo, suas cores, seus produtos e seu WhatsApp.</p></div>
+<img class="hero-img" src="imagens/02-moda-pc-premium-aurela.webp" alt="Imagem de referência do modelo AURELA"></section>
+<div class="perks">
+<div class="perk"><b>Pedido no WhatsApp</b><span>O cliente escolhe e o pedido chega organizado para o dono.</span></div>
+<div class="perk"><b>Vitrine com sua cara</b><span>Logo, cores e estilo personalizados a gosto do dono.</span></div>
+<div class="perk"><b>Painel do dono</b><span>Editar produtos, preços e horários sem depender de ninguém.</span></div>
+<div class="perk"><b>Feito para celular</b><span>Abre rápido pelo link do Instagram e do WhatsApp.</span></div></div>
+<section class="block" id="catalogo"><div class="eyebrow">Catálogo</div><h2>Escolha e teste o fluxo</h2>
+<p class="lead">Toque em qualquer item para abrir os detalhes. Valores fictícios, só para demonstração.</p>
+<div class="chips"><button class="chip on" onclick="filterCat('Todos',this)">Todos</button><button class="chip" onclick="filterCat('Acessórios',this)">Acessórios</button><button class="chip" onclick="filterCat('Calças',this)">Calças</button><button class="chip" onclick="filterCat('Camisetas',this)">Camisetas</button><button class="chip" onclick="filterCat('Conjuntos',this)">Conjuntos</button><button class="chip" onclick="filterCat('Hoodies',this)">Hoodies</button><button class="chip" onclick="filterCat('Jaquetas',this)">Jaquetas</button></div><div class="grid"><article class="card" data-cat="Hoodies"><div class="ph">H</div><div class="card-body"><span class="cat">Hoodies</span><h3>Hoodie Oversized</h3><p class="desc">Modelagem ampla, tecido pesado e capuz estruturado.</p><div class="price">R$ 329.90</div><div class="fake">valor fictício de demonstração</div><button class="btn" onclick="openItem(0)">Ver produto</button></div></article><article class="card" data-cat="Camisetas"><div class="ph">C</div><div class="card-body"><span class="cat">Camisetas</span><h3>Camiseta Essencial</h3><p class="desc">Algodão premium, caimento reto e gola reforçada.</p><div class="price">R$ 179.90</div><div class="fake">valor fictício de demonstração</div><button class="btn" onclick="openItem(1)">Ver produto</button></div></article><article class="card" data-cat="Calças"><div class="ph">C</div><div class="card-body"><span class="cat">Calças</span><h3>Calça Cargo</h3><p class="desc">Bolsos utilitários e barra ajustável.</p><div class="price">R$ 279.90</div><div class="fake">valor fictício de demonstração</div><button class="btn" onclick="openItem(2)">Ver produto</button></div></article><article class="card" data-cat="Conjuntos"><div class="ph">C</div><div class="card-body"><span class="cat">Conjuntos</span><h3>Conjunto Urbano</h3><p class="desc">Hoodie e calça combinando, edição demonstrativa.</p><div class="price">R$ 449.90</div><div class="fake">valor fictício de demonstração</div><button class="btn" onclick="openItem(3)">Ver produto</button></div></article><article class="card" data-cat="Jaquetas"><div class="ph">J</div><div class="card-body"><span class="cat">Jaquetas</span><h3>Jaqueta Leve</h3><p class="desc">Forro leve para meia-estação.</p><div class="price">R$ 399.90</div><div class="fake">valor fictício de demonstração</div><button class="btn" onclick="openItem(4)">Ver produto</button></div></article><article class="card" data-cat="Acessórios"><div class="ph">B</div><div class="card-body"><span class="cat">Acessórios</span><h3>Boné Signature</h3><p class="desc">Aba curva e bordado frontal.</p><div class="price">R$ 129.90</div><div class="fake">valor fictício de demonstração</div><button class="btn" onclick="openItem(5)">Ver produto</button></div></article><article class="card" data-cat="Acessórios"><div class="ph">S</div><div class="card-body"><span class="cat">Acessórios</span><h3>Shoulder Bag</h3><p class="desc">Alça regulável e bolso interno.</p><div class="price">R$ 199.90</div><div class="fake">valor fictício de demonstração</div><button class="btn" onclick="openItem(6)">Ver produto</button></div></article><article class="card" data-cat="Camisetas"><div class="ph">C</div><div class="card-body"><span class="cat">Camisetas</span><h3>Camiseta Gráfica</h3><p class="desc">Estampa exclusiva da coleção modelo.</p><div class="price">R$ 189.90</div><div class="fake">valor fictício de demonstração</div><button class="btn" onclick="openItem(7)">Ver produto</button></div></article></div></section>
+<section class="block"><div class="eyebrow">Como funciona</div><h2>Simples para o cliente, organizado para o dono</h2><div class="how" style="margin-top:22px">
+<div class="step"><i>1</i><b>Cliente escolhe</b><p class="desc">Produto, tamanho e quantidade na vitrine.</p></div>
+<div class="step"><i>2</i><b>Pedido no WhatsApp</b><p class="desc">Chega organizado para o dono confirmar, sem conversa perdida no direct.</p></div>
+<div class="step"><i>3</i><b>Dono acompanha no painel</b><p class="desc">Vê tudo, edita a vitrine e ajusta preços e horários quando quiser.</p></div></div></section>
+</main>
+<footer><b>AURELA — MODELO Kora.</b> Loja fictícia criada para demonstração. Nenhum produto, preço, horário ou contato aqui é real. Na sua loja, tudo é personalizado a seu gosto.</footer>
+
+<div class="overlay" id="modal"><div class="sheet"><button class="close" onclick="closeOv('modal')">✕</button>
+<div class="eyebrow" id="m-cat"></div><h3 id="m-name"></h3><p class="desc" id="m-desc"></p><div class="price" id="m-price"></div>
+<p><b id="m-opts-label"></b></p><div class="opts" id="m-opts"></div>
+<div class="qty" id="qty-row"><button onclick="chQty(-1)">−</button><b id="q">1</b><button onclick="chQty(1)">+</button><span>quantidade</span></div>
+<button class="btn" style="width:100%" id="m-cta" onclick="itemCta()"></button>
+<div class="notice">Demonstração: nenhum pedido ou agendamento real será feito.</div></div></div>
+
+<div class="overlay" id="cart"><div class="sheet"><button class="close" onclick="closeOv('cart')">✕</button><h3>Sacola de demonstração</h3>
+<div id="cart-lines"></div><div class="line"><b>Total fictício</b><b id="cart-total">R$ 0,00</b></div>
+<button class="btn" style="width:100%;margin-top:16px" onclick="checkout()">Testar finalização</button></div></div>
+
+<div class="overlay" id="checkout"><div class="sheet"><button class="close" onclick="closeOv('checkout')">✕</button><h3>Finalizar (demonstração)</h3>
+<label>Seu nome (não será enviado)<input placeholder="Ex.: Maria" autocomplete="off"></label>
+<label>WhatsApp (não será enviado)<input placeholder="(00) 00000-0000" autocomplete="off"></label>
+<button class="btn" style="width:100%" onclick="finishDemo('moda')">Enviar pedido pelo WhatsApp</button>
+<div class="notice">Modelo demonstrativo: comprar está bloqueado aqui e nenhum dado sai desta página.</div></div></div>
+
+<div class="overlay" id="agenda"><div class="sheet"><button class="close" onclick="closeOv('agenda')">✕</button><h3>Agendar (demonstração)</h3>
+<p class="desc" id="ag-summary"></p><p><b>Dia</b></p><div class="opts" id="ag-days"></div>
+<p><b>Horário</b></p><div class="opts" id="ag-times"></div>
+<button class="btn" style="width:100%" onclick="confirmAgenda()">Confirmar agendamento</button>
+<div class="notice">Modelo demonstrativo: nenhum horário real será reservado.</div></div></div>
+
+<div class="overlay" id="done"><div class="sheet"><button class="close" onclick="closeOv('done')">✕</button><h3>Era assim que funcionaria ✓</h3>
+<p class="desc" id="done-text"></p><button class="btn" style="width:100%" onclick="closeOv('done');openPanel()">Agora ver o painel do dono</button></div></div>
+
+<div class="panel" id="panel"><div class="demo-bar">PAINEL DO DONO — DEMONSTRAÇÃO SOMENTE LEITURA • editar e salvar estão bloqueados neste modelo</div>
+<div class="panel-in"><button class="btn ghost" onclick="closePanel()">← Voltar para a vitrine</button>
+<h2 style="margin-top:22px">Painel do dono — AURELA (modelo)</h2>
+<p class="lead">É aqui que o dono acompanha pedidos, edita a vitrine e ajusta tudo. Nesta demonstração você pode olhar tudo, mas nada pode ser alterado. Números fictícios.</p>
+<div class="stats"><div class="stat"><b>37</b><span>pedidos no mês (fictício)</span></div>
+<div class="stat"><b>R$ 4.280</b><span>movimento estimado (fictício)</span></div>
+<div class="stat"><b>8</b><span>produtos na vitrine</span></div>
+<div class="stat"><b>4,9</b><span>avaliação média (fictícia)</span></div></div>
+<h3>Pedidos recentes (fictícios)</h3>
+<div style="overflow-x:auto"><table><tr><th>Código</th><th>Produto</th><th>Status</th><th>Valor fictício</th></tr><tr><td>Pedido #1000 (fictício)</td><td>Hoodie Oversized</td><td><span class='pill'>Novo</span></td><td>R$ 329.90</td></tr><tr><td>Pedido #1001 (fictício)</td><td>Camiseta Essencial</td><td><span class='pill'>Confirmado</span></td><td>R$ 179.90</td></tr><tr><td>Pedido #1002 (fictício)</td><td>Calça Cargo</td><td><span class='pill'>Novo</span></td><td>R$ 279.90</td></tr><tr><td>Pedido #1003 (fictício)</td><td>Conjunto Urbano</td><td><span class='pill'>Confirmado</span></td><td>R$ 449.90</td></tr><tr><td>Pedido #1004 (fictício)</td><td>Jaqueta Leve</td><td><span class='pill'>Novo</span></td><td>R$ 399.90</td></tr></table></div>
+<h3 style="margin-top:30px">Produtos da vitrine</h3><div class='line'><span><b>Hoodie Oversized</b><br><small>Hoodies • valor fictício</small></span><span><button class='opt' disabled onclick='locked()'>Editar</button> <button class='opt' disabled>Excluir</button></span></div><div class='line'><span><b>Camiseta Essencial</b><br><small>Camisetas • valor fictício</small></span><span><button class='opt' disabled onclick='locked()'>Editar</button> <button class='opt' disabled>Excluir</button></span></div><div class='line'><span><b>Calça Cargo</b><br><small>Calças • valor fictício</small></span><span><button class='opt' disabled onclick='locked()'>Editar</button> <button class='opt' disabled>Excluir</button></span></div><div class='line'><span><b>Conjunto Urbano</b><br><small>Conjuntos • valor fictício</small></span><span><button class='opt' disabled onclick='locked()'>Editar</button> <button class='opt' disabled>Excluir</button></span></div><div class='line'><span><b>Jaqueta Leve</b><br><small>Jaquetas • valor fictício</small></span><span><button class='opt' disabled onclick='locked()'>Editar</button> <button class='opt' disabled>Excluir</button></span></div><div class='line'><span><b>Boné Signature</b><br><small>Acessórios • valor fictício</small></span><span><button class='opt' disabled onclick='locked()'>Editar</button> <button class='opt' disabled>Excluir</button></span></div><div class='line'><span><b>Shoulder Bag</b><br><small>Acessórios • valor fictício</small></span><span><button class='opt' disabled onclick='locked()'>Editar</button> <button class='opt' disabled>Excluir</button></span></div><div class='line'><span><b>Camiseta Gráfica</b><br><small>Camisetas • valor fictício</small></span><span><button class='opt' disabled onclick='locked()'>Editar</button> <button class='opt' disabled>Excluir</button></span></div>
+<h3 style="margin-top:30px">Configurações da loja</h3>
+<label>Nome da loja<input value="AURELA (modelo)" disabled></label>
+<label>WhatsApp que recebe pedidos<input value="(00) 00000-0000 — fictício" disabled></label>
+<label>Horário de funcionamento<input value="Seg a Sáb, 9h às 18h — fictício" disabled></label>
+<button class="btn" disabled onclick="locked()">Salvar alterações (bloqueado na demonstração)</button>
+<div class="notice">Somente leitura: numa loja real da Kora, só o dono com login consegue editar. Visitantes nunca alteram nada.</div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>const KIND="moda";const ITEMS=[{"name": "Hoodie Oversized", "cat": "Hoodies", "price": 329.9, "desc": "Modelagem ampla, tecido pesado e capuz estruturado."}, {"name": "Camiseta Essencial", "cat": "Camisetas", "price": 179.9, "desc": "Algodão premium, caimento reto e gola reforçada."}, {"name": "Calça Cargo", "cat": "Calças", "price": 279.9, "desc": "Bolsos utilitários e barra ajustável."}, {"name": "Conjunto Urbano", "cat": "Conjuntos", "price": 449.9, "desc": "Hoodie e calça combinando, edição demonstrativa."}, {"name": "Jaqueta Leve", "cat": "Jaquetas", "price": 399.9, "desc": "Forro leve para meia-estação."}, {"name": "Boné Signature", "cat": "Acessórios", "price": 129.9, "desc": "Aba curva e bordado frontal."}, {"name": "Shoulder Bag", "cat": "Acessórios", "price": 199.9, "desc": "Alça regulável e bolso interno."}, {"name": "Camiseta Gráfica", "cat": "Camisetas", "price": 189.9, "desc": "Estampa exclusiva da coleção modelo."}];
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const money=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+let cart=[], sel=null, selOpt=null, qty=1, flow={};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2600)}
+function filterCat(c,btn){$$('.chip').forEach(x=>x.classList.toggle('on',x===btn));$$('.card').forEach(x=>x.style.display=(c==='Todos'||x.dataset.cat===c)?'':'none');document.getElementById('catalogo').scrollIntoView({behavior:'smooth'})}
+function openItem(i){sel=ITEMS[i];qty=1;selOpt=null;$('#m-cat').textContent=sel.cat+' • MODELO';$('#m-name').textContent=sel.name;$('#m-desc').textContent=sel.desc;$('#m-price').textContent=money(sel.price)+' (valor fictício)';
+ const opts=KIND==='moda'?['P','M','G','GG']:['Profissional 1','Profissional 2','Sem preferência'];
+ $('#m-opts-label').textContent=KIND==='moda'?'Tamanho':'Profissional (nomes fictícios)';
+ $('#m-opts').innerHTML=opts.map(o=>`<button class="opt" onclick="pickOpt(this,'${o}')">${o}</button>`).join('');
+ $('#qty-row').style.display=KIND==='moda'?'flex':'none';$('#q').textContent=qty;
+ $('#m-cta').textContent=KIND==='moda'?'Adicionar à sacola':'Escolher dia e horário';
+ $('#modal').classList.add('open')}
+function pickOpt(b,o){selOpt=o;$$('#m-opts .opt').forEach(x=>x.classList.toggle('on',x===b))}
+function chQty(d){qty=Math.max(1,qty+d);$('#q').textContent=qty}
+function closeOv(id){document.getElementById(id).classList.remove('open')}
+function itemCta(){if(!selOpt){toast(KIND==='moda'?'Escolha um tamanho para continuar a demonstração':'Escolha um profissional para continuar a demonstração');return}
+ if(KIND==='moda'){cart.push({...sel,opt:selOpt,qty});updateCart();closeOv('modal');toast('Adicionado à sacola de demonstração');openCart()}
+ else{flow={service:sel,pro:selOpt,day:null,time:null};closeOv('modal');renderAgenda();$('#agenda').classList.add('open')}}
+function updateCart(){$('#cart-count').textContent=cart.reduce((a,c)=>a+c.qty,0)}
+function openCart(){const box=$('#cart-lines');if(!cart.length){box.innerHTML='<p>Sua sacola de demonstração está vazia. Toque em um produto para testar.</p>'}
+ else box.innerHTML=cart.map((c,i)=>`<div class="line"><span><b>${c.name}</b><br><small>Tamanho ${c.opt} • qtd ${c.qty} • valor fictício</small></span><span><b>${money(c.price*c.qty)}</b><br><button class="opt" onclick="rmCart(${i})">Remover</button></span></div>`).join('');
+ $('#cart-total').textContent=money(cart.reduce((a,c)=>a+c.price*c.qty,0));$('#cart').classList.add('open')}
+function rmCart(i){cart.splice(i,1);updateCart();openCart()}
+function checkout(){if(!cart.length){toast('Adicione um produto primeiro');return}closeOv('cart');$('#checkout').classList.add('open')}
+function finishDemo(kind){closeOv('checkout');closeOv('agenda');$('#done-text').textContent=kind==='moda'?'Numa loja real, este pedido cairia no WhatsApp do dono com itens, tamanhos e total. Aqui nada foi comprado e nenhum dado foi enviado.':'Numa barbearia real, este agendamento cairia no WhatsApp do dono com serviço, profissional, dia e horário. Aqui nada foi agendado e nenhum dado foi enviado.';$('#done').classList.add('open')}
+function renderAgenda(){const days=['Hoje','Amanhã','Sexta','Sábado'];const times=['09:00','10:30','13:00','15:30','17:00','18:30'];
+ $('#ag-summary').textContent=`${flow.service.name} com ${flow.pro} • ${money(flow.service.price)} (valor fictício)`;
+ $('#ag-days').innerHTML=days.map(d=>`<button class="opt" onclick="pickDay(this,'${d}')">${d}</button>`).join('');
+ $('#ag-times').innerHTML=times.map(t=>`<button class="opt" onclick="pickTime(this,'${t}')">${t}</button>`).join('')}
+function pickDay(b,d){flow.day=d;$$('#ag-days .opt').forEach(x=>x.classList.toggle('on',x===b))}
+function pickTime(b,t){flow.time=t;$$('#ag-times .opt').forEach(x=>x.classList.toggle('on',x===b))}
+function confirmAgenda(){if(!flow.day||!flow.time){toast('Escolha dia e horário para testar');return}finishDemo('barbearia')}
+function openPanel(){$('#panel').classList.add('open');window.scrollTo(0,0)}
+function closePanel(){$('#panel').classList.remove('open')}
+function locked(){toast('Demonstração somente leitura: editar está bloqueado neste modelo')}
+$$('.overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open')}));
+</script>
+</body></html>

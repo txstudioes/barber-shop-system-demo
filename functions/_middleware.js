@@ -9,7 +9,7 @@
 // vencem os valores publicos abaixo.
 const RESERVED = new Set([
   'painel', 'empresa', 'profissional', 'entrar', 'master', 'admin', 'cliente',
-  'index', 'api', 'kora', 'loja', 'vitrine', 'vendas', 'privacidade', 'modelos',
+  'index', 'api', 'kora', 'loja', 'vitrine', 'vendas', 'privacidade', 'modelos', 'tx-studio',
 ]);
 const DEMO_SLUGS = new Set(['demo-a','demo-b','barbearia-ra','modelo-loja','modelo-barbearia','modelo-salao','modelo-lava-jato','modelo-mecanico','modelo-academia','modelo-estetica','modelo-pet','modelo-restaurante','modelo-clinica']);
 // Captura discreta (18/12/2026): empresa real em apresentacao a casa.

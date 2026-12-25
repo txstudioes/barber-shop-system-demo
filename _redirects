@@ -7,7 +7,9 @@
 # no Cloudflare redirect vale mesmo existindo arquivo, e uma regra
 # /:slug roubaria /robots.txt e /sitemap.xml.
 https://www.koraagenda.com.br/* https://koraagenda.com.br/:splat 301
-/tx-studio /tx-studio/ 301
+/kora /kora/ 301
+/tx-studio /kora/ 301
+/tx-studio/ /kora/ 301
 /painel /master.html 200
 /painel/ /master.html 200
 /empresa /admin.html 200
@@ -18,8 +20,8 @@ https://www.koraagenda.com.br/* https://koraagenda.com.br/:splat 301
 # o Pages serve privacidade.html no link limpo sozinho.
 # /vendas virou redirecionamento para a pagina principal em 25/12/2026:
 # a pagina antiga dizia lista de espera e preco divergente.
-/vendas /tx-studio/ 302
-/vendas/ /tx-studio/ 302
+/vendas /kora/ 302
+/vendas/ /kora/ 302
 /entrar /index.html 200
 /entrar/ /index.html 200
 # Links antigos com .html vao para o link limpo (query preservada).

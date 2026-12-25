@@ -92,7 +92,7 @@
     <div class="shop-chip">
       <span class="avatar">CEO</span>
       <span><span class="shop-name">Painel do CEO</span><br>
-      <small>Kora Master · todas as empresas</small></span>
+      <small id="accountLine">Kora Master</small></span>
     </div>
     <div class="nav-label">MENU</div>
     <nav class="side-nav" id="sideNav" aria-label="Áreas do painel do CEO">
@@ -113,7 +113,7 @@
       <div class="titles">
         <h1 id="areaTitle" tabindex="-1">Visão do CEO</h1>
         <small id="areaSub">Faturamento, empresas e alertas da Kora</small>
-        <small class="topbar-shop">Kora Master · Painel do CEO</small>
+        <small class="topbar-shop" id="topbarAccount">Kora Master · Painel do CEO</small>
       </div>
       <span class="demo-pill topbar-pill hidden" id="modePillTop">DEMONSTRAÇÃO</span>
     </header>
@@ -159,6 +159,10 @@
             <input id="shopSearch" type="search"
               placeholder="Buscar por nome, segmento, cidade ou link..."
               aria-label="Buscar empresa">
+            <select id="shopScopeFilter" aria-label="Quais empresas mostrar">
+              <option value="mine" selected>Só as minhas</option>
+              <option value="all">Todas as empresas</option>
+            </select>
             <select id="shopStatusFilter" aria-label="Filtrar por status">
               <option value="">Todos os status</option>
               <option value="ativa">Ativa</option>
@@ -170,6 +174,7 @@
               <option value="permanente">Permanente (presente)</option>
             </select>
           </div>
+          <p class="sub" id="shopsScopeNote"></p>
           <div id="shops"></div>
           <div id="shopsMore"></div>
           <div class="msg" id="shopsMsg" role="status"></div>
@@ -747,7 +752,18 @@ function renderCeo() {
   animateDashboard($('tab-ceo'));
 }
 
+function renderAccountLine() {
+  const email = db.users?.[0]?.email || '';
+  const label = realMode
+    ? `Kora Master · conta logada: ${email || 'conta master'}`
+    : 'Kora Master · demonstração';
+  const side = $('accountLine'); if (side) side.textContent = label;
+  const top = $('topbarAccount');
+  if (top) top.textContent = `${label} · Painel do CEO`;
+}
+
 function renderShops() {
+  renderAccountLine();
   // Preserva edicao de assinatura nao salva ao redesenhar (busca,
   // filtro, carregar mais, retorno online). Senha do dono nao preserva.
   const preserved = new Map(shopFields()
@@ -755,8 +771,16 @@ function renderShops() {
     .map(el => [el.id, fieldValue(el)]));
   const query = $('shopSearch').value.trim().toLowerCase();
   const statusFilter = $('shopStatusFilter').value;
+  const scope = $('shopScopeFilter')?.value || 'mine';
   const all = masterListShops(db, token);
+  const isMine = s => Boolean(s.ownerId) && s.ownerId === db.sessions[0]?.userId;
+  const mineCount = all.filter(isMine).length;
+  const scopeNote = $('shopsScopeNote');
+  if (scopeNote) scopeNote.textContent = scope === 'mine'
+    ? `Mostrando só as empresas da sua conta: ${mineCount} de ${all.length} carregada(s). A lista geral fica em “Todas as empresas”, aqui do lado.`
+    : `Mostrando todas as empresas: ${all.length} carregada(s), ${mineCount} da sua conta.`;
   const shops = all.filter(s => {
+    if (scope === 'mine' && !isMine(s)) return false;
     if (statusFilter && s.subscription.effective !== statusFilter) return false;
     if (!query) return true;
     return [s.name, s.segment, s.city, s.slug, s.ownerEmail]
@@ -770,10 +794,10 @@ function renderShops() {
   $('shops').innerHTML = shops.length ? shops.map(s => {
     const sub = s.subscription;
     const cls = !sub.canLogin ? 'blocked' : (sub.effective === 'atrasada' ? 'overdue' : '');
-    const mine = Boolean(s.ownerId) && s.ownerId === db.sessions[0]?.userId;
+    const mine = isMine(s);
     return `
     <div class="row ceo-shop-row"><div>
-      <strong>${escapeHtml(s.name)}</strong>
+      <strong>${escapeHtml(s.name)}</strong>${mine ? ' <span class="sub-status">sua empresa</span>' : ''}
       <span class="sub-status ${cls}">${STATUS_LABEL[sub.effective] || sub.effective}</span><br>
       <small>dono: ${escapeHtml(s.ownerEmail)} · vitrine:
         <a href="${escapeHtml(s.clientPath)}" target="_blank" rel="noopener">koraagenda.com.br/${escapeHtml(s.clientPath)}</a><br>
@@ -815,7 +839,9 @@ function renderShops() {
       ${realMode ? '' : `<button class="ghost" data-reset="${s.id}">Redefinir senha</button>`}
     </span></div>`;
   }).join('')
-    : '<p class="sub">Nenhuma empresa encontrada com essa busca/filtro.</p>';
+    : (scope === 'mine' && !query && !statusFilter
+      ? '<p class="sub">Nenhuma empresa está no nome desta conta. Isso acontece quando a empresa foi criada com outro e-mail de dono. Para ver a lista geral, troque o filtro para “Todas as empresas”.</p>'
+      : '<p class="sub">Nenhuma empresa encontrada com essa busca/filtro.</p>');
 
   $('shopsMore').innerHTML = shopsMeta?.hasMore
     ? `<div class="row"><span><small>${loadedTotalNote(shopsMeta.loaded, null, true)}.</small></span>`
@@ -1045,6 +1071,7 @@ $('shopSearch').addEventListener('input', () => {
   }, 500);
 });
 $('shopStatusFilter').addEventListener('change', renderShops);
+$('shopScopeFilter').addEventListener('change', renderShops);
 
 function enterPanel() {
   if (pendingRestored && realMode && hasPendingSync(db, realSnap)) {

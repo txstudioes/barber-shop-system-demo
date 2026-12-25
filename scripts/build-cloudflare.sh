@@ -8,5 +8,5 @@ rm -rf dist
 mkdir -p dist
 cp index.html cliente.html admin.html master.html profissional.html vendas.html modelos.html privacidade.html 404.html dist/
 cp robots.txt sitemap.xml _redirects _headers _routes.json dist/
-cp -R assets css js modelos-demo tx-studio dist/
+cp -R assets css js modelos-demo tx-studio kora dist/
 echo "dist pronto: $(find dist -type f | wc -l) arquivos"

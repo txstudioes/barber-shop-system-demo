@@ -4,7 +4,8 @@
 const base = (process.argv[2] || 'https://koraagenda.com.br').replace(/\/$/, '');
 const checks = [
   { path: '/', status: 200, includes: ['Kora'] },
-  { path: '/tx-studio/', status: 200, includes: ['R$ 124,90', 'R$ 179,90', 'R$ 249,90'], excludes: ['lista de espera', 'Mais escolhido'] },
+  { path: '/kora/', status: 200, includes: ['R$ 124,90', 'R$ 179,90', 'R$ 249,90'], excludes: ['lista de espera', 'Mais escolhido'] },
+  { path: '/tx-studio/', status: 200, includes: ['R$ 124,90'], excludes: ['lista de espera'] },
   { path: '/vendas', status: 200, includes: ['R$ 124,90'], excludes: ['lista de espera', 'R$ 1.124,90'] },
   { path: '/modelos', status: 200, includes: ['Barbearia Premium', 'R$ 00,00'], excludes: ['Drop urbano • drop urbano'] },
   { path: '/bhrisa', status: 200, includes: ['BHRISA'] },

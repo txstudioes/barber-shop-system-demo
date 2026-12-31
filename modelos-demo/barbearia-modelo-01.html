@@ -77,7 +77,7 @@ footer{padding:8px 4vw 30px;color:#888;font-size:13px;text-align:center}
  .barber b{font-size:14px}.barber span{display:none}.barber .tx{display:block}.barber .radio{display:none}
  .barber.sel:after{content:"✓";position:absolute;top:8px;right:8px;background:var(--gold);color:#111;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:900}
  .serv-select select{width:100%;margin-top:16px;background:#161616;color:#fff;border:1px solid #3a3a3a;border-radius:13px;padding:17px;font-size:17px;font-family:inherit}
- .cal button.day{display:none}.cal button.day.week{display:block}.cal .dow{display:block}
+ .cal button.day{display:block}.cal .dow{display:block}
  .times{gap:12px}.times button{padding:13px 0}
  .bottomnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;top:auto;bottom:0;margin:0;left:0;right:0;background:#080808;border-top:1px solid #2a2a2a;z-index:60;padding:8px 0 10px}
  .bottomnav a{color:#ddd;text-decoration:none;text-align:center;font-size:12px;display:grid;gap:3px}.bottomnav a span{font-size:21px}
@@ -138,7 +138,7 @@ body{background:radial-gradient(1100px 500px at 80% -5%,rgba(217,164,91,.10),tra
 .barber-pick button:hover{transform:translateY(-2px)}
 .barber-pick img{width:100%;height:86px;object-fit:cover;object-position:center top;display:block}
 .barber-pick b{display:block;font-size:13.5px;padding:8px 4px 2px;line-height:1.25}
-.barber-pick span{display:block;font-size:11.5px;.barber-pick span{display:block;font-size:11.5px;color:#c9b896;padding:0 4px 10px;line-height:1.3}
+.barber-pick span{display:block;font-size:11.5px;color:#c9b896;padding:0 4px 10px;line-height:1.3}
 .barber-pick button.sel{outline:2px solid var(--gold);outline-offset:-2px}
 .modal .box{box-shadow:0 30px 80px rgba(0,0,0,.7)}
 .modal .detalhe{background:#1b160e;border:1px solid rgba(217,164,91,.45);border-radius:12px;padding:14px;margin-top:14px;text-align:left;line-height:1.7;color:#f3e7d3}
@@ -159,6 +159,73 @@ main,.panel,.top-grid,.serv-wrap,.book,.local-wrap{min-width:0}
 
 @media(max-width:900px){html,body{overflow-x:clip}*{min-width:0}.serv-wrap,.serv-grid,.top-grid,.book{width:100%}}
 @media(max-width:900px){.panel,.contato-faixa,.carrossel{max-width:calc(100vw - 28px)}.serv-intro{flex-wrap:wrap;gap:8px}}
+
+/* ===== Correção 30/12 noite: estouro lateral, modal, calendário ===== */
+html,body{max-width:100%}
+img,select,input,button{max-width:100%}
+main,.local-wrap,.top-grid,.serv-wrap,.serv-grid,.book,.sobre,.fotos,.benef,.barber-pick,.barber-row,.contato-faixa,.carrossel,.panel{min-width:0}
+.top-grid{grid-template-columns:minmax(0,2.15fr) minmax(0,1fr)}
+.serv-wrap{grid-template-columns:minmax(0,225px) repeat(4,minmax(0,1fr))}
+.serv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.book{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}
+.sobre{grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr) minmax(0,1.1fr)}
+.fotos,.benef,.barber-pick,.barber-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+.times{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cal{grid-template-columns:repeat(7,minmax(0,1fr))}
+.contato-faixa{grid-template-columns:minmax(0,auto) minmax(0,1fr) minmax(0,1fr)}
+.top-grid>*,.serv-wrap>*,.serv-grid>*,.book>*,.sobre>*,.fotos>*,.benef>*,.barber-pick>*,.barber-row>*,.times>*,.cal>*,.contato-faixa>*,main>*,.local-wrap>*{min-width:0}
+.serv,.barber{min-width:0;overflow:hidden}
+.serv .tx,.barber .tx{min-width:0;overflow-wrap:break-word}
+.serv b,.serv span{overflow-wrap:break-word}
+.field{min-width:0}.field select{min-width:0;width:100%;text-overflow:ellipsis}
+header{min-width:0}.brand{min-width:0;overflow:hidden}
+.hero-in{max-width:min(820px,100%)}
+h1{overflow-wrap:break-word}
+.carrossel .trilho{min-width:0}.carrossel .slide{min-width:0;flex:0 0 100%}
+.modal{left:0;top:0;width:100vw;width:100dvw;height:100vh;height:100dvh;inset:0}
+.modal.open{display:grid;place-items:center}
+.modal .box{width:min(430px,calc(100vw - 40px));max-width:calc(100vw - 40px);max-height:calc(100dvh - 40px);overflow:auto;margin:auto}
+@media(max-width:1100px){header nav{gap:22px}}
+@media(max-width:900px){
+ .top-grid,.book,.sobre{grid-template-columns:minmax(0,1fr)}
+ .serv-wrap{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .serv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .panel,.contato-faixa,.carrossel{max-width:100%}
+ .serv-intro{flex-wrap:wrap;overflow:visible}
+ .conheca-m{white-space:normal;text-align:right}
+ .serv .tx{width:auto;flex:1}
+ .brand b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .brand small{white-space:normal;letter-spacing:.14em}
+ h1{font-size:clamp(28px,8.4vw,34px)}
+ .cal button.day{display:block;padding:8px 0;font-size:16px}
+ .cal button.day.sel{width:min(42px,100%);height:42px}
+ .contato-faixa{grid-template-columns:minmax(0,1fr)}
+ .contato-faixa h2{white-space:normal}
+}
+@media(max-width:420px){
+ .serv-wrap{gap:10px}.serv{min-height:96px}
+ .serv b{font-size:15px}.serv span{font-size:12px}
+ .serv .tx{padding:11px}
+ h2.big{font-size:28px}
+ .barber-pick b{font-size:12px}
+}
+
+/* correção largura: coluna principal e textos decorativos */
+main,.local-wrap{grid-template-columns:minmax(0,1fr)}
+.script,.sobre h2 .brush,h1 .brush{max-width:100%;overflow-wrap:break-word}
+@media(max-width:900px){.script{font-size:30px}.sobre h2{font-size:36px}}
+.carrossel{width:100%;max-width:100%}
+.carrossel .trilho{width:100%}
+
+/* correção largura 2: grades nunca passam da tela */
+main,.local-wrap{grid-template-columns:minmax(0,1fr)!important}
+.top-grid,.panel,.book,.sobre,.serv-wrap,.carrossel{min-width:0!important;max-width:100%!important}
+@media(max-width:900px){
+ .top-grid{grid-template-columns:minmax(0,1fr)!important}
+ .serv-wrap{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .script{font-size:28px!important;white-space:normal!important}
+ .sobre h2 .brush{font-size:1.25em!important}
+}
 </style></head><body>
 <header id="inicio"><img class="logo" src="data:image/webp;base64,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" alt="Sua Barbearia"><div class="brand">SUA BARBEARIA</div>
 <button class="burger" aria-label="Menu" onclick="document.querySelector('header nav').classList.toggle('open')">☰</button>

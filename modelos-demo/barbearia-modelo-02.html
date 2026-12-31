@@ -142,7 +142,7 @@ body{background:radial-gradient(1100px 500px at 80% -5%,rgba(217,164,91,.10),tra
 .barber-pick button:hover{transform:translateY(-2px)}
 .barber-pick img{width:100%;height:86px;object-fit:cover;object-position:center top;display:block}
 .barber-pick b{display:block;font-size:13.5px;padding:8px 4px 2px;line-height:1.25}
-.barber-pick span{display:block;font-size:11.5px;.barber-pick span{display:block;font-size:11.5px;color:#c9b896;padding:0 4px 10px;line-height:1.3}
+.barber-pick span{display:block;font-size:11.5px;color:#c9b896;padding:0 4px 10px;line-height:1.3}
 .barber-pick button.sel{outline:2px solid var(--gold);outline-offset:-2px}
 .modal .box{box-shadow:0 30px 80px rgba(0,0,0,.7)}
 .modal .detalhe{background:#1b160e;border:1px solid rgba(217,164,91,.45);border-radius:12px;padding:14px;margin-top:14px;text-align:left;line-height:1.7;color:#f3e7d3}
@@ -176,6 +176,75 @@ main,.panel,.top-grid,.serv-wrap,.book,.local-wrap{min-width:0}
 @media(max-width:900px){html,body{overflow-x:clip}*{min-width:0}.serv-wrap,.serv-grid,.top-grid,.book{width:100%}}
 @media(max-width:900px){.panel,.contato-faixa,.carrossel{max-width:calc(100vw - 28px)}.serv-intro{flex-wrap:wrap;gap:8px}}
 @media(max-width:900px){.serv-intro{overflow:hidden}.serv-intro>div{min-width:0}.conheca-m{flex:none}}
+
+/* ===== Correção 30/12 noite: estouro lateral, modal, calendário ===== */
+html,body{max-width:100%}
+img,select,input,button{max-width:100%}
+main,.local-wrap,.top-grid,.serv-wrap,.serv-grid,.book,.sobre,.fotos,.benef,.barber-pick,.barber-row,.contato-faixa,.carrossel,.panel{min-width:0}
+.top-grid{grid-template-columns:minmax(0,2.15fr) minmax(0,1fr)}
+.serv-wrap{grid-template-columns:minmax(0,225px) repeat(4,minmax(0,1fr))}
+.serv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.book{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr)}
+.sobre{grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr) minmax(0,1.1fr)}
+.fotos,.benef,.barber-pick,.barber-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+.times{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cal{grid-template-columns:repeat(7,minmax(0,1fr))}
+.contato-faixa{grid-template-columns:minmax(0,auto) minmax(0,1fr) minmax(0,1fr)}
+.top-grid>*,.serv-wrap>*,.serv-grid>*,.book>*,.sobre>*,.fotos>*,.benef>*,.barber-pick>*,.barber-row>*,.times>*,.cal>*,.contato-faixa>*,main>*,.local-wrap>*{min-width:0}
+.serv,.barber{min-width:0;overflow:hidden}
+.serv .tx,.barber .tx{min-width:0;overflow-wrap:break-word}
+.serv b,.serv span{overflow-wrap:break-word}
+.field{min-width:0}.field select{min-width:0;width:100%;text-overflow:ellipsis}
+header{min-width:0}.brand{min-width:0;overflow:hidden}
+.hero-in{max-width:min(820px,100%)}
+h1{overflow-wrap:break-word}
+.carrossel .trilho{min-width:0}.carrossel .slide{min-width:0;flex:0 0 100%}
+.modal{left:0;top:0;width:100vw;width:100dvw;height:100vh;height:100dvh;inset:0}
+.modal.open{display:grid;place-items:center}
+.modal .box{width:min(430px,calc(100vw - 40px));max-width:calc(100vw - 40px);max-height:calc(100dvh - 40px);overflow:auto;margin:auto}
+@media(max-width:1100px){header nav{gap:22px}}
+@media(max-width:900px){
+ .top-grid,.book,.sobre{grid-template-columns:minmax(0,1fr)}
+ .serv-wrap{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .serv-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .panel,.contato-faixa,.carrossel{max-width:100%}
+ .serv-intro{flex-wrap:wrap;overflow:visible}
+ .conheca-m{white-space:normal;text-align:right}
+ .serv .tx{width:auto;flex:1}
+ .brand b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .brand small{white-space:normal;letter-spacing:.14em}
+ h1{font-size:clamp(28px,8.4vw,34px)}
+ .cal button.day{display:block;padding:8px 0;font-size:16px}
+ .cal button.day.sel{width:min(42px,100%);height:42px}
+ .contato-faixa{grid-template-columns:minmax(0,1fr)}
+ .contato-faixa h2{white-space:normal}
+}
+@media(max-width:420px){
+ .serv-wrap{gap:10px}.serv{min-height:96px}
+ .serv b{font-size:15px}.serv span{font-size:12px}
+ .serv .tx{padding:11px}
+ h2.big{font-size:28px}
+ .barber-pick b{font-size:12px}
+}
+
+/* correção largura: coluna principal e textos decorativos */
+main,.local-wrap{grid-template-columns:minmax(0,1fr)}
+.script,.sobre h2 .brush,h1 .brush{max-width:100%;overflow-wrap:break-word}
+@media(max-width:900px){.script{font-size:30px}.sobre h2{font-size:36px}}
+.carrossel{width:100%;max-width:100%}
+.carrossel .trilho{width:100%}
+
+/* correção largura 2: grades nunca passam da tela */
+main,.local-wrap{grid-template-columns:minmax(0,1fr)!important}
+.top-grid,.panel,.book,.sobre,.serv-wrap,.carrossel{min-width:0!important;max-width:100%!important}
+@media(max-width:900px){
+ .top-grid{grid-template-columns:minmax(0,1fr)!important}
+ .serv-wrap{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .script{font-size:28px!important;white-space:normal!important}
+ .sobre h2 .brush{font-size:1.25em!important}
+}
+
+@media(max-width:900px){h1 .brush{font-size:1.28em;white-space:nowrap}}
 </style></head><body>
 <header id="inicio"><img class="logo" src="data:image/webp;base64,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" alt="Sua Barbearia">
 <div class="brand"><b>SUA BARBEARIA</b><small>ESTILO EM CADA DETALHE</small></div>
